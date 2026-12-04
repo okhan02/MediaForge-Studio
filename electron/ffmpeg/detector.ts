@@ -34,19 +34,33 @@ const RELEVANT_ENCODERS = new Set<string>([
   'mov_text',
 ]);
 
+function isExecutableFile(filePath: string): boolean {
+  try {
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile()) return false;
+    if (process.platform !== 'win32') {
+      fs.accessSync(filePath, fs.constants.X_OK);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function resolveExecutableCandidate(
   candidate: string,
   binaryName: BinaryName
 ): string | null {
   const trimmed = candidate.trim();
-  if (!trimmed) return null;
+  // eslint-disable-next-line no-control-regex
+  if (!trimmed || /[\x00-\x1f\x7f]/.test(trimmed)) return null;
 
   try {
     if (!fs.existsSync(trimmed)) return null;
-    const stat = fs.statSync(trimmed);
-    if (stat.isFile()) {
+    if (isExecutableFile(trimmed)) {
       return trimmed;
     }
+    const stat = fs.statSync(trimmed);
     if (stat.isDirectory()) {
       const names =
         process.platform === 'win32'
@@ -54,7 +68,7 @@ export function resolveExecutableCandidate(
           : [binaryName];
       for (const name of names) {
         const nested = path.join(trimmed, name);
-        if (fs.existsSync(nested) && fs.statSync(nested).isFile()) {
+        if (fs.existsSync(nested) && isExecutableFile(nested)) {
           return nested;
         }
       }
@@ -167,12 +181,16 @@ export async function detectBinary(
 ): Promise<BinaryStatus> {
   let resolvedPath: string | null = null;
   let source: BinaryStatus['source'] = 'missing';
+  const trimmedConfigured = configuredPath.trim();
+  let invalidConfiguredPath = false;
 
-  if (configuredPath.trim().length > 0) {
-    const candidate = resolveExecutableCandidate(configuredPath, binaryName);
+  if (trimmedConfigured.length > 0) {
+    const candidate = resolveExecutableCandidate(trimmedConfigured, binaryName);
     if (candidate) {
       resolvedPath = candidate;
       source = 'configured';
+    } else {
+      invalidConfiguredPath = true;
     }
   }
 
@@ -195,8 +213,8 @@ export async function detectBinary(
 
   if (!resolvedPath) {
     const configuredNote =
-      configuredPath.trim().length > 0
-        ? `Configured path "${configuredPath.trim()}" is not a valid executable, and ${binaryName} was not found on PATH.`
+      trimmedConfigured.length > 0
+        ? `Configured path "${trimmedConfigured}" is not a valid executable, and ${binaryName} was not found on PATH.`
         : `${binaryName} was not found on PATH${process.platform === 'win32' ? ' or in C:\\ffmpeg\\bin' : ''}.`;
     return {
       available: false,
@@ -218,11 +236,18 @@ export async function detectBinary(
     };
   }
 
+  const fallbackWarning = invalidConfiguredPath
+    ? `Configured ${binaryName} path "${trimmedConfigured}" is invalid or not executable; using ${
+        source === 'path' ? 'system PATH' : 'fallback'
+      } (${resolvedPath}) instead.`
+    : undefined;
+
   return {
     available: true,
     path: resolvedPath,
     version,
     source,
+    ...(fallbackWarning ? { error: fallbackWarning } : {}),
   };
 }
 

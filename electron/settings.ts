@@ -19,17 +19,21 @@ function isValidShellSyntax(value: unknown): value is ShellSyntax {
   return value === 'powershell' || value === 'bash';
 }
 
+function sanitizeSettingString(value: unknown, fallback: string, maxLength = 4096): string {
+  if (typeof value !== 'string') return fallback;
+  const cleaned = value.replace(/\0/g, '').trim();
+  return cleaned.length <= maxLength ? cleaned : cleaned.slice(0, maxLength);
+}
+
 export function normalizeSettings(input?: Partial<AppSettings> | null): AppSettings {
   const defaults = getDefaultSettings();
   const raw = input ?? {};
 
-  const ffmpegPath = typeof raw.ffmpegPath === 'string' ? raw.ffmpegPath.trim() : defaults.ffmpegPath;
-  const ffprobePath = typeof raw.ffprobePath === 'string' ? raw.ffprobePath.trim() : defaults.ffprobePath;
-  const ffplayPath = typeof raw.ffplayPath === 'string' ? raw.ffplayPath.trim() : defaults.ffplayPath;
-  const defaultOutputDir =
-    typeof raw.defaultOutputDir === 'string' ? raw.defaultOutputDir.trim() : defaults.defaultOutputDir;
-  const rawSuffix =
-    typeof raw.defaultOutputSuffix === 'string' ? raw.defaultOutputSuffix.trim() : '';
+  const ffmpegPath = sanitizeSettingString(raw.ffmpegPath, defaults.ffmpegPath);
+  const ffprobePath = sanitizeSettingString(raw.ffprobePath, defaults.ffprobePath);
+  const ffplayPath = sanitizeSettingString(raw.ffplayPath, defaults.ffplayPath);
+  const defaultOutputDir = sanitizeSettingString(raw.defaultOutputDir, defaults.defaultOutputDir);
+  const rawSuffix = sanitizeSettingString(raw.defaultOutputSuffix, '', 64).replace(/[\\/]/g, '');
   const defaultOutputSuffix = rawSuffix.length > 0 ? rawSuffix : defaults.defaultOutputSuffix;
   const shellSyntax: ShellSyntax = isValidShellSyntax(raw.shellSyntax)
     ? raw.shellSyntax
