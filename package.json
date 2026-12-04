@@ -13,7 +13,8 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "vitest run",
     "test:e2e": "node tests/e2e-synthetic.mjs",
-    "package": "npm run build && electron-builder --dir"
+    "package": "npm run build && electron-builder --dir",
+    "package:win": "npm run build && electron-builder --win nsis portable"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
@@ -54,7 +55,8 @@
     ],
     "win": {
       "target": [
-        "dir"
+        "nsis",
+        "portable"
       ]
     }
   }
