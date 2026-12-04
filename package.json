@@ -4,6 +4,14 @@
   "description": "Open-source desktop media workbench powered by FFmpeg, FFprobe, and FFplay with overwrite protection and live command explanations.",
   "license": "Apache-2.0",
   "author": "MediaForge Studio Contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/okhan02/MediaForge-Studio.git"
+  },
+  "homepage": "https://github.com/okhan02/MediaForge-Studio#readme",
+  "bugs": {
+    "url": "https://github.com/okhan02/MediaForge-Studio/issues"
+  },
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {
