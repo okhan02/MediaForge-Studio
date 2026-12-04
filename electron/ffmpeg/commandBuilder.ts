@@ -17,6 +17,31 @@ export interface BuildCommandOptions {
 }
 
 const WINDOWS_PATH_RE = /^[A-Za-z]:[\\/]|^\\\\|\\/;
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
+const PROTOCOL_PREFIX_RE = /^[A-Za-z][A-Za-z0-9+.-]+:/;
+const WINDOWS_RESERVED_DEVICE_RE = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
+const VIDEO_TAG_RE = /^[A-Za-z0-9]{1,8}$/;
+const SUBTITLE_LANG_RE = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/;
+
+const VIDEO_CODECS = new Set([
+  'copy',
+  'libx264',
+  'libx265',
+  'h264_nvenc',
+  'hevc_nvenc',
+  'h264_qsv',
+  'hevc_qsv',
+  'h264_amf',
+  'hevc_amf',
+  'libvpx-vp9',
+  'libaom-av1',
+  'none',
+]);
+const AUDIO_CODECS = new Set(['copy', 'aac', 'libmp3lame', 'libopus', 'flac', 'none']);
+const AUDIO_CHANNELS = new Set([1, 2, 6, 8]);
+const AUDIO_SAMPLE_RATES = new Set([
+  8000, 11025, 16000, 22050, 32000, 44100, 48000, 88200, 96000, 192000,
+]);
 const SOFTWARE_PRESETS = new Set([
   'ultrafast',
   'superfast',
@@ -28,6 +53,7 @@ const SOFTWARE_PRESETS = new Set([
   'slower',
   'veryslow',
 ]);
+const NVENC_PRESETS = new Set(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7']);
 const QSV_PRESETS = new Set([
   'veryfast',
   'faster',
@@ -38,7 +64,72 @@ const QSV_PRESETS = new Set([
   'veryslow',
 ]);
 const AMF_PRESETS = new Set(['speed', 'balanced', 'quality', 'high_quality']);
+const PIXEL_FORMATS = new Set(['yuv420p', 'yuv420p10le', 'auto']);
+const RESOLUTION_PRESETS = new Set(['original', '2160p', '1080p', '720p', '480p', 'custom']);
+const SUBTITLE_MODES = new Set(['keep', 'none', 'soft_mux', 'burn_in']);
+const OUTPUT_CONTAINERS = new Set([
+  'mp4',
+  'mkv',
+  'mov',
+  'webm',
+  'm4a',
+  'mp3',
+  'opus',
+  'flac',
+  'wav',
+]);
 const MP4_COMPATIBLE_SUB_CODECS = new Set(['mov_text', 'tx3g', 'eia_608', 'bin_data']);
+
+function isFiniteInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+export function validateSafePath(rawPath: string, label: string): string | null {
+  if (CONTROL_CHAR_RE.test(rawPath)) {
+    return `${label} contains forbidden control characters.`;
+  }
+  const trimmed = rawPath.trim();
+  if (trimmed.startsWith('-')) {
+    return `${label} must not start with '-'.`;
+  }
+  if (PROTOCOL_PREFIX_RE.test(trimmed)) {
+    return `${label} must be a local file path, not a protocol or URI.`;
+  }
+  return null;
+}
+
+export function validateOutputFileName(rawFileName: string): string | null {
+  if (CONTROL_CHAR_RE.test(rawFileName)) {
+    return 'Output filename contains forbidden control characters.';
+  }
+  const trimmed = rawFileName.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (trimmed.startsWith('-')) {
+    return "Output filename must not start with '-'.";
+  }
+  if (/[\\/]/.test(trimmed)) {
+    return 'Output filename must not contain path separators.';
+  }
+  if (/^[A-Za-z]:/.test(trimmed)) {
+    return 'Output filename must not contain a drive prefix.';
+  }
+  if (trimmed === '.' || trimmed === '..' || trimmed.includes('..')) {
+    return 'Output filename must not contain path traversal segments.';
+  }
+  if (/[<>:"|?*]/.test(trimmed)) {
+    return 'Output filename contains invalid characters.';
+  }
+  if (trimmed.endsWith('.')) {
+    return 'Output filename must not end with a dot.';
+  }
+  const baseName = trimmed.split('.')[0];
+  if (WINDOWS_RESERVED_DEVICE_RE.test(baseName)) {
+    return 'Output filename uses a reserved Windows device name.';
+  }
+  return null;
+}
 
 export function isWindowsPath(p: string): boolean {
   return WINDOWS_PATH_RE.test(p);
@@ -89,10 +180,15 @@ export function parseTimestampToSec(value: string): number | null {
  * Level 2 (filtergraph):   `\` -> `\\`, `,` -> `\,`, `;` -> `\;`, `[` -> `\[`, `]` -> `\]`, `'` -> `\'`, `' '` -> `\ `
  */
 export function escapeFilterPath(filePath: string): string {
+  if (CONTROL_CHAR_RE.test(filePath)) {
+    throw new Error('Filter path contains forbidden control characters.');
+  }
+
   const level1 = filePath
     .replace(/\\/g, '/')
     .replace(/:/g, '\\:')
-    .replace(/'/g, "\\'");
+    .replace(/'/g, "\\'")
+    .replace(/=/g, '\\=');
 
   return level1.replace(/[\\,;[\]' ]/g, (ch) => {
     switch (ch) {
@@ -234,11 +330,12 @@ export function resolveDistinctOutputPath(
 
   const explicitFileName = config.outputFileName?.trim();
   if (explicitFileName) {
+    if (validateOutputFileName(config.outputFileName ?? '') !== null) {
+      return { outputPath: '', ext };
+    }
     const hasExt = dirPathImpl.extname(explicitFileName).length > 0;
     const finalName = hasExt ? explicitFileName : `${explicitFileName}.${ext}`;
-    const candidate = dirPathImpl.isAbsolute(finalName)
-      ? dirPathImpl.normalize(finalName)
-      : dirPathImpl.join(targetDirRaw, finalName);
+    const candidate = dirPathImpl.join(targetDirRaw, finalName);
     return { outputPath: candidate, ext };
   }
 
@@ -306,6 +403,9 @@ export function formatCommandLine(
 }
 
 export function buildAtempoFilters(factor: number): string[] {
+  if (!isFiniteInRange(factor, 0.1, 100)) {
+    return [];
+  }
   const filters: string[] = [];
   let remaining = factor;
 
@@ -343,9 +443,44 @@ export function buildFfmpegCommand(
 
   if (!inputPath) {
     addError('MISSING_INPUT', 'Input file path is required.');
+  } else {
+    const inputPathErr = validateSafePath(config.inputPath, 'Input file path');
+    if (inputPathErr) {
+      addError('INVALID_INPUT_PATH', inputPathErr);
+    }
+  }
+
+  if (config.outputDir !== undefined && config.outputDir.trim().length > 0) {
+    const outputDirErr = validateSafePath(config.outputDir, 'Output directory');
+    if (outputDirErr) {
+      addError('INVALID_OUTPUT_DIR', outputDirErr);
+    }
+  }
+
+  if (config.outputFileName !== undefined) {
+    const fileNameErr = validateOutputFileName(config.outputFileName);
+    if (fileNameErr) {
+      addError('INVALID_OUTPUT_FILENAME', fileNameErr);
+    }
+  }
+
+  if (config.outputContainer !== undefined && !OUTPUT_CONTAINERS.has(config.outputContainer)) {
+    addError(
+      'INVALID_OUTPUT_CONTAINER',
+      `Unsupported output container "${String(config.outputContainer)}".`
+    );
   }
 
   const { outputPath, ext } = resolveDistinctOutputPath(config, options);
+
+  if (outputPath) {
+    const outputPathErr = validateSafePath(outputPath, 'Output file path');
+    if (outputPathErr) {
+      addError('INVALID_OUTPUT_PATH', outputPathErr);
+    }
+  }
+
+  const overwrite = config.overwrite === true;
 
   if (inputPath && outputPath && normalizeComparePath(outputPath) === normalizeComparePath(inputPath)) {
     addError(
@@ -354,7 +489,7 @@ export function buildFfmpegCommand(
     );
   }
 
-  if (!config.overwrite && outputPath && options?.fileExists?.(outputPath)) {
+  if (!overwrite && outputPath && options?.fileExists?.(outputPath)) {
     addError(
       'OUTPUT_EXISTS_NO_OVERWRITE',
       'Destination file already exists and overwrite (-y) is disabled. Choose a different filename or enable overwrite.'
@@ -362,7 +497,7 @@ export function buildFfmpegCommand(
   }
 
   // Overwrite protection flag
-  if (config.overwrite) {
+  if (overwrite) {
     args.push('-y');
     explanations.push({
       flag: '-y',
@@ -390,7 +525,19 @@ export function buildFfmpegCommand(
   const trimAccurate = Boolean(config.trim?.accurate);
   const trimFlags: string[] = [];
 
+  const trimExtra = config.trim as
+    | { startSec?: unknown; durationSec?: unknown }
+    | undefined;
   if (trimEnabled) {
+    if (trimExtra?.startSec !== undefined && !isFiniteInRange(trimExtra.startSec, 0, 31_536_000)) {
+      addError('INVALID_TRIM_TIMESTAMP', 'Trim startSec must be a finite non-negative number.');
+    }
+    if (
+      trimExtra?.durationSec !== undefined &&
+      (!isFiniteInRange(trimExtra.durationSec, 0, 31_536_000) || trimExtra.durationSec <= 0)
+    ) {
+      addError('INVALID_TRIM_RANGE', 'Trim durationSec must be a finite positive number.');
+    }
     if (!trimStart && !trimEnd) {
       addError('MISSING_TRIM_BOUNDS', 'Specify a trim start time, end time, or both.');
     } else {
@@ -465,11 +612,22 @@ export function buildFfmpegCommand(
   const subMode = config.subtitles.mode;
   const subFilePath = config.subtitles.subtitleFilePath?.trim() ?? '';
 
+  if (!SUBTITLE_MODES.has(subMode)) {
+    addError('INVALID_SUBTITLE_MODE', `Unsupported subtitle mode "${String(subMode)}".`);
+  }
+
   if ((subMode === 'soft_mux' || subMode === 'burn_in') && !subFilePath) {
     addError(
       'MISSING_SUBTITLE_FILE',
       'An external subtitle file is required for soft-mux or burn-in subtitle modes.'
     );
+  }
+
+  if ((subMode === 'soft_mux' || subMode === 'burn_in') && subFilePath) {
+    const subPathErr = validateSafePath(config.subtitles.subtitleFilePath ?? '', 'Subtitle file path');
+    if (subPathErr) {
+      addError('INVALID_SUBTITLE_PATH', subPathErr);
+    }
   }
 
   if (subMode === 'soft_mux' && subFilePath) {
@@ -515,8 +673,23 @@ export function buildFfmpegCommand(
   }
 
   // Video filters
+  if (!VIDEO_CODECS.has(config.video.codec)) {
+    addError('INVALID_VIDEO_CODEC', `Unsupported video codec "${String(config.video.codec)}".`);
+  }
+  if (!RESOLUTION_PRESETS.has(config.video.resolution)) {
+    addError(
+      'INVALID_RESOLUTION',
+      `Unsupported resolution preset "${String(config.video.resolution)}".`
+    );
+  }
+
+  const videoExtra = config.video as { fps?: unknown };
+  if (videoExtra.fps !== undefined && (!isFiniteInRange(videoExtra.fps, 0, 240) || videoExtra.fps <= 0)) {
+    addError('INVALID_FPS', 'Video fps must be a finite number between 0 (exclusive) and 240.');
+  }
+
   const vfFilters: string[] = [];
-  if (config.video.resolution !== 'original') {
+  if (config.video.resolution !== 'original' && RESOLUTION_PRESETS.has(config.video.resolution)) {
     if (config.video.resolution === '2160p') vfFilters.push('scale=-2:2160');
     else if (config.video.resolution === '1080p') vfFilters.push('scale=-2:1080');
     else if (config.video.resolution === '720p') vfFilters.push('scale=-2:720');
@@ -525,11 +698,13 @@ export function buildFfmpegCommand(
       const w = config.video.customWidth;
       const h = config.video.customHeight;
       const validDim = (d: number | undefined): boolean =>
-        d === undefined || d === -2 || (Number.isInteger(d) && d >= 2);
+        d === undefined ||
+        d === -2 ||
+        (typeof d === 'number' && Number.isFinite(d) && Number.isInteger(d) && d >= 2 && d <= 16384);
       if ((w === undefined && h === undefined) || !validDim(w) || !validDim(h)) {
         addError(
           'INVALID_CUSTOM_RESOLUTION',
-          'Custom resolution requires positive even/integer dimensions (or -2 for auto aspect).'
+          'Custom resolution requires positive integer dimensions between 2 and 16384 (or -2 for auto aspect).'
         );
       } else {
         vfFilters.push(`scale=${w ?? -2}:${h ?? -2}`);
@@ -538,15 +713,22 @@ export function buildFfmpegCommand(
   }
 
   if (config.video.speedFactor !== undefined && config.video.speedFactor !== 1) {
-    if (!Number.isFinite(config.video.speedFactor) || config.video.speedFactor <= 0) {
-      addError('INVALID_SPEED_FACTOR', 'Video speed factor must be greater than 0.');
+    if (!isFiniteInRange(config.video.speedFactor, 0.1, 100)) {
+      addError('INVALID_SPEED_FACTOR', 'Video speed factor must be a finite number between 0.1 and 100.');
     } else {
       vfFilters.push(`setpts=PTS/${config.video.speedFactor}`);
     }
   }
 
   if (subMode === 'burn_in' && subFilePath) {
-    vfFilters.push(`subtitles=${escapeFilterPath(subFilePath)}`);
+    try {
+      vfFilters.push(`subtitles=${escapeFilterPath(subFilePath)}`);
+    } catch (err) {
+      addError(
+        'INVALID_SUBTITLE_PATH',
+        err instanceof Error ? err.message : 'Subtitle filter path is invalid.'
+      );
+    }
   }
 
   if (vfFilters.length > 0 && (config.video.codec === 'copy' || config.video.codec === 'none')) {
@@ -585,125 +767,215 @@ export function buildFfmpegCommand(
       category: 'video',
     });
 
-    if (config.video.codec !== 'copy') {
+    if (config.video.codec !== 'copy' && VIDEO_CODECS.has(config.video.codec)) {
       const vc = config.video.codec;
       const preset = config.video.preset;
 
       if (vc === 'h264_nvenc' || vc === 'hevc_nvenc') {
-        if (preset) {
-          args.push('-preset', preset);
-          explanations.push({
-            flag: `-preset ${preset}`,
-            description: 'NVENC speed/quality preset (p1 fastest to p7 highest quality).',
-            category: 'video',
-          });
+        if (preset !== undefined) {
+          if (!NVENC_PRESETS.has(preset)) {
+            addError('INVALID_VIDEO_PRESET', `Invalid NVENC preset "${String(preset)}".`);
+          } else {
+            args.push('-preset', preset);
+            explanations.push({
+              flag: `-preset ${preset}`,
+              description: 'NVENC speed/quality preset (p1 fastest to p7 highest quality).',
+              category: 'video',
+            });
+          }
         }
         if (config.video.cq !== undefined) {
-          args.push('-cq', String(config.video.cq), '-rc', 'vbr');
-          explanations.push({
-            flag: `-cq ${config.video.cq} -rc vbr`,
-            description: 'NVENC constant-quality target with variable bitrate rate control.',
-            category: 'video',
-          });
+          if (!isFiniteInRange(config.video.cq, 0, 51)) {
+            addError('INVALID_CQ', 'NVENC CQ must be a finite number between 0 and 51.');
+          } else {
+            args.push('-cq', String(config.video.cq), '-rc', 'vbr');
+            explanations.push({
+              flag: `-cq ${config.video.cq} -rc vbr`,
+              description: 'NVENC constant-quality target with variable bitrate rate control.',
+              category: 'video',
+            });
+          }
         }
       } else if (vc === 'h264_qsv' || vc === 'hevc_qsv') {
-        if (preset && QSV_PRESETS.has(preset)) {
-          args.push('-preset', preset);
-          explanations.push({
-            flag: `-preset ${preset}`,
-            description: 'Intel Quick Sync encoding speed/quality preset.',
-            category: 'video',
-          });
+        if (preset !== undefined) {
+          if (!QSV_PRESETS.has(preset)) {
+            addError('INVALID_VIDEO_PRESET', `Invalid QSV preset "${String(preset)}".`);
+          } else {
+            args.push('-preset', preset);
+            explanations.push({
+              flag: `-preset ${preset}`,
+              description: 'Intel Quick Sync encoding speed/quality preset.',
+              category: 'video',
+            });
+          }
         }
         if (config.video.cq !== undefined) {
-          args.push('-global_quality', String(config.video.cq));
-          explanations.push({
-            flag: `-global_quality ${config.video.cq}`,
-            description: 'Intel Quick Sync intelligent constant quality target.',
-            category: 'video',
-          });
+          if (!isFiniteInRange(config.video.cq, 0, 51)) {
+            addError('INVALID_CQ', 'QSV global_quality must be a finite number between 0 and 51.');
+          } else {
+            args.push('-global_quality', String(config.video.cq));
+            explanations.push({
+              flag: `-global_quality ${config.video.cq}`,
+              description: 'Intel Quick Sync intelligent constant quality target.',
+              category: 'video',
+            });
+          }
         }
       } else if (vc === 'h264_amf' || vc === 'hevc_amf') {
-        if (preset && AMF_PRESETS.has(preset)) {
-          args.push('-quality', preset);
-          explanations.push({
-            flag: `-quality ${preset}`,
-            description: 'AMD AMF encoder quality preset.',
-            category: 'video',
-          });
+        if (preset !== undefined) {
+          if (!AMF_PRESETS.has(preset)) {
+            addError('INVALID_VIDEO_PRESET', `Invalid AMF quality preset "${String(preset)}".`);
+          } else {
+            args.push('-quality', preset);
+            explanations.push({
+              flag: `-quality ${preset}`,
+              description: 'AMD AMF encoder quality preset.',
+              category: 'video',
+            });
+          }
         }
         if (config.video.cq !== undefined) {
-          const qp = String(config.video.cq);
-          args.push('-rc', 'cqp', '-qp_i', qp, '-qp_p', qp);
-          explanations.push({
-            flag: `-rc cqp -qp_i ${qp} -qp_p ${qp}`,
-            description: 'AMD AMF constant quantization parameter rate control.',
-            category: 'video',
-          });
+          if (!isFiniteInRange(config.video.cq, 0, 51)) {
+            addError('INVALID_CQ', 'AMF QP must be a finite number between 0 and 51.');
+          } else {
+            const qp = String(config.video.cq);
+            args.push('-rc', 'cqp', '-qp_i', qp, '-qp_p', qp);
+            explanations.push({
+              flag: `-rc cqp -qp_i ${qp} -qp_p ${qp}`,
+              description: 'AMD AMF constant quantization parameter rate control.',
+              category: 'video',
+            });
+          }
         }
       } else if (vc === 'libx264' || vc === 'libx265') {
         if (config.video.crf !== undefined) {
-          args.push('-crf', String(config.video.crf));
-          explanations.push({
-            flag: `-crf ${config.video.crf}`,
-            description: 'Constant Rate Factor quality target (lower = higher quality / larger file).',
-            category: 'video',
-          });
+          if (!isFiniteInRange(config.video.crf, 0, 51)) {
+            addError('INVALID_CRF', 'CRF must be a finite number between 0 and 51.');
+          } else {
+            args.push('-crf', String(config.video.crf));
+            explanations.push({
+              flag: `-crf ${config.video.crf}`,
+              description: 'Constant Rate Factor quality target (lower = higher quality / larger file).',
+              category: 'video',
+            });
+          }
         }
-        if (preset && SOFTWARE_PRESETS.has(preset)) {
-          args.push('-preset', preset);
-          explanations.push({
-            flag: `-preset ${preset}`,
-            description: 'Encoding speed vs compression efficiency trade-off.',
-            category: 'video',
-          });
+        if (preset !== undefined) {
+          if (!SOFTWARE_PRESETS.has(preset)) {
+            addError('INVALID_VIDEO_PRESET', `Invalid software preset "${String(preset)}".`);
+          } else {
+            args.push('-preset', preset);
+            explanations.push({
+              flag: `-preset ${preset}`,
+              description: 'Encoding speed vs compression efficiency trade-off.',
+              category: 'video',
+            });
+          }
         }
       } else if (vc === 'libvpx-vp9' || vc === 'libaom-av1') {
         if (config.video.crf !== undefined) {
-          args.push('-crf', String(config.video.crf), '-b:v', '0');
+          if (!isFiniteInRange(config.video.crf, 0, 63)) {
+            addError('INVALID_CRF', 'VP9/AV1 CRF must be a finite number between 0 and 63.');
+          } else {
+            args.push('-crf', String(config.video.crf), '-b:v', '0');
+            explanations.push({
+              flag: `-crf ${config.video.crf} -b:v 0`,
+              description: 'Constant-quality mode for VP9/AV1 (-b:v 0 unlocks unconstrained CRF).',
+              category: 'video',
+            });
+          }
+        }
+      }
+
+      if (config.video.pixelFormat !== undefined) {
+        if (!PIXEL_FORMATS.has(config.video.pixelFormat)) {
+          addError(
+            'INVALID_PIXEL_FORMAT',
+            `Unsupported pixel format "${String(config.video.pixelFormat)}".`
+          );
+        } else if (config.video.pixelFormat !== 'auto') {
+          args.push('-pix_fmt', config.video.pixelFormat);
           explanations.push({
-            flag: `-crf ${config.video.crf} -b:v 0`,
-            description: 'Constant-quality mode for VP9/AV1 (-b:v 0 unlocks unconstrained CRF).',
+            flag: `-pix_fmt ${config.video.pixelFormat}`,
+            description:
+              config.video.pixelFormat === 'yuv420p'
+                ? 'Use 8-bit 4:2:0 chroma subsampling for broad player and browser compatibility.'
+                : `Use ${config.video.pixelFormat} pixel format.`,
             category: 'video',
           });
         }
       }
 
-      if (config.video.pixelFormat && config.video.pixelFormat !== 'auto') {
-        args.push('-pix_fmt', config.video.pixelFormat);
-        explanations.push({
-          flag: `-pix_fmt ${config.video.pixelFormat}`,
-          description:
-            config.video.pixelFormat === 'yuv420p'
-              ? 'Use 8-bit 4:2:0 chroma subsampling for broad player and browser compatibility.'
-              : `Use ${config.video.pixelFormat} pixel format.`,
-          category: 'video',
-        });
-      }
-
-      if (config.video.tag?.trim()) {
+      if (config.video.tag !== undefined && config.video.tag.trim().length > 0) {
         const tag = config.video.tag.trim();
-        args.push('-tag:v', tag);
-        explanations.push({
-          flag: `-tag:v ${tag}`,
-          description:
-            tag === 'hvc1'
-              ? 'Tag HEVC stream as hvc1 for Apple QuickTime/Safari compatibility.'
-              : `Set video stream FourCC tag to ${tag}.`,
-          category: 'video',
-        });
+        if (!VIDEO_TAG_RE.test(tag)) {
+          addError(
+            'INVALID_VIDEO_TAG',
+            'Video stream tag must be 1 to 8 alphanumeric characters (e.g., hvc1).'
+          );
+        } else {
+          args.push('-tag:v', tag);
+          explanations.push({
+            flag: `-tag:v ${tag}`,
+            description:
+              tag === 'hvc1'
+                ? 'Tag HEVC stream as hvc1 for Apple QuickTime/Safari compatibility.'
+                : `Set video stream FourCC tag to ${tag}.`,
+            category: 'video',
+          });
+        }
       }
     }
   }
 
   // Audio filters & options
+  if (!AUDIO_CODECS.has(config.audio.codec)) {
+    addError('INVALID_AUDIO_CODEC', `Unsupported audio codec "${String(config.audio.codec)}".`);
+  }
+
+  const audioExtra = config.audio as {
+    channels?: unknown;
+    sampleRate?: unknown;
+    loudnormParams?: { i?: unknown; tp?: unknown; lra?: unknown };
+  };
+  if (
+    audioExtra.channels !== undefined &&
+    (typeof audioExtra.channels !== 'number' || !AUDIO_CHANNELS.has(audioExtra.channels))
+  ) {
+    addError('INVALID_AUDIO_CHANNELS', 'Audio channels must be one of 1, 2, 6, or 8.');
+  }
+  if (
+    audioExtra.sampleRate !== undefined &&
+    (typeof audioExtra.sampleRate !== 'number' || !AUDIO_SAMPLE_RATES.has(audioExtra.sampleRate))
+  ) {
+    addError(
+      'INVALID_AUDIO_SAMPLE_RATE',
+      'Audio sample rate must be a supported standard rate (8000-192000 Hz).'
+    );
+  }
+
   const afFilters: string[] = [];
   if (config.audio.loudnorm) {
-    afFilters.push('loudnorm=I=-16:TP=-1.5:LRA=11');
+    const ln = audioExtra.loudnormParams;
+    const lnI = ln?.i ?? -16;
+    const lnTp = ln?.tp ?? -1.5;
+    const lnLra = ln?.lra ?? 11;
+    if (
+      !isFiniteInRange(lnI, -70, -5) ||
+      !isFiniteInRange(lnTp, -9, 0) ||
+      !isFiniteInRange(lnLra, 1, 50)
+    ) {
+      addError(
+        'INVALID_LOUDNORM_PARAMS',
+        'Loudnorm parameters must be finite numbers within safe EBU R128 bounds.'
+      );
+    } else {
+      afFilters.push(`loudnorm=I=${lnI}:TP=${lnTp}:LRA=${lnLra}`);
+    }
   }
   if (config.audio.speedFactor !== undefined && config.audio.speedFactor !== 1) {
-    if (!Number.isFinite(config.audio.speedFactor) || config.audio.speedFactor <= 0) {
-      addError('INVALID_SPEED_FACTOR', 'Audio speed factor must be greater than 0.');
+    if (!isFiniteInRange(config.audio.speedFactor, 0.1, 100)) {
+      addError('INVALID_SPEED_FACTOR', 'Audio speed factor must be a finite number between 0.1 and 100.');
     } else {
       afFilters.push(...buildAtempoFilters(config.audio.speedFactor));
     }
@@ -744,17 +1016,45 @@ export function buildFfmpegCommand(
       category: 'audio',
     });
 
+    if (config.audio.codec !== 'copy' && config.audio.bitrateKbps !== undefined) {
+      if (!isFiniteInRange(config.audio.bitrateKbps, 8, 1536)) {
+        addError(
+          'INVALID_AUDIO_BITRATE',
+          'Audio bitrateKbps must be a finite number between 8 and 1536.'
+        );
+      } else if (config.audio.codec !== 'flac') {
+        const br = `${config.audio.bitrateKbps}k`;
+        args.push('-b:a', br);
+        explanations.push({
+          flag: `-b:a ${br}`,
+          description: `Target audio bitrate of ${br}.`,
+          category: 'audio',
+        });
+      }
+    }
+
     if (
       config.audio.codec !== 'copy' &&
-      config.audio.codec !== 'flac' &&
-      config.audio.bitrateKbps &&
-      config.audio.bitrateKbps > 0
+      typeof audioExtra.channels === 'number' &&
+      AUDIO_CHANNELS.has(audioExtra.channels)
     ) {
-      const br = `${config.audio.bitrateKbps}k`;
-      args.push('-b:a', br);
+      args.push('-ac', String(audioExtra.channels));
       explanations.push({
-        flag: `-b:a ${br}`,
-        description: `Target audio bitrate of ${br}.`,
+        flag: `-ac ${audioExtra.channels}`,
+        description: `Set output audio channels to ${audioExtra.channels}.`,
+        category: 'audio',
+      });
+    }
+
+    if (
+      config.audio.codec !== 'copy' &&
+      typeof audioExtra.sampleRate === 'number' &&
+      AUDIO_SAMPLE_RATES.has(audioExtra.sampleRate)
+    ) {
+      args.push('-ar', String(audioExtra.sampleRate));
+      explanations.push({
+        flag: `-ar ${audioExtra.sampleRate}`,
+        description: `Set output audio sample rate to ${audioExtra.sampleRate} Hz.`,
         category: 'audio',
       });
     }
@@ -770,13 +1070,21 @@ export function buildFfmpegCommand(
     });
   } else if (subMode === 'soft_mux' && subFilePath) {
     const subCodec = ext === 'mkv' ? 'srt' : 'mov_text';
-    const lang = config.subtitles.language?.trim() || 'eng';
-    args.push('-c:s', subCodec, '-metadata:s:s:0', `language=${lang}`);
-    explanations.push({
-      flag: `-c:s ${subCodec} -metadata:s:s:0 language=${lang}`,
-      description: `Encode soft subtitle track as ${subCodec} and tag language metadata (${lang}).`,
-      category: 'subtitle',
-    });
+    const rawLang = config.subtitles.language?.trim();
+    const lang = rawLang || 'eng';
+    if (rawLang && !SUBTITLE_LANG_RE.test(rawLang)) {
+      addError(
+        'INVALID_SUBTITLE_LANGUAGE',
+        'Subtitle language must be a valid 2-3 letter ISO language code (e.g., eng, en-US).'
+      );
+    } else {
+      args.push('-c:s', subCodec, '-metadata:s:s:0', `language=${lang}`);
+      explanations.push({
+        flag: `-c:s ${subCodec} -metadata:s:s:0 language=${lang}`,
+        description: `Encode soft subtitle track as ${subCodec} and tag language metadata (${lang}).`,
+        category: 'subtitle',
+      });
+    }
   }
 
   // Container / muxing flags
@@ -813,7 +1121,7 @@ export function buildFfmpegCommand(
     shellSyntax,
     inputPath,
     outputPath,
-    overwrite: config.overwrite,
+    overwrite,
     requiresReencode,
     explanations,
     warnings,

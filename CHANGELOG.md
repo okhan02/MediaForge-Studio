@@ -7,10 +7,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **R8 Security Hardening:**
+  - Runtime IPC sender/frame and payload validation in `electron/security/ipcValidator.ts` covering all 16 IPC handlers with sanitized error responses.
+  - Canonical filesystem and media path protection in `electron/security/pathSafety.ts` (symlink/junction resolution, Windows reserved device names, traversal/protocol/leading-dash rejection, input/output identity & batch collision checks, and pre-spawn revalidation).
+  - Security regression test suites: `tests/ipcSecurity.test.ts` (15 tests), `tests/commandBuilderSecurity.test.ts` (46 tests), and `tests/runnerSecurity.test.ts` (11 tests).
 - Permanent project governance and maintainer guide ([AGENTS.md](AGENTS.md)).
 - Lightweight agent instruction pointers ([CLAUDE.md](CLAUDE.md), [.github/copilot-instructions.md](.github/copilot-instructions.md)).
 - Project roadmap and open-source maintenance plan ([ROADMAP.md](ROADMAP.md)).
 - Structured progress and handover tracking in [PROGRESS.md](PROGRESS.md).
+
+### Changed / Hardened
+- Hardened `BrowserWindow` in `electron/main.ts` and `index.html` with `will-navigate`, `will-attach-webview`, `setWindowOpenHandler`, `setPermissionRequestHandler`/`setPermissionCheckHandler` deny-all policies, and production CSP.
+- Hardened `electron/ffmpeg/commandBuilder.ts` with codec/preset allowlists (including NVENC `p1`–`p7`), `Number.isFinite` and range bounds, `escapeFilterPath` escaping/control-char rejection, `validateOutputFileName`, and `validateSafePath`.
+- Hardened `electron/ffmpeg/runner.ts`, `prober.ts`, and `detector.ts` with pre-execution revalidation, bounded log/progress buffering, safe partial-output cleanup, and invalid configured binary path warnings.
 
 ### Fixed
 - Cross-platform `fileName` and job label extraction in `prober.ts` and `runner.ts` using `selectPathImpl` so Windows-style paths resolve consistently on Linux/macOS CI.

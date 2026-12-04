@@ -1,4 +1,13 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  session,
+  shell,
+  type IpcMainInvokeEvent,
+  type WebContents,
+} from 'electron';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +25,22 @@ import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
 import { detectFfmpegEnvironment } from './ffmpeg/detector';
 import { probeFile } from './ffmpeg/prober';
 import { JobQueueManager } from './ffmpeg/runner';
+import { validateLocalInputFile } from './security/pathSafety';
+import {
+  assertAuthorizedSender,
+  isAuthorizedSenderFrame,
+  sanitizeIpcError,
+  validateBuildCommandOptions,
+  validateEnqueueItems,
+  validateJobId,
+  validateMediaFilePath,
+  validateOpenFilesOptions,
+  validateOpenPathInFolder,
+  validateOperationConfig,
+  validateSaveFileDefaultPath,
+  validateSettingsPatch,
+  type SenderValidationOptions,
+} from './security/ipcValidator';
 import { loadSettings, saveSettings } from './settings';
 
 let mainWindow: BrowserWindow | null = null;
@@ -65,6 +90,89 @@ const queueManager = new JobQueueManager({
   onJobLog: (payload) => broadcast('queue:job-log', payload),
 });
 
+function getSenderValidationOptions(): SenderValidationOptions {
+  return {
+    devServerUrl: process.env.VITE_DEV_SERVER_URL,
+    appHtmlPath: path.join(__dirname, '../dist/index.html'),
+  };
+}
+
+function buildContentSecurityPolicy(devServerUrl?: string): string {
+  if (devServerUrl) {
+    let devOrigin = 'http://localhost:5173';
+    let wsOrigin = 'ws://localhost:5173';
+    try {
+      const parsed = new URL(devServerUrl);
+      devOrigin = parsed.origin;
+      const wsProtocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+      wsOrigin = `${wsProtocol}//${parsed.host}`;
+    } catch {
+      // Fallback to default Vite dev origin
+    }
+    return [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${devOrigin}`,
+      `style-src 'self' 'unsafe-inline' ${devOrigin}`,
+      `img-src 'self' data: blob: ${devOrigin}`,
+      `font-src 'self' data: ${devOrigin}`,
+      `connect-src 'self' ${devOrigin} ${wsOrigin}`,
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'",
+      "form-action 'none'",
+    ].join('; ');
+  }
+
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "form-action 'none'",
+  ].join('; ');
+}
+
+function configureSessionSecurity(): void {
+  const defaultSession = session.defaultSession;
+
+  defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+    callback(false);
+  });
+
+  defaultSession.setPermissionCheckHandler(() => false);
+
+  const csp = buildContentSecurityPolicy(process.env.VITE_DEV_SERVER_URL);
+  defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const responseHeaders: Record<string, string | string[]> = {};
+    for (const [key, value] of Object.entries(details.responseHeaders ?? {})) {
+      if (key.toLowerCase() !== 'content-security-policy') {
+        responseHeaders[key] = value;
+      }
+    }
+    responseHeaders['Content-Security-Policy'] = [csp];
+    callback({ responseHeaders });
+  });
+}
+
+function hardenWebContents(contents: WebContents): void {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+
+  contents.on('will-navigate', (event, navigationUrl) => {
+    if (!isAuthorizedSenderFrame(navigationUrl, getSenderValidationOptions())) {
+      event.preventDefault();
+    }
+  });
+
+  contents.on('will-attach-webview', (event) => {
+    event.preventDefault();
+  });
+}
+
 function createMainWindow(): BrowserWindow {
   const preloadPath = path.join(__dirname, 'preload.cjs');
   const win = new BrowserWindow({
@@ -80,8 +188,12 @@ function createMainWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
     },
   });
+
+  hardenWebContents(win.webContents);
 
   if (process.env.VITE_DEV_SERVER_URL) {
     void win.loadURL(process.env.VITE_DEV_SERVER_URL);
@@ -98,36 +210,52 @@ function createMainWindow(): BrowserWindow {
   return win;
 }
 
+function registerSecureHandler<TArgs extends unknown[], TResult>(
+  channel: string,
+  handler: (event: IpcMainInvokeEvent, ...args: TArgs) => Promise<TResult> | TResult
+): void {
+  ipcMain.handle(channel, async (event, ...args) => {
+    try {
+      assertAuthorizedSender(event.senderFrame, getSenderValidationOptions());
+      return await handler(event, ...(args as TArgs));
+    } catch (err) {
+      throw sanitizeIpcError(err);
+    }
+  });
+}
+
 function registerIpcHandlers(): void {
-  ipcMain.handle('app:get-settings', () => {
+  registerSecureHandler('app:get-settings', () => {
     return loadSettings();
   });
 
-  ipcMain.handle('app:save-settings', async (_event, patch: Partial<AppSettings>) => {
-    const updated = saveSettings(patch ?? {});
+  registerSecureHandler('app:save-settings', async (_event, patch: Partial<AppSettings>) => {
+    const validatedPatch = validateSettingsPatch(patch);
+    const updated = saveSettings(validatedPatch);
     cachedEnv = await detectFfmpegEnvironment(updated);
     return updated;
   });
 
-  ipcMain.handle(
+  registerSecureHandler(
     'dialog:open-files',
     async (
       _event,
       options?: { multiple?: boolean; filters?: FileDialogFilter[] }
     ): Promise<string[]> => {
+      const validatedOptions = validateOpenFilesOptions(options);
       const properties: Array<'openFile' | 'multiSelections'> = ['openFile'];
-      if (options?.multiple) {
+      if (validatedOptions?.multiple) {
         properties.push('multiSelections');
       }
       const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
         properties,
-        filters: options?.filters,
+        filters: validatedOptions?.filters,
       });
       return result.canceled ? [] : result.filePaths;
     }
   );
 
-  ipcMain.handle('dialog:open-directory', async (): Promise<string | null> => {
+  registerSecureHandler('dialog:open-directory', async (): Promise<string | null> => {
     const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
       properties: ['openDirectory', 'createDirectory'],
     });
@@ -136,56 +264,49 @@ function registerIpcHandlers(): void {
       : result.filePaths[0];
   });
 
-  ipcMain.handle(
+  registerSecureHandler(
     'dialog:save-file',
     async (_event, defaultPath?: string): Promise<string | null> => {
+      const validatedDefaultPath = validateSaveFileDefaultPath(defaultPath);
       const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
-        defaultPath,
+        defaultPath: validatedDefaultPath,
       });
       return result.canceled ? null : result.filePath ?? null;
     }
   );
 
-  ipcMain.handle(
+  registerSecureHandler(
     'ffmpeg:detect',
     async (_event, overrideSettings?: Partial<AppSettings>): Promise<FfmpegEnvironment> => {
-      return getEnvironment(overrideSettings, true);
+      const validatedOverride =
+        overrideSettings !== undefined ? validateSettingsPatch(overrideSettings) : undefined;
+      return getEnvironment(validatedOverride, true);
     }
   );
 
-  ipcMain.handle('ffmpeg:probe', async (_event, filePath: string) => {
-    if (!filePath || typeof filePath !== 'string') {
-      throw new Error('A valid file path is required for ffprobe.');
-    }
+  registerSecureHandler('ffmpeg:probe', async (_event, filePath: string) => {
+    const validatedPath = validateMediaFilePath(filePath);
     const env = await getEnvironment();
     if (!env.ffprobe.available || !env.ffprobe.path) {
       throw new Error(
         env.ffprobe.error ?? 'ffprobe executable is not available. Check Settings.'
       );
     }
-    return probeFile(env.ffprobe.path, filePath);
+    return probeFile(env.ffprobe.path, validatedPath);
   });
 
-  ipcMain.handle(
+  registerSecureHandler(
     'ffmpeg:preview-ffplay',
     async (
       _event,
       filePath: string
     ): Promise<{ launched: boolean; pid?: number; error?: string }> => {
-      if (!filePath || typeof filePath !== 'string') {
-        return { launched: false, error: 'A valid file path is required for preview.' };
+      const validatedPath = validateMediaFilePath(filePath);
+      const inputCheck = validateLocalInputFile(validatedPath);
+      if (!inputCheck.valid) {
+        return { launched: false, error: inputCheck.error };
       }
-
-      try {
-        if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
-          return { launched: false, error: `Media file does not exist: ${filePath}` };
-        }
-      } catch (err) {
-        return {
-          launched: false,
-          error: err instanceof Error ? err.message : String(err),
-        };
-      }
+      const safeInputPath = inputCheck.resolvedPath;
 
       const env = await getEnvironment();
       if (!env.ffplay.available || !env.ffplay.path) {
@@ -199,8 +320,8 @@ function registerIpcHandlers(): void {
       const args = [
         '-autoexit',
         '-window_title',
-        `MediaForge Preview - ${path.basename(filePath)}`,
-        filePath,
+        `MediaForge Preview - ${path.basename(safeInputPath)}`,
+        safeInputPath,
       ];
 
       return new Promise((resolve) => {
@@ -231,20 +352,22 @@ function registerIpcHandlers(): void {
     }
   );
 
-  ipcMain.handle(
+  registerSecureHandler(
     'ffmpeg:build-command',
     async (
       _event,
       config: OperationConfig,
       options?: { shellSyntax?: ShellSyntax; existingFilesCheck?: boolean }
     ): Promise<BuiltCommand> => {
+      const validatedConfig = validateOperationConfig(config, { allowEmptyInput: true });
+      const validatedOptions = validateBuildCommandOptions(options);
       const settings = loadSettings();
       const env = await getEnvironment();
-      const checkExists = options?.existingFilesCheck !== false;
+      const checkExists = validatedOptions?.existingFilesCheck !== false;
 
-      return buildFfmpegCommand(config, {
+      return buildFfmpegCommand(validatedConfig, {
         ffmpegExecutable: env.ffmpeg.path ?? 'ffmpeg',
-        shellSyntax: options?.shellSyntax ?? settings.shellSyntax,
+        shellSyntax: validatedOptions?.shellSyntax ?? settings.shellSyntax,
         defaultOutputDir: settings.defaultOutputDir,
         defaultOutputSuffix: settings.defaultOutputSuffix,
         fileExists: checkExists ? (candidate) => fs.existsSync(candidate) : undefined,
@@ -252,40 +375,42 @@ function registerIpcHandlers(): void {
     }
   );
 
-  ipcMain.handle(
+  registerSecureHandler(
     'queue:enqueue',
     async (
       _event,
       items: Array<{ label?: string; config: OperationConfig }>
     ): Promise<QueueJob[]> => {
-      return queueManager.enqueue(items);
+      const validatedItems = validateEnqueueItems(items);
+      return queueManager.enqueue(validatedItems);
     }
   );
 
-  ipcMain.handle('queue:start', async (): Promise<void> => {
+  registerSecureHandler('queue:start', async (): Promise<void> => {
     void queueManager.startQueue();
   });
 
-  ipcMain.handle('queue:cancel-job', (_event, jobId: string): boolean => {
-    return queueManager.cancelJob(jobId);
+  registerSecureHandler('queue:cancel-job', (_event, jobId: string): boolean => {
+    const validatedJobId = validateJobId(jobId);
+    return queueManager.cancelJob(validatedJobId);
   });
 
-  ipcMain.handle('queue:remove-job', (_event, jobId: string): boolean => {
-    return queueManager.removeJob(jobId);
+  registerSecureHandler('queue:remove-job', (_event, jobId: string): boolean => {
+    const validatedJobId = validateJobId(jobId);
+    return queueManager.removeJob(validatedJobId);
   });
 
-  ipcMain.handle('queue:clear-finished', (): void => {
+  registerSecureHandler('queue:clear-finished', (): void => {
     queueManager.clearFinishedJobs();
   });
 
-  ipcMain.handle('queue:get-jobs', (): QueueJob[] => {
+  registerSecureHandler('queue:get-jobs', (): QueueJob[] => {
     return queueManager.getJobs();
   });
 
-  ipcMain.handle('shell:open-path-in-folder', (_event, filePath: string): void => {
-    if (filePath && typeof filePath === 'string') {
-      shell.showItemInFolder(path.normalize(filePath));
-    }
+  registerSecureHandler('shell:open-path-in-folder', (_event, filePath: string): void => {
+    const validatedPath = validateOpenPathInFolder(filePath);
+    shell.showItemInFolder(validatedPath);
   });
 }
 
@@ -634,7 +759,12 @@ async function runE2eVerification(reportPath: string): Promise<void> {
   }
 }
 
+app.on('web-contents-created', (_event, contents) => {
+  hardenWebContents(contents);
+});
+
 app.whenReady().then(() => {
+  configureSessionSecurity();
   registerIpcHandlers();
   mainWindow = createMainWindow();
 

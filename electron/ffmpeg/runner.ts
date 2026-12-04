@@ -12,13 +12,25 @@ import type {
 } from '../../shared/types';
 import {
   buildFfmpegCommand,
-  normalizeComparePath,
   parseTimestampToSec,
   selectPathImpl,
 } from './commandBuilder';
+import {
+  assertValidLocalInputFile,
+  assertValidOutputTarget,
+  canonicalizeForCompare,
+  existsOrSymlink,
+  validateLocalInputFile,
+  validateOutputTarget,
+} from '../security/pathSafety';
 import { probeFile } from './prober';
 
-const MAX_LOG_LINES = 500;
+export const MAX_LOG_LINES = 500;
+export const MAX_LOG_LINE_LENGTH = 4096;
+export const MAX_LOG_BYTES = 512 * 1024;
+const MAX_STDERR_REMAINDER_LENGTH = 16 * 1024;
+const MAX_PROGRESS_REMAINDER_LENGTH = 16 * 1024;
+const MAX_PROGRESS_BLOCK_LINES = 200;
 
 function parseOutTimeStringToUs(value: string): number | undefined {
   const trimmed = value.trim();
@@ -153,13 +165,23 @@ export class ProgressLineParser {
 
   pushChunk(chunk: string): ProgressUpdate[] {
     const updates: ProgressUpdate[] = [];
-    const combined = this.remainder + chunk;
+    let combined = this.remainder + chunk;
+    if (combined.length > MAX_PROGRESS_REMAINDER_LENGTH && !combined.includes('\n')) {
+      this.remainder = combined.slice(-MAX_PROGRESS_REMAINDER_LENGTH);
+      return updates;
+    }
     const lines = combined.split(/\r?\n/);
     this.remainder = lines.pop() ?? '';
+    if (this.remainder.length > MAX_PROGRESS_REMAINDER_LENGTH) {
+      this.remainder = this.remainder.slice(-MAX_PROGRESS_REMAINDER_LENGTH);
+    }
 
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed) continue;
+      if (this.blockLines.length >= MAX_PROGRESS_BLOCK_LINES) {
+        this.blockLines.shift();
+      }
       this.blockLines.push(trimmed);
 
       if (trimmed.startsWith('progress=')) {
@@ -254,9 +276,30 @@ function hasChildExited(child: ChildProcess): boolean {
   return child.exitCode !== null || child.signalCode !== null;
 }
 
+function cleanupPartialOutput(
+  outputPath: string,
+  inputPath: string,
+  outputExistedBeforeSpawn: boolean
+): void {
+  if (outputExistedBeforeSpawn) return;
+  try {
+    if (!existsOrSymlink(outputPath)) return;
+    if (canonicalizeForCompare(outputPath) === canonicalizeForCompare(inputPath)) {
+      return;
+    }
+    const lstat = fs.lstatSync(outputPath);
+    if (lstat.isFile()) {
+      fs.unlinkSync(outputPath);
+    }
+  } catch {
+    // Best-effort cleanup; ignore errors
+  }
+}
+
 export class JobQueueManager {
   private readonly deps: JobQueueDependencies;
   private jobs: QueueJob[] = [];
+  private jobLogBytes = new Map<string, number>();
   private runningJobId: string | null = null;
   private activeChild: ChildProcess | null = null;
   private isProcessing = false;
@@ -270,11 +313,25 @@ export class JobQueueManager {
     this.deps.onQueueUpdated(this.getJobs());
   }
 
-  private appendLog(job: QueueJob, line: string): void {
+  private appendLog(job: QueueJob, rawLine: string): void {
+    const line =
+      rawLine.length > MAX_LOG_LINE_LENGTH
+        ? `${rawLine.slice(0, MAX_LOG_LINE_LENGTH)}... [truncated]`
+        : rawLine;
     job.logs.push(line);
-    if (job.logs.length > MAX_LOG_LINES) {
-      job.logs.splice(0, job.logs.length - MAX_LOG_LINES);
+    let totalBytes = (this.jobLogBytes.get(job.id) ?? 0) + Buffer.byteLength(line, 'utf8');
+
+    while (
+      job.logs.length > 0 &&
+      (job.logs.length > MAX_LOG_LINES || totalBytes > MAX_LOG_BYTES)
+    ) {
+      const removed = job.logs.shift();
+      if (removed !== undefined) {
+        totalBytes -= Buffer.byteLength(removed, 'utf8');
+      }
     }
+
+    this.jobLogBytes.set(job.id, Math.max(0, totalBytes));
     this.deps.onJobLog({ jobId: job.id, line });
   }
 
@@ -298,19 +355,28 @@ export class JobQueueManager {
     const reserved = new Set<string>();
     for (const existing of this.jobs) {
       if (existing.status === 'queued' || existing.status === 'running') {
-        reserved.add(normalizeComparePath(existing.outputPath));
+        reserved.add(canonicalizeForCompare(existing.outputPath));
       }
     }
 
     const created: QueueJob[] = [];
     for (const item of items) {
+      const validInput = assertValidLocalInputFile(item.config.inputPath);
+      if (
+        (item.config.subtitles.mode === 'soft_mux' ||
+          item.config.subtitles.mode === 'burn_in') &&
+        item.config.subtitles.subtitleFilePath?.trim()
+      ) {
+        assertValidLocalInputFile(item.config.subtitles.subtitleFilePath);
+      }
+
       const built = buildFfmpegCommand(item.config, {
         ffmpegExecutable: ffmpegExe,
         shellSyntax: settings.shellSyntax,
         defaultOutputDir: settings.defaultOutputDir,
         defaultOutputSuffix: settings.defaultOutputSuffix,
         fileExists: (candidate) =>
-          fs.existsSync(candidate) || reserved.has(normalizeComparePath(candidate)),
+          existsOrSymlink(candidate) || reserved.has(canonicalizeForCompare(candidate)),
       });
 
       if (!built.valid || !built.outputPath) {
@@ -320,16 +386,21 @@ export class JobQueueManager {
         throw new Error(firstError);
       }
 
-      if (
-        !item.config.overwrite &&
-        reserved.has(normalizeComparePath(built.outputPath))
-      ) {
+      const validOutput = assertValidOutputTarget({
+        outputPath: built.outputPath,
+        inputPath: validInput.resolvedPath,
+        overwrite: item.config.overwrite,
+        outputDir: item.config.outputDir,
+        outputFileName: item.config.outputFileName,
+      });
+
+      if (!item.config.overwrite && reserved.has(validOutput.compareKey)) {
         throw new Error(
           'Destination file is already targeted by another pending or running job and overwrite (-y) is disabled.'
         );
       }
 
-      reserved.add(normalizeComparePath(built.outputPath));
+      reserved.add(validOutput.compareKey);
 
       const job: QueueJob = {
         id: crypto.randomUUID(),
@@ -383,11 +454,38 @@ export class JobQueueManager {
     const env = await this.deps.getEnvironment();
     if (!env.ffmpeg.available || !env.ffmpeg.path) {
       job.status = 'failed';
-      job.error = env.ffmpeg.error ?? 'FFmpeg executable not found.';
+      job.error =
+        env.ffmpeg.error ??
+        'FFmpeg executable not found. Check Settings -> FFmpeg Path.';
       job.finishedAt = new Date().toISOString();
+      this.appendLog(job, `[MediaForge] ${job.error}`);
       this.runningJobId = null;
       this.emitQueueUpdated();
       return;
+    }
+
+    const inputCheck = validateLocalInputFile(job.inputPath);
+    if (!inputCheck.valid) {
+      job.status = 'failed';
+      job.error = inputCheck.error;
+      job.finishedAt = new Date().toISOString();
+      this.appendLog(job, `[MediaForge] ${job.error}`);
+      this.runningJobId = null;
+      this.emitQueueUpdated();
+      return;
+    }
+
+    if (job.config.subtitles.mode !== 'none' && job.config.subtitles.subtitleFilePath) {
+      const subCheck = validateLocalInputFile(job.config.subtitles.subtitleFilePath);
+      if (!subCheck.valid) {
+        job.status = 'failed';
+        job.error = `Subtitle file invalid: ${subCheck.error}`;
+        job.finishedAt = new Date().toISOString();
+        this.appendLog(job, `[MediaForge] ${job.error}`);
+        this.runningJobId = null;
+        this.emitQueueUpdated();
+        return;
+      }
     }
 
     let inputDurationSec = job.config.sourceMeta?.durationSec;
@@ -430,16 +528,25 @@ export class JobQueueManager {
       return;
     }
 
-    // Pre-spawn overwrite guard: do not spawn or verify pre-existing file when overwrite is disabled
-    if (!job.config.overwrite && fs.existsSync(job.outputPath)) {
+    // Pre-spawn execution-time revalidation: input/output identity, traversal, reserved names, and overwrite guard
+    const outputCheck = validateOutputTarget({
+      outputPath: job.outputPath,
+      inputPath: job.inputPath,
+      overwrite: job.config.overwrite,
+      outputDir: job.config.outputDir,
+      outputFileName: job.config.outputFileName,
+    });
+    if (!outputCheck.valid) {
       job.status = 'failed';
-      job.error = 'Output file already exists and overwrite (-y) is disabled.';
+      job.error = outputCheck.error;
       job.finishedAt = new Date().toISOString();
       this.appendLog(job, `[MediaForge] ${job.error}`);
       this.runningJobId = null;
       this.emitQueueUpdated();
       return;
     }
+
+    const outputExistedBeforeSpawn = existsOrSymlink(job.outputPath);
 
     const expectedOutputDurationSec = computeExpectedOutputDurationSec(
       inputDurationSec,
@@ -472,6 +579,7 @@ export class JobQueueManager {
       const child = spawn(env.ffmpeg.path!, spawnArgs, {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
+        shell: false,
       });
       this.activeChild = child;
 
@@ -502,20 +610,32 @@ export class JobQueueManager {
       child.stderr?.setEncoding('utf8');
       child.stderr?.on('data', (chunk: string) => {
         const combined = stderrRemainder + chunk;
-        const lines = combined.split(/\r?\n/);
+        const lines = combined.split(/\r\n|\n|\r/);
         stderrRemainder = lines.pop() ?? '';
         for (const line of lines) {
           if (line.length > 0) {
             this.appendLog(job, line);
           }
         }
+        if (stderrRemainder.length > MAX_STDERR_REMAINDER_LENGTH) {
+          this.appendLog(job, stderrRemainder);
+          stderrRemainder = '';
+        }
       });
 
       child.on('error', (err) => {
+        const errCode = (err as NodeJS.ErrnoException).code;
+        const detail =
+          errCode === 'ENOENT'
+            ? `FFmpeg executable not found at "${env.ffmpeg.path}". Check Settings -> FFmpeg Path.`
+            : errCode === 'EACCES'
+              ? `FFmpeg executable at "${env.ffmpeg.path}" is not executable (permission denied).`
+              : `Failed to spawn ffmpeg: ${err.message}`;
+        cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn);
         job.status = 'failed';
-        job.error = `Failed to spawn ffmpeg: ${err.message}`;
+        job.error = detail;
         job.finishedAt = new Date().toISOString();
-        this.appendLog(job, `[MediaForge] Process error: ${err.message}`);
+        this.appendLog(job, `[MediaForge] Process error: ${detail}`);
         this.emitQueueUpdated();
         finish();
       });
@@ -535,6 +655,7 @@ export class JobQueueManager {
         job.finishedAt = new Date().toISOString();
 
         if ((job.status as string) === 'cancelled') {
+          cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn);
           this.appendLog(job, '[MediaForge] Job cancelled by user.');
           this.emitQueueUpdated();
           finish();
@@ -576,6 +697,7 @@ export class JobQueueManager {
           return;
         }
 
+        cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn);
         job.status = 'failed';
         const lastErrorLine = [...job.logs]
           .reverse()
@@ -713,15 +835,20 @@ export class JobQueueManager {
     if (idx === -1) return false;
     if (this.jobs[idx].status === 'running') return false;
     this.jobs.splice(idx, 1);
+    this.jobLogBytes.delete(jobId);
     this.emitQueueUpdated();
     return true;
   }
 
   clearFinishedJobs(): void {
     const before = this.jobs.length;
-    this.jobs = this.jobs.filter(
-      (j) => j.status === 'queued' || j.status === 'running'
-    );
+    this.jobs = this.jobs.filter((j) => {
+      const keep = j.status === 'queued' || j.status === 'running';
+      if (!keep) {
+        this.jobLogBytes.delete(j.id);
+      }
+      return keep;
+    });
     if (this.jobs.length !== before) {
       this.emitQueueUpdated();
     }

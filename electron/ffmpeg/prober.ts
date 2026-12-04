@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
-import fs from 'node:fs/promises';
 import { promisify } from 'node:util';
 import type {
   MediaProbeResult,
   ProbeFormat,
   ProbeStream,
 } from '../../shared/types';
+import { assertValidLocalInputFile } from '../security/pathSafety';
 import { selectPathImpl } from './commandBuilder';
 
 const execFileAsync = promisify(execFile);
@@ -158,10 +158,8 @@ export async function probeFile(
   ffprobePath: string,
   filePath: string
 ): Promise<MediaProbeResult> {
-  const stat = await fs.stat(filePath);
-  if (!stat.isFile()) {
-    throw new Error(`Target path is not a file: ${filePath}`);
-  }
+  const validated = assertValidLocalInputFile(filePath);
+  const safePath = validated.resolvedPath;
 
   const args = [
     '-v',
@@ -170,7 +168,7 @@ export async function probeFile(
     '-show_streams',
     '-of',
     'json',
-    filePath,
+    safePath,
   ];
   const rawCommand = `"${ffprobePath}" ${args
     .map((a) => (/[\s"]/.test(a) ? `"${a}"` : a))
@@ -182,5 +180,5 @@ export async function probeFile(
     windowsHide: true,
   });
 
-  return parseFfprobeJson(stdout, filePath, stat.size, rawCommand);
+  return parseFfprobeJson(stdout, safePath, validated.fileSizeBytes, rawCommand);
 }

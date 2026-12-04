@@ -2,31 +2,48 @@
 
 > Living product roadmap and open-source maintenance plan. Product direction is set by the repository owner; technical execution, verification, and documentation are managed by coding agents under [AGENTS.md](AGENTS.md).
 
-## Current Release Baseline
+## Current Release & Baseline
 
 - **`v0.1.0` (Published 2026-12-04):** Initial public release featuring Media Inspector (`ffprobe`), `ffplay` preview, 11 starter recipes, Visual Operation Builder, live PowerShell/Bash command preview, sequential Batch Queue with `-progress pipe:1` telemetry, `-n` overwrite protection by default, sandboxed Electron architecture, and Windows NSIS installer + portable `.exe` artifacts.
+- **R7 — Post-Release Verification & Stabilization (Completed 2026-12-05):** Verified `npm run typecheck`, `npm test` (46/46), `npm run build`, `npm run test:e2e`, `npm audit --omit=dev`, realistic FFmpeg scenarios, cross-platform CI (`ubuntu-latest` + `windows-latest`), and `main` branch protection. Resolved `prober.ts` basename handling on Linux, `runner.ts` `SIGKILL` fallback (`hasChildExited`), and GitHub Actions Node.js 20 deprecation warnings.
 
 ---
 
-## Active Milestone: R7 — Post-Release Verification & Stabilization
+## Owner-Approved Roadmap (`R8`–`v1.0.0`)
 
-**Goal:** Establish a fully verified local and remote baseline on `main` before starting new features.
-
-1. **Local Verification Baseline:** Run `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, and `npm run package` on the current checkout and record exact outputs in [PROGRESS.md](PROGRESS.md).
-2. **Fix Linux CI Test Failure:** Resolve the cross-platform path assertion failure in `tests/runner.test.ts` (observed in CI run `47247755113` on `ubuntu-latest`) so CI passes on both `windows-latest` and `ubuntu-latest`.
-3. **Safety & Architecture Audit:** Verify Electron sandbox boundaries (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, typed IPC) and FFmpeg safety invariants (`-n` default, distinct output paths, no shell string concatenation, explicit execution gate).
-4. **Realistic Media & Packaging Checks:** Test spaced/Unicode paths, corrupt inputs, pre-existing outputs, cancellation, missing FFmpeg binaries, and Windows installer/portable launch.
-5. **CI & Repository Hardening (with owner approval):** Address GitHub Actions Node.js 20 deprecation warnings, enable branch protection on `main` requiring green CI, and configure Dependabot for dependency updates.
+| Milestone / Version | Focus | Status |
+|---|---|---|
+| **R8 — `v0.2.0` Phase A** | Security hardening and regression testing | **Active** |
+| **R9 — `v0.2.0` Phase B** | Dependency security, CI maintenance and release reliability | Planned |
+| **R10 — `v0.2.0` Phase C** | Enhanced media workbench and product improvements | Planned |
+| **R11 — `v0.2.0` Phase D** | Integration, verification and release preparation | Planned |
+| **`v0.3.0`** | Visual media editing | Planned |
+| **`v0.4.0`** | Performance optimization and media analysis | Planned |
+| **`v0.5.0`** | Visual FFmpeg workflow engine | Planned |
+| **`v0.6.0`** | Toolkit knowledge center and optional intelligent media assistant | Planned |
+| **`v1.0.0`** | Mature production-ready release | Planned |
 
 ---
 
-## Planned Milestone: `v0.2.0` (Draft — Pending Owner Scope Approval)
+## Active Milestone: R8 — `v0.2.0` Phase A: Security Hardening & Regression Testing
 
-Scope will be finalized with the owner after R7 changes are pushed and CI is green. Candidate themes:
+**Goal:** Harden Electron, IPC, filesystem/media path handling, FFmpeg command construction, and process resource boundaries, backed by targeted security regression tests.
 
-- **Security & IPC Hardening (from R7 audit):** Runtime IPC payload validation in `electron/main.ts`, `webContents` navigation/popup guards, stricter option allowlists / `Number.isFinite` / `escapeFilterPath` escaping / `outputFileName` traversal guards in `commandBuilder.ts`, and `devDependencies` advisory updates.
-- **Product Improvements:** Expanded media workflow polish, presets, or UI ergonomics requested by the owner.
-- **Release & CI Polish:** Automated release artifact checksums and Dependabot configuration.
+1. **R8.1 Threat Model & Baseline Verification:** Document trust boundaries, IPC/media/FFmpeg/Electron/process/dependency risks, and verify baseline build, E2E, `npm audit`, and CI status.
+2. **R8.2 Runtime IPC Validation:** Validate sender frame origins and all privileged IPC payloads (enums, codecs, `Number.isFinite` & ranges, string bounds) with structured, stack-free errors.
+3. **R8.3 Filesystem & Media Path Protection:** Validate local input files, canonicalize paths to prevent input/output identity collisions (including symlinks/junctions and Windows case-insensitivity), guard output directories/filenames, and revalidate before spawn.
+4. **R8.4 FFmpeg Argument & Filter Hardening:** Enforce codec/preset/audio allowlists, numeric bounds, hardened `escapeFilterPath` escaping, `outputFileName` traversal/reserved-name guards, and leading-dash/protocol rejection while preserving `-n` default overwrite protection.
+5. **R8.5 Electron Security Hardening:** Preserve `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`; add `will-navigate`, `setWindowOpenHandler`, permission deny-all handlers, external URL blocking, and production CSP.
+6. **R8.6 Process Execution & Resource Safety:** Enforce `shell: false` argument arrays, bounded stderr/progress log buffering, safe cleanup without deleting pre-existing files, clear missing-binary errors, and `SIGKILL` fallback cancellation.
+
+---
+
+## Upcoming `v0.2.0` Phases & Long-Term Releases
+
+- **R9 — `v0.2.0` Phase B (Dependency Security, CI Maintenance & Release Reliability):** Address `devDependencies` audit advisories, configure Dependabot, and add automated release artifact checksums and packaging/CI reliability improvements.
+- **R10 — `v0.2.0` Phase C (Enhanced Media Workbench & Product Improvements):** Expanded media workflow polish, presets, and UI ergonomics guided by owner priorities.
+- **R11 — `v0.2.0` Phase D (Integration, Verification & Release Preparation):** End-to-end verification, Windows installer/portable packaging checks, `CHANGELOG.md` / `PROGRESS.md` updates, and owner-approved `v0.2.0` release preparation.
+- **`v0.3.0`–`v1.0.0`:** Progress through visual media editing (`v0.3.0`), performance optimization and media analysis (`v0.4.0`), a visual FFmpeg workflow engine (`v0.5.0`), a toolkit knowledge center and optional intelligent media assistant (`v0.6.0`), and a mature production-ready `v1.0.0` release.
 
 ---
 

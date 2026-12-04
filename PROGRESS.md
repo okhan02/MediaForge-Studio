@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-05 01:22 (UTC+05:00) |
-| Current version / release candidate | `v0.1.0` (`package.json` and GitHub Release `v0.1.0`) |
-| Current branch and commit | `main` at `4a4af31` (plus this R7 closeout record) |
-| Working tree | Clean except for this `PROGRESS.md` update and untracked `MediaForge-Studio-report.md` (preserved) |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), synced with `origin/main` |
-| Latest CI state | **PASS** on `main` (`47417538486`, 2026-12-05): `verify (ubuntu-latest)` PASS (21s), `verify (windows-latest)` PASS (1m34s) |
-| Active milestone | R7 complete — ready for `v0.2.0` planning |
-| Overall status | **DONE (R7 COMPLETE)** — local checks, remote CI, and `main` branch protection all verified |
-| Next owner decision | Share feature ideas or priorities for `v0.2.0` |
+| Last updated (local date/time and timezone) | 2026-12-05 02:24 (UTC+05:00) |
+| Current version / release candidate | `v0.1.0` (next planned feature release `v0.2.0`) |
+| Current branch and commit | `feat/r8-security-hardening` (branched from `main` at `a5ce996`, uncommitted R8 changes) |
+| Working tree | R8 security hardening, regression tests, and roadmap/docs updates ready for commit/PR; untracked `MediaForge-Studio-report.md` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), `feat/r8-security-hardening` not yet pushed |
+| Latest CI state | `main` CI (`47418072855`) PASS; R8 branch not yet pushed to GitHub |
+| Active milestone | R8 — Security Hardening (`v0.2.0` Phase A) |
+| Overall status | **VERIFIED LOCALLY** — R8 implementation, security regression tests (`118/118`), and E2E pass; awaiting owner approval to commit/push/PR |
+| Next owner decision | Approve committing `feat/r8-security-hardening`, pushing to GitHub, and opening a PR to `main` (and approve R9 dependency/CI work) |
 
 ## Owner and agent responsibilities
 
@@ -34,7 +34,8 @@
 | R6 | Repository health improvements, community files & branding banner | VERIFIED COMMITTED; CI FAILING ON UBUNTU | Commits `a8a89a2`, `56b2794`, `f269e47` pushed to `origin/main`; CI run `47247755113` passed on Windows, failed on Ubuntu | Fix Ubuntu unit test failure in R7 |
 | Governance | Permanent `AGENTS.md`, `PROGRESS.md` migration, `ROADMAP.md`, `CHANGELOG.md`, agent pointers | DONE (2026-12-05) | Committed (`62521e9`) and pushed to `origin/main` | Complete |
 | R7 | Post-release verification and stabilization | DONE (2026-12-05) | `typecheck`, `test` (`46/46`), `build`, `test:e2e`, `npm audit --omit=dev`, FFmpeg scenarios, security audit, CI run `47417538486` (`ubuntu-latest` + `windows-latest`), and `main` branch protection all PASS | Complete |
-| v0.2.0 planning | Prioritize next compatible product improvements | NOT STARTED | Depends on R7 findings | Draft scope and acceptance criteria after R7 baseline |
+| R8 | `v0.2.0` Phase A: Security hardening & regression testing | VERIFIED LOCALLY (2026-12-05) | Threat model, runtime IPC validation, Electron CSP/nav/popup/permission guards, `pathSafety.ts`, pure `commandBuilder.ts` allowlists/escaping, bounded logs, `118/118` tests, `test:e2e`, `build` PASS | Commit, push `feat/r8-security-hardening`, open PR & verify remote CI (with owner approval) |
+| R9–R11 | `v0.2.0` Phases B–D (dependencies/release reliability, product improvements, release) | NOT STARTED | Aligned in [ROADMAP.md](ROADMAP.md) | Begin R9 after R8 PR merges |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -76,10 +77,11 @@
 | F-002 | Repository security (High) | `main` branch has no branch protection rules or rulesets | `gh api .../branches/main/protection` -> 404; `.../rulesets` -> `[]` | Yes (approve enabling branch protection) | Enable after R7 CI is green |
 | F-003 | Confirmed bug (High) | `SIGKILL` fallback in `runner.ts` (`cancelJob`, `shutdownAll`) checked `!child.killed`, which is always false after `child.kill('SIGINT')` | `electron/ffmpeg/runner.ts`; fixed with `hasChildExited(child)` + unit tests | No | **FIXED LOCALLY** — 46/46 unit tests pass |
 | F-004 | CI maintenance (Low) | GitHub Actions logs warned about Node.js 20 deprecation in `actions/checkout@v4` and `actions/setup-node@v4` | `gh run view 47247755113` annotations; updated `.github/workflows/ci.yml` to `v5`/`v6` | No | **FIXED LOCALLY** — push to verify on GitHub Actions |
-| F-005 | Security hardening (Medium) | Missing runtime IPC payload validation in `electron/main.ts` (`ffmpeg:detect`, `ffmpeg:build-command`, `queue:enqueue`, `open-path-in-folder`) and `webContents` navigation/popup guards | R7 code audit of `electron/main.ts` | No | Queued for `v0.2.0` hardening |
-| F-006 | FFmpeg hardening (Medium) | `commandBuilder.ts` lacks NVENC preset allowlist, `Number.isFinite`/range checks on `crf`/`cq`/`bitrateKbps`, `escapeFilterPath` `=`/newline escaping, `..` guard in `outputFileName`, and leading-dash / local-file checks | R7 code audit of `commandBuilder.ts`, `prober.ts`, `main.ts` | No | Queued for `v0.2.0` hardening |
-| F-007 | Dependencies (Medium) | `npm audit` reports 21 advisories in `devDependencies` (`electron`, `electron-builder`, `vitest`); `npm audit --omit=dev` has 0 | `npm audit` (2026-12-05) | No | Evaluate devDependency upgrades in `v0.2.0` |
+| F-005 | Security hardening (Medium) | Missing runtime IPC payload validation in `electron/main.ts` (`ffmpeg:detect`, `ffmpeg:build-command`, `queue:enqueue`, `open-path-in-folder`) and `webContents` navigation/popup guards | `electron/security/ipcValidator.ts`, `electron/main.ts`, `tests/ipcSecurity.test.ts` (15 tests) | No | **FIXED IN R8** — all 16 IPC handlers wrapped with sender + payload validation & sanitized errors; nav/popup/permission/CSP guards active |
+| F-006 | FFmpeg hardening (Medium) | `commandBuilder.ts` lacked NVENC preset allowlist, `Number.isFinite`/range checks, `escapeFilterPath` `=`/newline escaping, `..` guard in `outputFileName`, and leading-dash/protocol/symlink checks | `electron/ffmpeg/commandBuilder.ts`, `electron/security/pathSafety.ts`, `runner.ts`, `prober.ts`, `detector.ts` | No | **FIXED IN R8** — 46 builder security tests + 11 runner/path security tests pass |
+| F-007 | Dependencies (Medium) | `npm audit` reports 21 advisories in `devDependencies` (`electron`, `electron-builder`, `vitest`); `npm audit --omit=dev` has 0 | `npm audit` (2026-12-05) | No | Deferred to **R9** (`v0.2.0` Phase B) |
 | F-008 | Local repo hygiene (Low) | Broken `desktop.ini` refs in `.git` (from cloud drive sync) and untracked `MediaForge-Studio-report.md` | `git status -sb` | No | Keep local work untouched; avoid committing unrelated files |
+| F-009 | Process tracking (Low) | `ffplay` preview spawns detached (`detached: true`, `unref()`) without concurrency cap | `electron/main.ts` (`ffmpeg:preview-ffplay`) | No | Deferred to R9/R10; input path now validated via `pathSafety.ts` |
 
 ## Releases
 
@@ -116,6 +118,17 @@
 3. Draft `v0.2.0` scope in [ROADMAP.md](ROADMAP.md) once R7 baseline is verified.
 
 ## Handover log
+
+### 2026-12-05 — R8 Security Hardening (`v0.2.0` Phase A)
+
+- **Outcome:** Completed R8 threat model, runtime IPC/sender validation, Electron navigation/popup/permission/CSP hardening, canonical filesystem/media path protection (`pathSafety.ts`), pure FFmpeg `commandBuilder.ts` allowlists/range checks/filter escaping, bounded runner log/progress buffers, and security regression test suites (`+72` new tests, `118/118` total). Updated [ROADMAP.md](ROADMAP.md) to align with R8–R11 and `v0.3.0`–`v1.0.0`.
+- **Files changed:** `electron/security/ipcValidator.ts` (new), `electron/security/pathSafety.ts` (new), `electron/main.ts`, `electron/settings.ts`, `index.html`, `electron/ffmpeg/commandBuilder.ts`, `electron/ffmpeg/runner.ts`, `electron/ffmpeg/prober.ts`, `electron/ffmpeg/detector.ts`, `tests/ipcSecurity.test.ts` (new), `tests/commandBuilderSecurity.test.ts` (new), `tests/runnerSecurity.test.ts` (new), `ROADMAP.md`, `CHANGELOG.md`, `PROGRESS.md`.
+- **Checks run and results:**
+  - `npm run typecheck`, `npm test` (`118/118`), `npm run build`, `npm run test:e2e`, `npm audit --omit=dev` (`0` vulnerabilities), `git diff --check`: PASS.
+  - `npm audit`: 21 devDependency advisories (deferred to R9).
+- **Git/publication state:** On branch `feat/r8-security-hardening` (from `main` `a5ce996`), uncommitted locally; remote CI pending push/PR.
+- **Blockers or owner decision:** Owner approval required to commit, push `feat/r8-security-hardening`, and open a PR to `main`.
+- **Next step:** Commit/push R8 PR with owner approval, verify green CI, merge PR, and begin **R9** (dependency advisories & release reliability).
 
 ### 2026-12-05 — R7 Verification, Security Audit & Critical Fixes
 
