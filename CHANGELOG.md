@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **R9 Dependency Security & Release Reliability:**
+  - Configured `.github/dependabot.yml` for weekly npm and GitHub Actions dependency updates.
+  - Added `scripts/release-artifacts.mjs` (`npm run release:artifacts`) to generate `release/SHA256SUMS.txt` and CycloneDX 1.5 `release/sbom.cdx.json`.
+  - Added `npm audit --omit=dev` gate to `.github/workflows/ci.yml`.
 - **R8 Security Hardening:**
   - Runtime IPC sender/frame and payload validation in `electron/security/ipcValidator.ts` covering all 16 IPC handlers with sanitized error responses.
   - Canonical filesystem and media path protection in `electron/security/pathSafety.ts` (symlink/junction resolution, Windows reserved device names, traversal/protocol/leading-dash rejection, input/output identity & batch collision checks, and pre-spawn revalidation).
