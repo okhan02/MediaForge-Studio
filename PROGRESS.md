@@ -63,3 +63,13 @@
   - `git commit` (`e65dd0d`) & `git push origin main` -> exit `0`.
   - `gh release create v0.1.0 ...` -> exit `0` (`https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.1.0`).
 - **Important Decisions / Next Steps:** Distribute `.exe` binaries via GitHub Releases rather than committing large binary artifacts into Git history. Complete.
+
+### R6. Repository Health Improvements, Community Files & Branding Banner
+- **Status:** `[x]` done
+- **Timestamp:** 2026-12-04 06:53
+- **Key Files:** `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/ci.yml` (added `windows-latest` to CI matrix), `package.json` (added `repository`, `homepage`, `bugs` metadata), `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/assets/banner.jpg`, `README.md` (embedded repository banner), `E:\guide.md` (personal maintainer & contributor workflow guide)
+- **Verification Results:**
+  - `npm run typecheck` -> exit `0`
+  - `npm test` -> exit `0` (`3` test files, `43/43` tests passed)
+  - `npm run build` -> exit `0` (`dist/` and `dist-electron/` built cleanly)
+- **Notes / Next Steps:** Ready to stage, commit, and push to `origin/main` (`git add . && git commit -m "..." && git push origin main`).
