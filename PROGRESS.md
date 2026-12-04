@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-05 01:16 (UTC+05:00) |
+| Last updated (local date/time and timezone) | 2026-12-05 01:22 (UTC+05:00) |
 | Current version / release candidate | `v0.1.0` (`package.json` and GitHub Release `v0.1.0`) |
-| Current branch and commit | `main` at `62521e9` + uncommitted R7 stabilization fixes |
-| Working tree | Modified: `.github/workflows/ci.yml`, `electron/ffmpeg/{prober,runner}.ts`, `tests/runner.test.ts`, docs; untracked `MediaForge-Studio-report.md` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), `main` ahead of `origin/main` once R7 is committed |
-| Latest CI state | Remote `47247755113` failed on `ubuntu-latest`; R7 fix applied locally (`46/46` unit tests pass), pending push & CI run |
-| Active milestone | R7 — post-release verification and stabilization |
-| Overall status | VERIFIED LOCALLY — R7 baseline, security audit, and critical/high fixes complete; ready to commit/push |
-| Next owner decision | Approve committing & pushing R7 fixes to `origin/main`, and enabling branch protection once CI is green |
+| Current branch and commit | `main` at `4a4af31` (plus this R7 closeout record) |
+| Working tree | Clean except for this `PROGRESS.md` update and untracked `MediaForge-Studio-report.md` (preserved) |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), synced with `origin/main` |
+| Latest CI state | **PASS** on `main` (`47417538486`, 2026-12-05): `verify (ubuntu-latest)` PASS (21s), `verify (windows-latest)` PASS (1m34s) |
+| Active milestone | R7 complete — ready for `v0.2.0` planning |
+| Overall status | **DONE (R7 COMPLETE)** — local checks, remote CI, and `main` branch protection all verified |
+| Next owner decision | Share feature ideas or priorities for `v0.2.0` |
 
 ## Owner and agent responsibilities
 
@@ -33,7 +33,7 @@
 | R5 | GitHub repository creation, Windows `.exe` packaging & `v0.1.0` release | VERIFIED REMOTELY (artifacts unverified locally) | GitHub repo `okhan02/MediaForge-Studio` & Release `v0.1.0` verified via `gh` on 2026-12-05; prior log reported `npm run package:win` exit `0` | Verify local packaging & release checksums in R7 |
 | R6 | Repository health improvements, community files & branding banner | VERIFIED COMMITTED; CI FAILING ON UBUNTU | Commits `a8a89a2`, `56b2794`, `f269e47` pushed to `origin/main`; CI run `47247755113` passed on Windows, failed on Ubuntu | Fix Ubuntu unit test failure in R7 |
 | Governance | Permanent `AGENTS.md`, `PROGRESS.md` migration, `ROADMAP.md`, `CHANGELOG.md`, agent pointers | DONE (2026-12-05) | Committed (`62521e9`) and pushed to `origin/main` | Complete |
-| R7 | Post-release verification and stabilization | VERIFIED LOCALLY (2026-12-05) | `typecheck`, `test` (`46/46`), `build`, `test:e2e`, `npm audit --omit=dev`, FFmpeg scenarios, and security audit PASS; fixed Linux path bug & `SIGKILL` fallback bug | Commit & push R7 fixes (with owner approval), verify green CI on `ubuntu-latest` + `windows-latest`, then enable branch protection |
+| R7 | Post-release verification and stabilization | DONE (2026-12-05) | `typecheck`, `test` (`46/46`), `build`, `test:e2e`, `npm audit --omit=dev`, FFmpeg scenarios, security audit, CI run `47417538486` (`ubuntu-latest` + `windows-latest`), and `main` branch protection all PASS | Complete |
 | v0.2.0 planning | Prioritize next compatible product improvements | NOT STARTED | Depends on R7 findings | Draft scope and acceptance criteria after R7 baseline |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
@@ -92,8 +92,8 @@
 | Item | Status | Evidence / next action |
 |---|---|---|
 | Repository visibility and license | VERIFIED | Public repo `okhan02/MediaForge-Studio`, `Apache-2.0`, `main` default branch, Issues & Wiki enabled |
-| Branch protection / rulesets | NOT CONFIGURED | `HTTP 404: Branch not protected`, rulesets `[]`; recommend enabling PR + CI checks after R7 fixes Ubuntu CI |
-| Required CI checks | PARTIAL / FAILING | `.github/workflows/ci.yml` runs `typecheck`, `test`, `build` on `ubuntu-latest` & `windows-latest`; Ubuntu currently fails |
+| Branch protection / rulesets | ENABLED | `main` requires PR + passing `verify (ubuntu-latest)` & `verify (windows-latest)` (`strict: true`), blocks force-push & deletion |
+| Required CI checks | PASSING | `.github/workflows/ci.yml` (`47417538486`) passed on `ubuntu-latest` (21s) & `windows-latest` (1m34s) |
 | Issues / PR templates and contribution policy | PRESENT | `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` |
 | Security reporting route | PRESENT | `SECURITY.md` points to GitHub Security Advisories; `isSecurityPolicyEnabled: true` |
 | Dependency update / vulnerability process | NOT CONFIGURED | No Dependabot config yet; plan in maintenance workflow (`ROADMAP.md` / R7) |
