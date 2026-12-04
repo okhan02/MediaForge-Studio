@@ -22,7 +22,8 @@
     "test": "vitest run",
     "test:e2e": "node tests/e2e-synthetic.mjs",
     "package": "npm run build && electron-builder --dir",
-    "package:win": "npm run build && electron-builder --win nsis portable"
+    "package:win": "npm run build && electron-builder --win nsis portable",
+    "release:artifacts": "node scripts/release-artifacts.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
@@ -36,12 +37,12 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
     "cross-env": "^7.0.3",
-    "electron": "^35.0.0",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.25.0",
     "typescript": "^5.8.2",
     "vite": "^6.2.0",
-    "vitest": "^3.0.8",
+    "vitest": "^5.1.2",
     "wait-on": "^8.0.3"
   },
   "build": {

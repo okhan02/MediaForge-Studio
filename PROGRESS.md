@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-05 02:24 (UTC+05:00) |
+| Last updated (local date/time and timezone) | 2026-12-05 02:50 (UTC+05:00) |
 | Current version / release candidate | `v0.1.0` (next planned feature release `v0.2.0`) |
-| Current branch and commit | `feat/r8-security-hardening` (branched from `main` at `a5ce996`, uncommitted R8 changes) |
-| Working tree | R8 security hardening, regression tests, and roadmap/docs updates ready for commit/PR; untracked `MediaForge-Studio-report.md` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), `feat/r8-security-hardening` not yet pushed |
-| Latest CI state | `main` CI (`47418072855`) PASS; R8 branch not yet pushed to GitHub |
-| Active milestone | R8 — Security Hardening (`v0.2.0` Phase A) |
-| Overall status | **VERIFIED LOCALLY** — R8 implementation, security regression tests (`118/118`), and E2E pass; awaiting owner approval to commit/push/PR |
-| Next owner decision | Approve committing `feat/r8-security-hardening`, pushing to GitHub, and opening a PR to `main` (and approve R9 dependency/CI work) |
+| Current branch and commit | `feat/r9-dependencies-release` (branched from `main` at `cedfa02`, uncommitted R9 changes) |
+| Working tree | R9 dependency upgrades, Dependabot, CI audit, checksum/SBOM script, and docs ready for commit/PR; untracked `MediaForge-Studio-report.md` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), `feat/r9-dependencies-release` not yet pushed |
+| Latest CI state | `main` CI PASS (`cedfa02`); R9 branch not yet pushed to GitHub |
+| Active milestone | R9 — Dependency security, CI maintenance & release reliability (`v0.2.0` Phase B) |
+| Overall status | **VERIFIED LOCALLY** — `electron` 45.6.1, `electron-builder` 26.18.0, `vitest` 5.1.2, `tar` fix, `SHA256SUMS.txt`, `sbom.cdx.json`, `package:win`, and all tests PASS |
+| Next owner decision | Approve committing `feat/r9-dependencies-release`, pushing to GitHub, opening/merging PR to `main`, and starting R10 (product improvements) |
 
 ## Owner and agent responsibilities
 
@@ -34,8 +34,9 @@
 | R6 | Repository health improvements, community files & branding banner | VERIFIED COMMITTED; CI FAILING ON UBUNTU | Commits `a8a89a2`, `56b2794`, `f269e47` pushed to `origin/main`; CI run `47247755113` passed on Windows, failed on Ubuntu | Fix Ubuntu unit test failure in R7 |
 | Governance | Permanent `AGENTS.md`, `PROGRESS.md` migration, `ROADMAP.md`, `CHANGELOG.md`, agent pointers | DONE (2026-12-05) | Committed (`62521e9`) and pushed to `origin/main` | Complete |
 | R7 | Post-release verification and stabilization | DONE (2026-12-05) | `typecheck`, `test` (`46/46`), `build`, `test:e2e`, `npm audit --omit=dev`, FFmpeg scenarios, security audit, CI run `47417538486` (`ubuntu-latest` + `windows-latest`), and `main` branch protection all PASS | Complete |
-| R8 | `v0.2.0` Phase A: Security hardening & regression testing | VERIFIED LOCALLY (2026-12-05) | Threat model, runtime IPC validation, Electron CSP/nav/popup/permission guards, `pathSafety.ts`, pure `commandBuilder.ts` allowlists/escaping, bounded logs, `118/118` tests, `test:e2e`, `build` PASS | Commit, push `feat/r8-security-hardening`, open PR & verify remote CI (with owner approval) |
-| R9–R11 | `v0.2.0` Phases B–D (dependencies/release reliability, product improvements, release) | NOT STARTED | Aligned in [ROADMAP.md](ROADMAP.md) | Begin R9 after R8 PR merges |
+| R8 | `v0.2.0` Phase A: Security hardening & regression testing | DONE (2026-12-05) | Merged via PR #1 (`cedfa02`), CI `47429082565` PASS on Ubuntu & Windows, `118/118` tests | Complete |
+| R9 | `v0.2.0` Phase B: Dependency security, CI maintenance & release reliability | VERIFIED LOCALLY (2026-12-05) | Upgraded `electron` 45.6.1, `electron-builder` 26.18.0, `vitest` 5.1.2; `npm audit fix` (0 crit/0 high); added `.github/dependabot.yml`, CI `npm audit --omit=dev`, `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + `sbom.cdx.json`); `package:win` & `test:e2e` PASS | Commit, push `feat/r9-dependencies-release`, open PR & verify remote CI (with owner approval) |
+| R10–R11 | `v0.2.0` Phases C–D (product improvements & release) | NOT STARTED | Aligned in [ROADMAP.md](ROADMAP.md) | Begin R10 after R9 PR merges |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -62,7 +63,7 @@
 | Unit tests | `npm test` | PASS (46/46) | 2026-12-05 | Exit 0 (`recipes.test.ts` 4, `commandBuilder.test.ts` 30, `runner.test.ts` 12); includes new cross-platform path & `SIGKILL` fallback tests |
 | E2E / UI checks | `npm run test:e2e` | PASS | 2026-12-05 | Exit 0; 6/6 assertions & 6/6 DOM checks passed against Electron 35 + FFmpeg 9.0.2 |
 | Production build | `npm run build` | PASS | 2026-12-05 | Exit 0 (`dist/` + `dist-electron/main.cjs` 88.1kb + `dist-electron/preload.cjs` 2.5kb) |
-| Windows packaging and launch | `npm run package` / `npm run package:win` | NOT RUN | — | Deferred; `v0.1.0` assets verified present on GitHub Release |
+| Windows packaging and launch | `npm run package:win` + `npm run release:artifacts` | PASS | 2026-12-05 | Rebuilt with `electron-builder` 26.18.1 + `electron` 45.6.1 (`Setup 0.1.0.exe` 124.0 MB, `0.1.0.exe` 112.1 MB); `SHA256SUMS.txt` & `sbom.cdx.json` generated (unsigned — no cert configured) |
 | CI and release status | `gh run list`, `gh run view 47247755113`, `gh release view v0.1.0` | INSPECTED (CI FAIL prior to R7 fix) | 2026-12-05 | Release `v0.1.0` exists with 2 `.exe` assets; CI workflow updated to `checkout@v5` / `setup-node@v6`, pending push |
 | Electron boundary and typed IPC review | Code audit of `main.ts`, `preload.ts`, `shared/types.ts`, `settings.ts` | PASS WITH FINDINGS | 2026-12-05 | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, narrow `contextBridge` verified; IPC validation & `webContents` guards queued for `v0.2.0` |
 | FFmpeg behavior and overwrite protection | Code audit of `commandBuilder.ts`, `runner.ts`, `prober.ts`, `detector.ts` | PASS WITH FINDINGS | 2026-12-05 | `-n` default, argument arrays (`shell: false`), and collision checks verified; fixed `SIGKILL` fallback & `prober.ts` basename bug; option/filter hardening queued for `v0.2.0` |
@@ -79,7 +80,7 @@
 | F-004 | CI maintenance (Low) | GitHub Actions logs warned about Node.js 20 deprecation in `actions/checkout@v4` and `actions/setup-node@v4` | `gh run view 47247755113` annotations; updated `.github/workflows/ci.yml` to `v5`/`v6` | No | **FIXED LOCALLY** — push to verify on GitHub Actions |
 | F-005 | Security hardening (Medium) | Missing runtime IPC payload validation in `electron/main.ts` (`ffmpeg:detect`, `ffmpeg:build-command`, `queue:enqueue`, `open-path-in-folder`) and `webContents` navigation/popup guards | `electron/security/ipcValidator.ts`, `electron/main.ts`, `tests/ipcSecurity.test.ts` (15 tests) | No | **FIXED IN R8** — all 16 IPC handlers wrapped with sender + payload validation & sanitized errors; nav/popup/permission/CSP guards active |
 | F-006 | FFmpeg hardening (Medium) | `commandBuilder.ts` lacked NVENC preset allowlist, `Number.isFinite`/range checks, `escapeFilterPath` `=`/newline escaping, `..` guard in `outputFileName`, and leading-dash/protocol/symlink checks | `electron/ffmpeg/commandBuilder.ts`, `electron/security/pathSafety.ts`, `runner.ts`, `prober.ts`, `detector.ts` | No | **FIXED IN R8** — 46 builder security tests + 11 runner/path security tests pass |
-| F-007 | Dependencies (Medium) | `npm audit` reports 21 advisories in `devDependencies` (`electron`, `electron-builder`, `vitest`); `npm audit --omit=dev` has 0 | `npm audit` (2026-12-05) | No | Deferred to **R9** (`v0.2.0` Phase B) |
+| F-007 | Dependencies (Medium) | `npm audit` reduced from 21 advisories (3 crit, 13 high, 5 mod) to 6 moderate dev-only advisories (`minimatch` inside `electron-builder` 26); `npm audit --omit=dev` has 0 | `npm audit` (2026-12-05) after `electron`/`electron-builder`/`vitest` upgrades + `npm audit fix` | No | **MITIGATED IN R9** — 0 critical, 0 high, 0 prod advisories; Dependabot enabled |
 | F-008 | Local repo hygiene (Low) | Broken `desktop.ini` refs in `.git` (from cloud drive sync) and untracked `MediaForge-Studio-report.md` | `git status -sb` | No | Keep local work untouched; avoid committing unrelated files |
 | F-009 | Process tracking (Low) | `ffplay` preview spawns detached (`detached: true`, `unref()`) without concurrency cap | `electron/main.ts` (`ffmpeg:preview-ffplay`) | No | Deferred to R9/R10; input path now validated via `pathSafety.ts` |
 
@@ -118,6 +119,22 @@
 3. Draft `v0.2.0` scope in [ROADMAP.md](ROADMAP.md) once R7 baseline is verified.
 
 ## Handover log
+
+### 2026-12-05 — R9 Dependency Security, CI Maintenance & Release Reliability (`v0.2.0` Phase B)
+
+- **Outcome:** Upgraded `electron` (`35.7.5` -> `45.6.1`), `electron-builder` (`25.1.8` -> `26.18.0`), and `vitest` (`3.2.7` -> `5.1.2`), and ran `npm audit fix` (`tar` high resolved; remaining 6 moderate are dev-only `minimatch` in `electron-builder`). Added `.github/dependabot.yml`, CI `npm audit --omit=dev` gate, and `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + CycloneDX 1.5 `sbom.cdx.json`). Rebuilt and verified Windows NSIS + portable `.exe` artifacts (`package:win`) and evaluated code-signing feasibility (unsigned by default; Windows Authenticode / Azure Trusted Signing documented for future owner decision).
+- **Files changed:** `package.json`, `package-lock.json`, `.github/dependabot.yml` (new), `.github/workflows/ci.yml`, `scripts/release-artifacts.mjs` (new), `PROGRESS.md`, `CHANGELOG.md`.
+- **Checks run and results:**
+  - `npm run typecheck`: PASS
+  - `npm test`: PASS (`6` files, `118/118` tests on Vitest 5.1.2)
+  - `npm run build`: PASS
+  - `npm run test:e2e`: PASS (`6/6` assertions, `6/6` DOM checks on Electron 45.6.1)
+  - `npm run package:win`: PASS (`MediaForge Studio Setup 0.1.0.exe` + `MediaForge Studio 0.1.0.exe`)
+  - `npm run release:artifacts`: PASS (`release/SHA256SUMS.txt` + `release/sbom.cdx.json`)
+  - `npm audit --omit=dev`: PASS (`0` vulnerabilities)
+- **Git/publication state:** On branch `feat/r9-dependencies-release` (from `main` `cedfa02`), uncommitted locally.
+- **Blockers or owner decision:** Approve committing, pushing, and opening/merging PR for R9, and share product priorities for **R10** (`v0.2.0` Phase C).
+- **Next step:** Merge R9 PR after green CI, then begin **R10**.
 
 ### 2026-12-05 — R8 Security Hardening (`v0.2.0` Phase A)
 
