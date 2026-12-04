@@ -59,7 +59,12 @@ MediaForge-Studio/
 
 ## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening a pull request.
+
+- **Roadmap & Maintenance:** [ROADMAP.md](ROADMAP.md)
+- **Changelog:** [CHANGELOG.md](CHANGELOG.md)
+- **Security Policy:** [SECURITY.md](SECURITY.md)
+- **Maintainer Guide:** [AGENTS.md](AGENTS.md)
 
 ## License
 

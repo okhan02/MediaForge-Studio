@@ -1,6 +1,6 @@
 # Contributing to MediaForge Studio
 
-Thank you for your interest in contributing to **MediaForge Studio**! Contributions are welcome under the [Apache License, Version 2.0](LICENSE).
+Thank you for your interest in contributing to **MediaForge Studio**! Contributions are welcome under the [Apache License, Version 2.0](LICENSE). Please also follow our [Code of Conduct](CODE_OF_CONDUCT.md) and report security vulnerabilities privately via [SECURITY.md](SECURITY.md). Maintainers and AI coding agents should follow [AGENTS.md](AGENTS.md).
 
 ## Development Setup
 
