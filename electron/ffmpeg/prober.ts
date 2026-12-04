@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import { promisify } from 'node:util';
 import type {
   MediaProbeResult,
   ProbeFormat,
   ProbeStream,
 } from '../../shared/types';
+import { selectPathImpl } from './commandBuilder';
 
 const execFileAsync = promisify(execFile);
 
@@ -142,7 +142,7 @@ export function parseFfprobeJson(
 
   return {
     filePath,
-    fileName: path.basename(filePath),
+    fileName: selectPathImpl(filePath).basename(filePath),
     fileSizeBytes: fileSizeBytes > 0 ? fileSizeBytes : format.sizeBytes,
     format,
     streams,

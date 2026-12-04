@@ -20,13 +20,13 @@
 
 ---
 
-## Planned Milestone: `v0.2.0` (Draft — Pending R7 Completion)
+## Planned Milestone: `v0.2.0` (Draft — Pending Owner Scope Approval)
 
-Scope will be finalized with the owner after R7 verification is complete. Candidate themes:
+Scope will be finalized with the owner after R7 changes are pushed and CI is green. Candidate themes:
 
-- Stabilization fixes and edge-case hardening discovered during R7.
-- Expanded media workflow polish, presets, or UI ergonomics requested by the owner.
-- Improved automated E2E coverage and release artifact checksum generation.
+- **Security & IPC Hardening (from R7 audit):** Runtime IPC payload validation in `electron/main.ts`, `webContents` navigation/popup guards, stricter option allowlists / `Number.isFinite` / `escapeFilterPath` escaping / `outputFileName` traversal guards in `commandBuilder.ts`, and `devDependencies` advisory updates.
+- **Product Improvements:** Expanded media workflow polish, presets, or UI ergonomics requested by the owner.
+- **Release & CI Polish:** Automated release artifact checksums and Dependabot configuration.
 
 ---
 

@@ -14,6 +14,7 @@ import {
   buildFfmpegCommand,
   normalizeComparePath,
   parseTimestampToSec,
+  selectPathImpl,
 } from './commandBuilder';
 import { probeFile } from './prober';
 
@@ -249,6 +250,10 @@ export interface JobQueueDependencies {
   onJobLog: (payload: { jobId: string; line: string }) => void;
 }
 
+function hasChildExited(child: ChildProcess): boolean {
+  return child.exitCode !== null || child.signalCode !== null;
+}
+
 export class JobQueueManager {
   private readonly deps: JobQueueDependencies;
   private jobs: QueueJob[] = [];
@@ -331,7 +336,7 @@ export class JobQueueManager {
         createdAt: new Date().toISOString(),
         label:
           item.label?.trim() ||
-          `${path.basename(built.inputPath)} -> ${path.basename(built.outputPath)}`,
+          `${selectPathImpl(built.inputPath).basename(built.inputPath)} -> ${selectPathImpl(built.outputPath).basename(built.outputPath)}`,
         inputPath: built.inputPath,
         outputPath: built.outputPath,
         config: item.config,
@@ -688,7 +693,7 @@ export class JobQueueManager {
         }
         this.killTimer = setTimeout(() => {
           try {
-            if (!child.killed) {
+            if (!hasChildExited(child)) {
               child.kill('SIGKILL');
             }
           } catch {
@@ -741,11 +746,20 @@ export class JobQueueManager {
 
     await new Promise<void>((resolve) => {
       let done = false;
+      let fallback: ReturnType<typeof setTimeout> | undefined;
       const finish = (): void => {
         if (done) return;
         done = true;
+        if (fallback) {
+          clearTimeout(fallback);
+        }
         resolve();
       };
+
+      if (hasChildExited(child)) {
+        finish();
+        return;
+      }
 
       child.once('close', finish);
 
@@ -756,9 +770,9 @@ export class JobQueueManager {
         return;
       }
 
-      const fallback = setTimeout(() => {
+      fallback = setTimeout(() => {
         try {
-          if (!child.killed) {
+          if (!done && !hasChildExited(child)) {
             child.kill('SIGKILL');
           }
         } catch {

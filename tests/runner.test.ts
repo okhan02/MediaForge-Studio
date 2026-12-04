@@ -1,7 +1,9 @@
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { ChildProcess } from 'node:child_process';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseFrameRate, parseFfprobeJson } from '../electron/ffmpeg/prober';
 import {
   computeExpectedOutputDurationSec,
@@ -219,6 +221,24 @@ describe('prober — parseFfprobeJson & parseFrameRate', () => {
     expect(parseFrameRate('N/A')).toBeUndefined();
     expect(parseFrameRate('24/1')).toBe(24);
   });
+
+  it('extracts fileName consistently for both POSIX and Windows paths on any host OS', () => {
+    const posixParsed = parseFfprobeJson(
+      JSON.stringify({ format: {}, streams: [] }),
+      '/home/user/media/clip.mp4',
+      1024,
+      'ffprobe -of json /home/user/media/clip.mp4'
+    );
+    expect(posixParsed.fileName).toBe('clip.mp4');
+
+    const winParsed = parseFfprobeJson(
+      JSON.stringify({ format: {}, streams: [] }),
+      'D:\\Videos\\archive\\clip.webm',
+      2048,
+      'ffprobe -of json D:\\Videos\\archive\\clip.webm'
+    );
+    expect(winParsed.fileName).toBe('clip.webm');
+  });
 });
 
 describe('runner — JobQueueManager overwrite & collision regression guards', () => {
@@ -349,5 +369,130 @@ describe('runner — JobQueueManager overwrite & collision regression guards', (
     expect(jobs[0].verification).toBeUndefined();
     expect(jobs[0].error).toMatch(/already exists|overwrite/i);
     expect(fs.readFileSync(targetPath, 'utf8')).toBe(sentinelContent);
+  });
+});
+
+describe('runner — SIGKILL fallback on cancelJob and shutdownAll', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function createFakeChild() {
+    const emitter = new EventEmitter() as EventEmitter & {
+      killed: boolean;
+      exitCode: number | null;
+      signalCode: NodeJS.Signals | null;
+      kill: ReturnType<typeof vi.fn>;
+    };
+    emitter.killed = false;
+    emitter.exitCode = null;
+    emitter.signalCode = null;
+    emitter.kill = vi.fn((_signal?: NodeJS.Signals) => {
+      // Node.js sets child.killed = true immediately when kill() succeeds
+      emitter.killed = true;
+      return true;
+    });
+    return emitter;
+  }
+
+  function createBareManager(): JobQueueManager {
+    return new JobQueueManager({
+      getEnvironment: async () => ({
+        ffmpeg: { available: true, path: 'ffmpeg', version: '9.0.2', source: 'fallback' },
+        ffprobe: { available: false, path: null, version: null, source: 'missing' },
+        ffplay: { available: false, path: null, version: null, source: 'missing' },
+        encoders: [],
+        hardwareEncoders: { nvenc: false, qsv: false, amf: false },
+        checkedAt: new Date().toISOString(),
+      }),
+      getSettings: () => ({
+        ffmpegPath: '',
+        ffprobePath: '',
+        ffplayPath: '',
+        defaultOutputDir: '',
+        defaultOutputSuffix: '_forge',
+        shellSyntax: 'bash',
+        overwriteByDefault: false,
+      }),
+      onQueueUpdated: () => {},
+      onJobProgress: () => {},
+      onJobLog: () => {},
+    });
+  }
+
+  it('sends SIGKILL fallback in cancelJob even though SIGINT sets child.killed=true', () => {
+    vi.useFakeTimers();
+    const manager = createBareManager();
+    const child = createFakeChild();
+    const internal = manager as unknown as {
+      jobs: Array<{
+        id: string;
+        status: string;
+        args: string[];
+        logs: string[];
+        progress: null;
+      }>;
+      runningJobId: string | null;
+      activeChild: ChildProcess | null;
+    };
+    internal.jobs.push({
+      id: 'job-cancel',
+      status: 'running',
+      args: [],
+      logs: [],
+      progress: null,
+    });
+    internal.runningJobId = 'job-cancel';
+    internal.activeChild = child as unknown as ChildProcess;
+
+    expect(manager.cancelJob('job-cancel')).toBe(true);
+    expect(child.kill).toHaveBeenCalledWith('SIGINT');
+    expect(child.killed).toBe(true);
+
+    vi.advanceTimersByTime(2500);
+    expect(child.kill).toHaveBeenCalledWith('SIGKILL');
+    expect(child.kill).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends SIGKILL fallback in shutdownAll when child ignores SIGINT, and skips if already exited', async () => {
+    vi.useFakeTimers();
+    const manager = createBareManager();
+    const child = createFakeChild();
+    const internal = manager as unknown as {
+      jobs: Array<{ id: string; status: string }>;
+      runningJobId: string | null;
+      activeChild: ChildProcess | null;
+    };
+    internal.jobs.push({ id: 'job-shutdown', status: 'running' });
+    internal.runningJobId = 'job-shutdown';
+    internal.activeChild = child as unknown as ChildProcess;
+
+    const shutdownPromise = manager.shutdownAll();
+    expect(child.kill).toHaveBeenCalledWith('SIGINT');
+
+    vi.advanceTimersByTime(1000);
+    await shutdownPromise;
+    expect(child.kill).toHaveBeenCalledWith('SIGKILL');
+    expect(child.kill).toHaveBeenCalledTimes(2);
+
+    // If child already exited before fallback fires, SIGKILL is not sent
+    const manager2 = createBareManager();
+    const exitedChild = createFakeChild();
+    const internal2 = manager2 as unknown as {
+      jobs: Array<{ id: string; status: string }>;
+      runningJobId: string | null;
+      activeChild: ChildProcess | null;
+    };
+    internal2.jobs.push({ id: 'job-clean-exit', status: 'running' });
+    internal2.runningJobId = 'job-clean-exit';
+    internal2.activeChild = exitedChild as unknown as ChildProcess;
+
+    const shutdownPromise2 = manager2.shutdownAll();
+    exitedChild.exitCode = 0;
+    exitedChild.emit('close', 0, null);
+    await shutdownPromise2;
+    vi.advanceTimersByTime(1000);
+    expect(exitedChild.kill).toHaveBeenCalledTimes(1);
+    expect(exitedChild.kill).toHaveBeenCalledWith('SIGINT');
   });
 });

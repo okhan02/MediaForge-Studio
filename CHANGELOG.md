@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Project roadmap and open-source maintenance plan ([ROADMAP.md](ROADMAP.md)).
 - Structured progress and handover tracking in [PROGRESS.md](PROGRESS.md).
 
+### Fixed
+- Cross-platform `fileName` and job label extraction in `prober.ts` and `runner.ts` using `selectPathImpl` so Windows-style paths resolve consistently on Linux/macOS CI.
+- `SIGKILL` fallback timeout in `runner.ts` (`cancelJob` and `shutdownAll`) so hung FFmpeg processes are force-killed if they ignore `SIGINT`.
+- Updated `.github/workflows/ci.yml` to `actions/checkout@v5` and `actions/setup-node@v6` to resolve Node.js 20 deprecation warnings.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

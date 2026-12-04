@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-05 00:57 (UTC+05:00) |
+| Last updated (local date/time and timezone) | 2026-12-05 01:16 (UTC+05:00) |
 | Current version / release candidate | `v0.1.0` (`package.json` and GitHub Release `v0.1.0`) |
-| Current branch and commit | `main` at `f269e47` (before governance commit) |
-| Working tree | Clean tracked tree; one untracked local report file (`MediaForge-Studio-report.md`, preserved locally) |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), `main...origin/main` in sync prior to governance commit |
-| Latest CI state | **FAIL** on `main` (`47247755113`, 2026-12-04): `verify (windows-latest)` PASS, `verify (ubuntu-latest)` FAIL at `tests/runner.test.ts:204:29` |
+| Current branch and commit | `main` at `62521e9` + uncommitted R7 stabilization fixes |
+| Working tree | Modified: `.github/workflows/ci.yml`, `electron/ffmpeg/{prober,runner}.ts`, `tests/runner.test.ts`, docs; untracked `MediaForge-Studio-report.md` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), `main` ahead of `origin/main` once R7 is committed |
+| Latest CI state | Remote `47247755113` failed on `ubuntu-latest`; R7 fix applied locally (`46/46` unit tests pass), pending push & CI run |
 | Active milestone | R7 — post-release verification and stabilization |
-| Overall status | IN PROGRESS — governance setup complete; R7 code/runtime verification pending |
-| Next owner decision | Approve enabling branch protection on `main` and fixing the Linux unit test failure in R7 |
+| Overall status | VERIFIED LOCALLY — R7 baseline, security audit, and critical/high fixes complete; ready to commit/push |
+| Next owner decision | Approve committing & pushing R7 fixes to `origin/main`, and enabling branch protection once CI is green |
 
 ## Owner and agent responsibilities
 
@@ -32,8 +32,8 @@
 | R4 (M4) | Open-source repo files, unit tests & walkthrough | HISTORICAL / UNVERIFIED | Prior log (2026-12-04 05:01) reported Gate 1 `7/7` PASS (`43/43` unit tests) and Gate 2 PASS | Re-verify tests & docs in R7 |
 | R5 | GitHub repository creation, Windows `.exe` packaging & `v0.1.0` release | VERIFIED REMOTELY (artifacts unverified locally) | GitHub repo `okhan02/MediaForge-Studio` & Release `v0.1.0` verified via `gh` on 2026-12-05; prior log reported `npm run package:win` exit `0` | Verify local packaging & release checksums in R7 |
 | R6 | Repository health improvements, community files & branding banner | VERIFIED COMMITTED; CI FAILING ON UBUNTU | Commits `a8a89a2`, `56b2794`, `f269e47` pushed to `origin/main`; CI run `47247755113` passed on Windows, failed on Ubuntu | Fix Ubuntu unit test failure in R7 |
-| Governance | Permanent `AGENTS.md`, `PROGRESS.md` migration, `ROADMAP.md`, `CHANGELOG.md`, agent pointers | IN PROGRESS (2026-12-05) | Governance files prepared and verified via `git diff` | Commit & push governance docs, then begin R7 |
-| R7 | Post-release verification and stabilization | IN PROGRESS | Remote Git/CI/release baseline captured on 2026-12-05; local code/test/runtime audit pending | Run local checks, fix `runner.test.ts` Ubuntu failure, audit Electron/FFmpeg safety, update CI |
+| Governance | Permanent `AGENTS.md`, `PROGRESS.md` migration, `ROADMAP.md`, `CHANGELOG.md`, agent pointers | DONE (2026-12-05) | Committed (`62521e9`) and pushed to `origin/main` | Complete |
+| R7 | Post-release verification and stabilization | VERIFIED LOCALLY (2026-12-05) | `typecheck`, `test` (`46/46`), `build`, `test:e2e`, `npm audit --omit=dev`, FFmpeg scenarios, and security audit PASS; fixed Linux path bug & `SIGKILL` fallback bug | Commit & push R7 fixes (with owner approval), verify green CI on `ubuntu-latest` + `windows-latest`, then enable branch protection |
 | v0.2.0 planning | Prioritize next compatible product improvements | NOT STARTED | Depends on R7 findings | Draft scope and acceptance criteria after R7 baseline |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
@@ -57,25 +57,29 @@
 |---|---|---|---|---|
 | Git working tree and branch | `git status -sb; git rev-parse --short HEAD` | PASS | 2026-12-05 | On `main` at `f269e47`, synced with `origin/main`; untracked `MediaForge-Studio-report.md` preserved |
 | Remote, tags, commit synchronization | `git remote -v; git log -n 10 --oneline; gh repo view` | PASS | 2026-12-05 | `origin` is `https://github.com/okhan02/MediaForge-Studio.git` (public, Apache-2.0); `f269e47` is HEAD |
-| Type checking | `npm run typecheck` | NOT RUN | — | Deferred to R7 (governance-only setup) |
-| Unit tests | `npm test` | NOT RUN (CI FAIL on Ubuntu) | — | Local run deferred to R7; remote CI `47247755113` passed on Windows, failed on Ubuntu (`tests/runner.test.ts:204:29`) |
-| E2E / UI checks | `npm run test:e2e` | NOT RUN | — | Deferred to R7 |
-| Production build | `npm run build` | NOT RUN | — | Deferred to R7 |
-| Windows packaging and launch | `npm run package` / `npm run package:win` | NOT RUN | — | Deferred to R7 |
-| CI and release status | `gh run list`, `gh run view 47247755113`, `gh release view v0.1.0` | INSPECTED (CI FAIL) | 2026-12-05 | Release `v0.1.0` exists with 2 `.exe` assets; CI run `47247755113` failed on `ubuntu-latest` |
-| Electron boundary and typed IPC review | Inspect `electron/`, `preload.ts`, `shared/` | NOT RUN | — | Deferred to R7 |
-| FFmpeg behavior and overwrite protection | Inspect `commandBuilder.ts`, `runner.ts` | NOT RUN | — | Deferred to R7 |
-| Real-media scenarios | Exercise spaces, Unicode, corrupt files, cancellation | NOT RUN | — | Deferred to R7 |
-| Dependency/security review | `npm audit` / dependency review | NOT RUN | — | Deferred to R7 |
+| Type checking | `npm run typecheck` | PASS | 2026-12-05 | Exit 0 (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) |
+| Unit tests | `npm test` | PASS (46/46) | 2026-12-05 | Exit 0 (`recipes.test.ts` 4, `commandBuilder.test.ts` 30, `runner.test.ts` 12); includes new cross-platform path & `SIGKILL` fallback tests |
+| E2E / UI checks | `npm run test:e2e` | PASS | 2026-12-05 | Exit 0; 6/6 assertions & 6/6 DOM checks passed against Electron 35 + FFmpeg 9.0.2 |
+| Production build | `npm run build` | PASS | 2026-12-05 | Exit 0 (`dist/` + `dist-electron/main.cjs` 88.1kb + `dist-electron/preload.cjs` 2.5kb) |
+| Windows packaging and launch | `npm run package` / `npm run package:win` | NOT RUN | — | Deferred; `v0.1.0` assets verified present on GitHub Release |
+| CI and release status | `gh run list`, `gh run view 47247755113`, `gh release view v0.1.0` | INSPECTED (CI FAIL prior to R7 fix) | 2026-12-05 | Release `v0.1.0` exists with 2 `.exe` assets; CI workflow updated to `checkout@v5` / `setup-node@v6`, pending push |
+| Electron boundary and typed IPC review | Code audit of `main.ts`, `preload.ts`, `shared/types.ts`, `settings.ts` | PASS WITH FINDINGS | 2026-12-05 | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, narrow `contextBridge` verified; IPC validation & `webContents` guards queued for `v0.2.0` |
+| FFmpeg behavior and overwrite protection | Code audit of `commandBuilder.ts`, `runner.ts`, `prober.ts`, `detector.ts` | PASS WITH FINDINGS | 2026-12-05 | `-n` default, argument arrays (`shell: false`), and collision checks verified; fixed `SIGKILL` fallback & `prober.ts` basename bug; option/filter hardening queued for `v0.2.0` |
+| Real-media scenarios | Synthetic FFmpeg/FFprobe 9.0.2 scenarios | PASS | 2026-12-05 | Verified spaced + Unicode filenames (`ffprobe` + `ffmpeg -n`), pre-existing output `-n` skip (`sentinelPreserved: true`), and corrupt input non-zero exit without output |
+| Dependency/security review | `npm audit` / `npm audit --omit=dev` | PASS (prod) / FINDINGS (dev) | 2026-12-05 | `npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 21 devDependency advisories (`electron`, `electron-builder`, `vitest`) |
 
 ## Findings and decisions
 
 | ID | Type / priority | Finding or decision | Evidence | Owner decision needed? | Status / next action |
 |---|---|---|---|---|---|
-| F-001 | Confirmed bug (High) | `tests/runner.test.ts:204:29` fails on `ubuntu-latest` CI (`expected 'C:\\Media\\sample.mkv' to be 'sample.mkv'`) | `gh run view 47247755113` | No (bug fix in R7) | Fix cross-platform path handling in R7 |
-| F-002 | Repository security (High) | `main` branch has no branch protection rules or rulesets | `gh api .../branches/main/protection` -> 404; `.../rulesets` -> `[]` | Yes (approve enabling branch protection) | Propose branch protection ruleset after R7 CI fix |
-| F-003 | CI maintenance (Low) | GitHub Actions logs warn that Node.js 20 in `actions/checkout@v4` and `actions/setup-node@v4` is deprecated | `gh run view 47247755113` annotations | No | Evaluate action version updates in R7 |
-| F-004 | Local repo hygiene (Low) | Broken `desktop.ini` refs in `.git` (from cloud drive sync) and untracked `MediaForge-Studio-report.md` | `git status -sb` | No | Keep local work untouched; avoid committing unrelated files |
+| F-001 | Confirmed bug (High) | `tests/runner.test.ts:204:29` failed on `ubuntu-latest` CI because `prober.ts` used native `path.basename` instead of `selectPathImpl` | `gh run view 47247755113`; fixed in `prober.ts` & `runner.ts` | No | **FIXED LOCALLY** — push to verify on `ubuntu-latest` CI |
+| F-002 | Repository security (High) | `main` branch has no branch protection rules or rulesets | `gh api .../branches/main/protection` -> 404; `.../rulesets` -> `[]` | Yes (approve enabling branch protection) | Enable after R7 CI is green |
+| F-003 | Confirmed bug (High) | `SIGKILL` fallback in `runner.ts` (`cancelJob`, `shutdownAll`) checked `!child.killed`, which is always false after `child.kill('SIGINT')` | `electron/ffmpeg/runner.ts`; fixed with `hasChildExited(child)` + unit tests | No | **FIXED LOCALLY** — 46/46 unit tests pass |
+| F-004 | CI maintenance (Low) | GitHub Actions logs warned about Node.js 20 deprecation in `actions/checkout@v4` and `actions/setup-node@v4` | `gh run view 47247755113` annotations; updated `.github/workflows/ci.yml` to `v5`/`v6` | No | **FIXED LOCALLY** — push to verify on GitHub Actions |
+| F-005 | Security hardening (Medium) | Missing runtime IPC payload validation in `electron/main.ts` (`ffmpeg:detect`, `ffmpeg:build-command`, `queue:enqueue`, `open-path-in-folder`) and `webContents` navigation/popup guards | R7 code audit of `electron/main.ts` | No | Queued for `v0.2.0` hardening |
+| F-006 | FFmpeg hardening (Medium) | `commandBuilder.ts` lacks NVENC preset allowlist, `Number.isFinite`/range checks on `crf`/`cq`/`bitrateKbps`, `escapeFilterPath` `=`/newline escaping, `..` guard in `outputFileName`, and leading-dash / local-file checks | R7 code audit of `commandBuilder.ts`, `prober.ts`, `main.ts` | No | Queued for `v0.2.0` hardening |
+| F-007 | Dependencies (Medium) | `npm audit` reports 21 advisories in `devDependencies` (`electron`, `electron-builder`, `vitest`); `npm audit --omit=dev` has 0 | `npm audit` (2026-12-05) | No | Evaluate devDependency upgrades in `v0.2.0` |
+| F-008 | Local repo hygiene (Low) | Broken `desktop.ini` refs in `.git` (from cloud drive sync) and untracked `MediaForge-Studio-report.md` | `git status -sb` | No | Keep local work untouched; avoid committing unrelated files |
 
 ## Releases
 
@@ -112,6 +116,22 @@
 3. Draft `v0.2.0` scope in [ROADMAP.md](ROADMAP.md) once R7 baseline is verified.
 
 ## Handover log
+
+### 2026-12-05 — R7 Verification, Security Audit & Critical Fixes
+
+- **Outcome:** Completed R7 local verification, Electron/FFmpeg security audit, and realistic FFmpeg safety checks. Fixed two High-severity bugs (`prober.ts`/`runner.ts` cross-platform basename handling causing Ubuntu CI failure, and `runner.ts` `SIGKILL` fallback never firing after `SIGINT`) and updated `.github/workflows/ci.yml` (`checkout@v5`, `setup-node@v6`).
+- **Files changed:** `electron/ffmpeg/prober.ts`, `electron/ffmpeg/runner.ts`, `tests/runner.test.ts`, `.github/workflows/ci.yml`, `PROGRESS.md`, `CHANGELOG.md`, `ROADMAP.md`.
+- **Checks run and results:**
+  - `npm run typecheck`: PASS (exit 0).
+  - `npm test`: PASS (`3` files, `46/46` tests passed).
+  - `npm run build`: PASS (`dist/` + `dist-electron/`).
+  - `npm run test:e2e`: PASS (`6/6` assertions, `6/6` DOM checks against Electron 35 + FFmpeg 9.0.2).
+  - `npm audit --omit=dev`: PASS (`0` vulnerabilities); `npm audit`: `21` devDependency advisories.
+  - `toolkit/` file count: `40` files.
+  - Local FFmpeg 9.0.2 scenarios: spaced + Unicode paths PASS, `-n` overwrite protection PASS (`sentinelPreserved: true`), corrupt input fails cleanly with no output.
+- **Git/publication state:** R7 fixes are ready locally on `main` (ahead of `62521e9`), awaiting owner approval to commit, push, and enable branch protection.
+- **Blockers or owner decision:** Owner approval needed to push R7 fixes to `origin/main` and enable branch protection on `main` once CI turns green.
+- **Next step:** Commit & push R7 fixes with owner approval, confirm green CI on `ubuntu-latest` and `windows-latest`, then plan `v0.2.0` hardening + features.
 
 ### 2026-12-05 — Permanent Governance & Progress Tracking Setup
 
