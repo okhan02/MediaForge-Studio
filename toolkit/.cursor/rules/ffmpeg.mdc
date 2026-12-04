@@ -1,0 +1,7 @@
+---
+description: FFmpeg, FFprobe, and FFplay advisor and workflow rules
+globs:
+alwaysApply: true
+---
+
+Read and follow `AGENTS.md` in the repository root as the authoritative operating contract. Load only the relevant capability modules (`modules/capabilities/`), workflows (`workflows/`), recipes (`recipes/`), and docs (`docs/`) indexed in `AGENTS.md`. Never execute commands, inspect/play media, or modify/overwrite files without explicit user authorization.

@@ -1,0 +1,326 @@
+export type ShellSyntax = 'powershell' | 'bash';
+
+export interface AppSettings {
+  ffmpegPath: string;           // "" = auto-detect (PATH -> C:\ffmpeg\bin)
+  ffprobePath: string;          // "" = auto-detect
+  ffplayPath: string;           // "" = auto-detect
+  defaultOutputDir: string;     // "" = same directory as input file
+  defaultOutputSuffix: string;  // default "_forge" when operation has no specific suffix
+  shellSyntax: ShellSyntax;     // default 'powershell' on win32, 'bash' otherwise
+  overwriteByDefault: boolean;  // default false (-n enforced)
+}
+
+export interface BinaryStatus {
+  available: boolean;
+  path: string | null;
+  version: string | null;
+  source: 'configured' | 'path' | 'fallback' | 'missing';
+  error?: string;
+}
+
+export interface EncoderInfo {
+  name: string;
+  codec: string;
+  type: 'video' | 'audio' | 'subtitle';
+  hardware: boolean;
+  vendor?: 'nvidia' | 'intel' | 'amd' | 'software';
+  description: string;
+}
+
+export interface FfmpegEnvironment {
+  ffmpeg: BinaryStatus;
+  ffprobe: BinaryStatus;
+  ffplay: BinaryStatus;
+  encoders: EncoderInfo[];
+  hardwareEncoders: {
+    nvenc: boolean;
+    qsv: boolean;
+    amf: boolean;
+  };
+  checkedAt: string;
+}
+
+export interface ProbeStream {
+  index: number;
+  codecType: 'video' | 'audio' | 'subtitle' | 'data' | 'attachment' | string;
+  codecName: string;
+  codecLongName?: string;
+  profile?: string;
+  width?: number;
+  height?: number;
+  pixFmt?: string;
+  rFrameRate?: string;
+  avgFrameRate?: string;
+  fps?: number;
+  sampleRate?: number;
+  channels?: number;
+  channelLayout?: string;
+  bitRate?: number;
+  durationSec?: number;
+  language?: string;
+  title?: string;
+  isDefault: boolean;
+  tags?: Record<string, string>;
+}
+
+export interface ProbeFormat {
+  filename: string;
+  formatName: string;
+  formatLongName?: string;
+  durationSec: number;
+  sizeBytes: number;
+  bitRate?: number;
+  nbStreams: number;
+  tags?: Record<string, string>;
+}
+
+export interface MediaProbeResult {
+  filePath: string;
+  fileName: string;
+  fileSizeBytes: number;
+  format: ProbeFormat;
+  streams: ProbeStream[];
+  videoStreams: ProbeStream[];
+  audioStreams: ProbeStream[];
+  subtitleStreams: ProbeStream[];
+  rawCommand: string;
+  probedAt: string;
+}
+
+export type VideoCodecOption =
+  | 'copy'
+  | 'libx264'
+  | 'libx265'
+  | 'h264_nvenc'
+  | 'hevc_nvenc'
+  | 'h264_qsv'
+  | 'hevc_qsv'
+  | 'h264_amf'
+  | 'hevc_amf'
+  | 'libvpx-vp9'
+  | 'libaom-av1'
+  | 'none';
+
+export type AudioCodecOption =
+  | 'copy'
+  | 'aac'
+  | 'libmp3lame'
+  | 'libopus'
+  | 'flac'
+  | 'none';
+
+export type SubtitleMode = 'keep' | 'none' | 'soft_mux' | 'burn_in';
+
+export type ResolutionPreset = 'original' | '2160p' | '1080p' | '720p' | '480p' | 'custom';
+
+export type EncodingPreset =
+  | 'ultrafast'
+  | 'superfast'
+  | 'veryfast'
+  | 'faster'
+  | 'fast'
+  | 'medium'
+  | 'slow'
+  | 'slower'
+  | 'veryslow'
+  | 'p1'
+  | 'p2'
+  | 'p3'
+  | 'p4'
+  | 'p5'
+  | 'p6'
+  | 'p7'
+  | 'speed'
+  | 'balanced'
+  | 'quality'
+  | 'high_quality';
+
+export type OutputContainer =
+  | 'mp4'
+  | 'mkv'
+  | 'mov'
+  | 'webm'
+  | 'm4a'
+  | 'mp3'
+  | 'opus'
+  | 'flac'
+  | 'wav';
+
+export interface SourceStreamMeta {
+  videoCodec?: string;
+  audioCodec?: string;
+  subtitleCodecs?: string[];
+  durationSec?: number;
+  sizeBytes?: number;
+}
+
+export interface OperationConfig {
+  recipeId?: string;
+  inputPath: string;
+  sourceMeta?: SourceStreamMeta;
+  outputDir?: string;
+  outputFileName?: string;
+  outputContainer?: OutputContainer;
+  overwrite: boolean; // MUST default false (-n)
+  mapAllStreams?: boolean;
+  fastStart?: boolean;
+  trim?: {
+    enabled: boolean;
+    start?: string;
+    end?: string;
+    accurate?: boolean;
+  };
+  video: {
+    codec: VideoCodecOption;
+    crf?: number;
+    cq?: number;
+    preset?: EncodingPreset;
+    pixelFormat?: 'yuv420p' | 'yuv420p10le' | 'auto';
+    tag?: string;
+    resolution: ResolutionPreset;
+    customWidth?: number;
+    customHeight?: number;
+    speedFactor?: number;
+  };
+  audio: {
+    codec: AudioCodecOption;
+    bitrateKbps?: number;
+    loudnorm?: boolean;
+    speedFactor?: number;
+  };
+  subtitles: {
+    mode: SubtitleMode;
+    subtitleFilePath?: string;
+    language?: string;
+  };
+}
+
+export interface CommandFlagExplanation {
+  flag: string;
+  description: string;
+  category: 'safety' | 'input' | 'video' | 'audio' | 'subtitle' | 'filter' | 'container' | 'output';
+}
+
+export interface CommandBuildWarning {
+  level: 'info' | 'warning' | 'error';
+  code: string;
+  message: string;
+}
+
+export interface BuiltCommand {
+  executable: string;
+  args: string[];
+  commandLine: string;
+  shellSyntax: ShellSyntax;
+  inputPath: string;
+  outputPath: string;
+  overwrite: boolean;
+  requiresReencode: boolean;
+  explanations: CommandFlagExplanation[];
+  warnings: CommandBuildWarning[];
+  valid: boolean;
+}
+
+export type RecipeCategory = 'remux-trim' | 'compression' | 'editing' | 'audio' | 'subtitles';
+
+export interface RecipeDefinition {
+  id: string;
+  title: string;
+  category: RecipeCategory;
+  summary: string;
+  badge: string;
+  requiresHardware?: 'nvenc' | 'qsv' | 'amf';
+  requiresSubtitleFile?: boolean;
+  caveat?: string;
+  defaultSuffix: string;
+  configPatch: Omit<Partial<OperationConfig>, 'inputPath'>;
+}
+
+export type JobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+
+export interface ProgressUpdate {
+  jobId: string;
+  frame?: number;
+  fps?: number;
+  bitrate?: string;
+  totalSizeBytes?: number;
+  outTimeUs: number;
+  outTimeSec: number;
+  speed?: number;
+  speedText?: string;
+  percent: number;
+  etaSec?: number;
+  state: 'continue' | 'end';
+}
+
+export interface VerificationSummary {
+  verified: boolean;
+  outputExists: boolean;
+  inputSizeBytes?: number;
+  outputSizeBytes: number;
+  sizeDeltaBytes?: number;
+  sizeReductionPercent?: number;
+  inputDurationSec?: number;
+  outputDurationSec: number;
+  durationDeltaSec?: number;
+  videoCodec?: string;
+  audioCodec?: string;
+  resolution?: string;
+  probeError?: string;
+}
+
+export interface QueueJob {
+  id: string;
+  createdAt: string;
+  startedAt?: string;
+  finishedAt?: string;
+  label: string;
+  inputPath: string;
+  outputPath: string;
+  config: OperationConfig;
+  args: string[];
+  commandLine: string;
+  status: JobStatus;
+  progress: ProgressUpdate | null;
+  logs: string[];
+  exitCode?: number | null;
+  error?: string;
+  verification?: VerificationSummary;
+}
+
+export interface FileDialogFilter {
+  name: string;
+  extensions: string[];
+}
+
+export interface MediaForgeApi {
+  getSettings: () => Promise<AppSettings>;
+  saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
+  openFiles: (options?: { multiple?: boolean; filters?: FileDialogFilter[] }) => Promise<string[]>;
+  openDirectory: () => Promise<string | null>;
+  saveFile: (defaultPath?: string) => Promise<string | null>;
+  detectEnvironment: (overrideSettings?: Partial<AppSettings>) => Promise<FfmpegEnvironment>;
+  probeFile: (filePath: string) => Promise<MediaProbeResult>;
+  previewInFfplay: (filePath: string) => Promise<{ launched: boolean; pid?: number; error?: string }>;
+  buildCommand: (
+    config: OperationConfig,
+    options?: { shellSyntax?: ShellSyntax; existingFilesCheck?: boolean }
+  ) => Promise<BuiltCommand>;
+  enqueueJobs: (items: Array<{ label?: string; config: OperationConfig }>) => Promise<QueueJob[]>;
+  startQueue: () => Promise<void>;
+  cancelJob: (jobId: string) => Promise<boolean>;
+  removeJob: (jobId: string) => Promise<boolean>;
+  clearFinishedJobs: () => Promise<void>;
+  getJobs: () => Promise<QueueJob[]>;
+  openPathInFolder: (filePath: string) => Promise<void>;
+  getPathForFile: (file: File) => string;
+  onQueueUpdated: (cb: (jobs: QueueJob[]) => void) => () => void;
+  onJobProgress: (cb: (progress: ProgressUpdate) => void) => () => void;
+  onJobLog: (cb: (payload: { jobId: string; line: string }) => void) => () => void;
+}
+
+declare global {
+  interface Window {
+    mediaforge: MediaForgeApi;
+  }
+}

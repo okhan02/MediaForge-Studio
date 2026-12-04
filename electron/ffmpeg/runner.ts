@@ -1,0 +1,772 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type {
+  AppSettings,
+  FfmpegEnvironment,
+  OperationConfig,
+  ProgressUpdate,
+  QueueJob,
+  VerificationSummary,
+} from '../../shared/types';
+import {
+  buildFfmpegCommand,
+  normalizeComparePath,
+  parseTimestampToSec,
+} from './commandBuilder';
+import { probeFile } from './prober';
+
+const MAX_LOG_LINES = 500;
+
+function parseOutTimeStringToUs(value: string): number | undefined {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === 'N/A') return undefined;
+  const match = trimmed.match(/^(-?)(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)$/);
+  if (!match) return undefined;
+  const sign = match[1] === '-' ? -1 : 1;
+  const h = Number(match[2]);
+  const m = Number(match[3]);
+  const s = Number(match[4]);
+  const totalSec = h * 3600 + m * 60 + s;
+  if (!Number.isFinite(totalSec)) return undefined;
+  return Math.max(0, Math.round(sign * totalSec * 1_000_000));
+}
+
+function parseOptionalInt(value?: string): number | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === 'N/A') return undefined;
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function parseOptionalFloat(value?: string): number | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === 'N/A') return undefined;
+  const parsed = Number.parseFloat(trimmed);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export function parseProgressBlock(
+  lines: string[],
+  jobId: string,
+  totalDurationSec?: number
+): ProgressUpdate | null {
+  if (lines.length === 0) return null;
+
+  const kv = new Map<string, string>();
+  for (const rawLine of lines) {
+    const idx = rawLine.indexOf('=');
+    if (idx <= 0) continue;
+    const key = rawLine.slice(0, idx).trim();
+    const val = rawLine.slice(idx + 1).trim();
+    if (key) {
+      kv.set(key, val);
+    }
+  }
+
+  const progressVal = kv.get('progress');
+  if (progressVal !== 'continue' && progressVal !== 'end') {
+    return null;
+  }
+
+  // Both out_time_us and out_time_ms in FFmpeg -progress are in microseconds
+  let outTimeUs =
+    parseOptionalInt(kv.get('out_time_us')) ??
+    parseOptionalInt(kv.get('out_time_ms')) ??
+    parseOutTimeStringToUs(kv.get('out_time') ?? '');
+
+  if (outTimeUs === undefined || outTimeUs < 0) {
+    outTimeUs = 0;
+  }
+
+  const outTimeSec = outTimeUs / 1_000_000;
+  const frame = parseOptionalInt(kv.get('frame'));
+  const fps = parseOptionalFloat(kv.get('fps'));
+  const totalSizeBytes = parseOptionalInt(kv.get('total_size'));
+
+  const rawBitrate = kv.get('bitrate');
+  const bitrate = rawBitrate && rawBitrate !== 'N/A' ? rawBitrate : undefined;
+
+  const rawSpeed = kv.get('speed');
+  let speed: number | undefined;
+  let speedText: string | undefined;
+  if (rawSpeed && rawSpeed !== 'N/A') {
+    speedText = rawSpeed;
+    const numMatch = rawSpeed.match(/([0-9]+(?:\.[0-9]+)?)/);
+    if (numMatch) {
+      const parsedSpeed = Number.parseFloat(numMatch[1]);
+      if (Number.isFinite(parsedSpeed) && parsedSpeed > 0) {
+        speed = parsedSpeed;
+      }
+    }
+  }
+
+  const state: 'continue' | 'end' = progressVal === 'end' ? 'end' : 'continue';
+  let percent = 0;
+  if (state === 'end') {
+    percent = 100;
+  } else if (totalDurationSec !== undefined && totalDurationSec > 0) {
+    percent = Math.min(99.9, Math.max(0, (outTimeSec / totalDurationSec) * 100));
+  }
+
+  let etaSec: number | undefined;
+  if (
+    state === 'continue' &&
+    totalDurationSec !== undefined &&
+    totalDurationSec > 0 &&
+    speed !== undefined &&
+    speed > 0
+  ) {
+    etaSec = Math.max(0, (totalDurationSec - outTimeSec) / speed);
+  }
+
+  return {
+    jobId,
+    frame,
+    fps,
+    bitrate,
+    totalSizeBytes,
+    outTimeUs,
+    outTimeSec,
+    speed,
+    speedText,
+    percent: Math.round(percent * 10) / 10,
+    etaSec: etaSec !== undefined ? Math.round(etaSec * 10) / 10 : undefined,
+    state,
+  };
+}
+
+export class ProgressLineParser {
+  private readonly jobId: string;
+  private readonly totalDurationSec?: number;
+  private remainder = '';
+  private blockLines: string[] = [];
+
+  constructor(jobId: string, totalDurationSec?: number) {
+    this.jobId = jobId;
+    this.totalDurationSec = totalDurationSec;
+  }
+
+  pushChunk(chunk: string): ProgressUpdate[] {
+    const updates: ProgressUpdate[] = [];
+    const combined = this.remainder + chunk;
+    const lines = combined.split(/\r?\n/);
+    this.remainder = lines.pop() ?? '';
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      this.blockLines.push(trimmed);
+
+      if (trimmed.startsWith('progress=')) {
+        const parsed = parseProgressBlock(
+          this.blockLines,
+          this.jobId,
+          this.totalDurationSec
+        );
+        this.blockLines = [];
+        if (parsed) {
+          updates.push(parsed);
+        }
+      }
+    }
+
+    return updates;
+  }
+
+  flush(): ProgressUpdate[] {
+    const updates: ProgressUpdate[] = [];
+    if (this.remainder.trim()) {
+      this.blockLines.push(this.remainder.trim());
+      this.remainder = '';
+    }
+    if (this.blockLines.length > 0) {
+      const parsed = parseProgressBlock(
+        this.blockLines,
+        this.jobId,
+        this.totalDurationSec
+      );
+      this.blockLines = [];
+      if (parsed) {
+        updates.push(parsed);
+      }
+    }
+    return updates;
+  }
+}
+
+export function computeExpectedOutputDurationSec(
+  inputDurationSec: number | undefined,
+  config: OperationConfig
+): number | undefined {
+  let effectiveDuration: number | undefined =
+    inputDurationSec !== undefined && Number.isFinite(inputDurationSec) && inputDurationSec > 0
+      ? inputDurationSec
+      : undefined;
+
+  if (config.trim?.enabled) {
+    const startSec = config.trim.start?.trim()
+      ? parseTimestampToSec(config.trim.start) ?? 0
+      : 0;
+    const endSec = config.trim.end?.trim()
+      ? parseTimestampToSec(config.trim.end)
+      : null;
+
+    if (endSec !== null && endSec > startSec) {
+      effectiveDuration =
+        effectiveDuration !== undefined
+          ? Math.max(0.01, Math.min(effectiveDuration, endSec) - startSec)
+          : endSec - startSec;
+    } else if (effectiveDuration !== undefined) {
+      effectiveDuration = Math.max(0.01, effectiveDuration - startSec);
+    }
+  }
+
+  if (effectiveDuration === undefined || effectiveDuration <= 0) {
+    return undefined;
+  }
+
+  const speedFactor =
+    config.video.codec !== 'none'
+      ? config.video.speedFactor
+      : config.audio.speedFactor;
+
+  if (speedFactor !== undefined && Number.isFinite(speedFactor) && speedFactor > 0) {
+    return effectiveDuration / speedFactor;
+  }
+
+  return effectiveDuration;
+}
+
+export interface JobQueueDependencies {
+  getEnvironment: () => Promise<FfmpegEnvironment>;
+  getSettings: () => AppSettings;
+  onQueueUpdated: (jobs: QueueJob[]) => void;
+  onJobProgress: (progress: ProgressUpdate) => void;
+  onJobLog: (payload: { jobId: string; line: string }) => void;
+}
+
+export class JobQueueManager {
+  private readonly deps: JobQueueDependencies;
+  private jobs: QueueJob[] = [];
+  private runningJobId: string | null = null;
+  private activeChild: ChildProcess | null = null;
+  private isProcessing = false;
+  private killTimer: NodeJS.Timeout | null = null;
+
+  constructor(deps: JobQueueDependencies) {
+    this.deps = deps;
+  }
+
+  private emitQueueUpdated(): void {
+    this.deps.onQueueUpdated(this.getJobs());
+  }
+
+  private appendLog(job: QueueJob, line: string): void {
+    job.logs.push(line);
+    if (job.logs.length > MAX_LOG_LINES) {
+      job.logs.splice(0, job.logs.length - MAX_LOG_LINES);
+    }
+    this.deps.onJobLog({ jobId: job.id, line });
+  }
+
+  getJobs(): QueueJob[] {
+    return this.jobs.map((job) => ({
+      ...job,
+      args: [...job.args],
+      logs: [...job.logs],
+      progress: job.progress ? { ...job.progress } : null,
+      verification: job.verification ? { ...job.verification } : undefined,
+    }));
+  }
+
+  async enqueue(
+    items: Array<{ label?: string; config: OperationConfig }>
+  ): Promise<QueueJob[]> {
+    const env = await this.deps.getEnvironment();
+    const settings = this.deps.getSettings();
+    const ffmpegExe = env.ffmpeg.path ?? 'ffmpeg';
+
+    const reserved = new Set<string>();
+    for (const existing of this.jobs) {
+      if (existing.status === 'queued' || existing.status === 'running') {
+        reserved.add(normalizeComparePath(existing.outputPath));
+      }
+    }
+
+    const created: QueueJob[] = [];
+    for (const item of items) {
+      const built = buildFfmpegCommand(item.config, {
+        ffmpegExecutable: ffmpegExe,
+        shellSyntax: settings.shellSyntax,
+        defaultOutputDir: settings.defaultOutputDir,
+        defaultOutputSuffix: settings.defaultOutputSuffix,
+        fileExists: (candidate) =>
+          fs.existsSync(candidate) || reserved.has(normalizeComparePath(candidate)),
+      });
+
+      if (!built.valid || !built.outputPath) {
+        const firstError =
+          built.warnings.find((w) => w.level === 'error')?.message ??
+          'Invalid FFmpeg operation configuration.';
+        throw new Error(firstError);
+      }
+
+      if (
+        !item.config.overwrite &&
+        reserved.has(normalizeComparePath(built.outputPath))
+      ) {
+        throw new Error(
+          'Destination file is already targeted by another pending or running job and overwrite (-y) is disabled.'
+        );
+      }
+
+      reserved.add(normalizeComparePath(built.outputPath));
+
+      const job: QueueJob = {
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        label:
+          item.label?.trim() ||
+          `${path.basename(built.inputPath)} -> ${path.basename(built.outputPath)}`,
+        inputPath: built.inputPath,
+        outputPath: built.outputPath,
+        config: item.config,
+        args: built.args,
+        commandLine: built.commandLine,
+        status: 'queued',
+        progress: null,
+        logs: [],
+      };
+      created.push(job);
+    }
+
+    this.jobs.push(...created);
+    this.emitQueueUpdated();
+    return created.map((j) => ({ ...j, args: [...j.args], logs: [...j.logs] }));
+  }
+
+  async startQueue(): Promise<void> {
+    if (this.isProcessing) return;
+    this.isProcessing = true;
+
+    try {
+      while (true) {
+        const nextJob = this.jobs.find((j) => j.status === 'queued');
+        if (!nextJob) break;
+        await this.executeJob(nextJob);
+      }
+    } finally {
+      this.isProcessing = false;
+      this.runningJobId = null;
+      this.activeChild = null;
+    }
+  }
+
+  private async executeJob(job: QueueJob): Promise<void> {
+    if (job.status !== 'queued') return;
+
+    this.runningJobId = job.id;
+    job.status = 'running';
+    job.startedAt = new Date().toISOString();
+    job.error = undefined;
+    this.emitQueueUpdated();
+
+    const env = await this.deps.getEnvironment();
+    if (!env.ffmpeg.available || !env.ffmpeg.path) {
+      job.status = 'failed';
+      job.error = env.ffmpeg.error ?? 'FFmpeg executable not found.';
+      job.finishedAt = new Date().toISOString();
+      this.runningJobId = null;
+      this.emitQueueUpdated();
+      return;
+    }
+
+    let inputDurationSec = job.config.sourceMeta?.durationSec;
+    let inputSizeBytes = job.config.sourceMeta?.sizeBytes;
+
+    if (
+      (inputDurationSec === undefined || inputSizeBytes === undefined) &&
+      env.ffprobe.available &&
+      env.ffprobe.path
+    ) {
+      try {
+        const probe = await probeFile(env.ffprobe.path, job.inputPath);
+        if (inputDurationSec === undefined && probe.format.durationSec > 0) {
+          inputDurationSec = probe.format.durationSec;
+        }
+        if (inputSizeBytes === undefined && probe.fileSizeBytes > 0) {
+          inputSizeBytes = probe.fileSizeBytes;
+        }
+      } catch (err) {
+        this.appendLog(
+          job,
+          `[MediaForge] Pre-run ffprobe warning: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    } else if (inputSizeBytes === undefined) {
+      try {
+        if (fs.existsSync(job.inputPath)) {
+          inputSizeBytes = fs.statSync(job.inputPath).size;
+        }
+      } catch {
+        // Ignore stat error
+      }
+    }
+
+    // Pre-spawn race guard: do not spawn ffmpeg if cancelled during probe
+    if ((job.status as string) === 'cancelled') {
+      job.finishedAt = job.finishedAt ?? new Date().toISOString();
+      this.runningJobId = null;
+      this.emitQueueUpdated();
+      return;
+    }
+
+    // Pre-spawn overwrite guard: do not spawn or verify pre-existing file when overwrite is disabled
+    if (!job.config.overwrite && fs.existsSync(job.outputPath)) {
+      job.status = 'failed';
+      job.error = 'Output file already exists and overwrite (-y) is disabled.';
+      job.finishedAt = new Date().toISOString();
+      this.appendLog(job, `[MediaForge] ${job.error}`);
+      this.runningJobId = null;
+      this.emitQueueUpdated();
+      return;
+    }
+
+    const expectedOutputDurationSec = computeExpectedOutputDurationSec(
+      inputDurationSec,
+      job.config
+    );
+
+    try {
+      fs.mkdirSync(path.dirname(job.outputPath), { recursive: true });
+    } catch (err) {
+      job.status = 'failed';
+      job.error = `Unable to create output directory: ${err instanceof Error ? err.message : String(err)}`;
+      job.finishedAt = new Date().toISOString();
+      this.runningJobId = null;
+      this.emitQueueUpdated();
+      return;
+    }
+
+    // Inject -progress pipe:1 and -nostdin right after -n / -y
+    const spawnArgs = [...job.args];
+    const insertIdx =
+      spawnArgs[0] === '-n' || spawnArgs[0] === '-y' ? 1 : 0;
+    spawnArgs.splice(insertIdx, 0, '-progress', 'pipe:1', '-nostdin');
+
+    const progressParser = new ProgressLineParser(
+      job.id,
+      expectedOutputDurationSec
+    );
+
+    await new Promise<void>((resolve) => {
+      const child = spawn(env.ffmpeg.path!, spawnArgs, {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      });
+      this.activeChild = child;
+
+      let stderrRemainder = '';
+      let settled = false;
+
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        if (this.killTimer) {
+          clearTimeout(this.killTimer);
+          this.killTimer = null;
+        }
+        this.activeChild = null;
+        this.runningJobId = null;
+        resolve();
+      };
+
+      child.stdout?.setEncoding('utf8');
+      child.stdout?.on('data', (chunk: string) => {
+        const updates = progressParser.pushChunk(chunk);
+        for (const update of updates) {
+          job.progress = update;
+          this.deps.onJobProgress(update);
+        }
+      });
+
+      child.stderr?.setEncoding('utf8');
+      child.stderr?.on('data', (chunk: string) => {
+        const combined = stderrRemainder + chunk;
+        const lines = combined.split(/\r?\n/);
+        stderrRemainder = lines.pop() ?? '';
+        for (const line of lines) {
+          if (line.length > 0) {
+            this.appendLog(job, line);
+          }
+        }
+      });
+
+      child.on('error', (err) => {
+        job.status = 'failed';
+        job.error = `Failed to spawn ffmpeg: ${err.message}`;
+        job.finishedAt = new Date().toISOString();
+        this.appendLog(job, `[MediaForge] Process error: ${err.message}`);
+        this.emitQueueUpdated();
+        finish();
+      });
+
+      child.on('close', async (code) => {
+        if (stderrRemainder.trim().length > 0) {
+          this.appendLog(job, stderrRemainder.trim());
+          stderrRemainder = '';
+        }
+        const remainingUpdates = progressParser.flush();
+        for (const update of remainingUpdates) {
+          job.progress = update;
+          this.deps.onJobProgress(update);
+        }
+
+        job.exitCode = code;
+        job.finishedAt = new Date().toISOString();
+
+        if ((job.status as string) === 'cancelled') {
+          this.appendLog(job, '[MediaForge] Job cancelled by user.');
+          this.emitQueueUpdated();
+          finish();
+          return;
+        }
+
+        // FFmpeg -n exits with code 0 after logging "File '...' already exists. Exiting."
+        if (
+          !job.config.overwrite &&
+          job.logs.some((line) => /already exists\.\s*Exiting/i.test(line))
+        ) {
+          job.status = 'failed';
+          job.error = 'FFmpeg refused to overwrite existing output file (-n).';
+          this.emitQueueUpdated();
+          finish();
+          return;
+        }
+
+        if (code === 0) {
+          job.verification = await this.verifyOutput(
+            env.ffprobe.available ? env.ffprobe.path : null,
+            job.outputPath,
+            inputSizeBytes,
+            inputDurationSec,
+            expectedOutputDurationSec
+          );
+          if (job.progress && job.progress.state !== 'end') {
+            job.progress = {
+              ...job.progress,
+              percent: 100,
+              state: 'end',
+              etaSec: undefined,
+            };
+            this.deps.onJobProgress(job.progress);
+          }
+          job.status = 'completed';
+          this.emitQueueUpdated();
+          finish();
+          return;
+        }
+
+        job.status = 'failed';
+        const lastErrorLine = [...job.logs]
+          .reverse()
+          .find((l) => l.trim().length > 0);
+        job.error =
+          lastErrorLine ?? `FFmpeg exited with code ${code ?? 'unknown'}.`;
+        this.emitQueueUpdated();
+        finish();
+      });
+    });
+  }
+
+  private async verifyOutput(
+    ffprobePath: string | null,
+    outputPath: string,
+    inputSizeBytes: number | undefined,
+    inputDurationSec: number | undefined,
+    expectedOutputDurationSec: number | undefined
+  ): Promise<VerificationSummary> {
+    const outputExists = fs.existsSync(outputPath);
+    let outputSizeBytes = 0;
+    if (outputExists) {
+      try {
+        outputSizeBytes = fs.statSync(outputPath).size;
+      } catch {
+        outputSizeBytes = 0;
+      }
+    }
+
+    let outputDurationSec = 0;
+    let videoCodec: string | undefined;
+    let audioCodec: string | undefined;
+    let resolution: string | undefined;
+    let probeError: string | undefined;
+
+    if (outputExists && outputSizeBytes > 0 && ffprobePath) {
+      try {
+        const probe = await probeFile(ffprobePath, outputPath);
+        outputDurationSec = probe.format.durationSec;
+        const firstVideo = probe.videoStreams[0];
+        const firstAudio = probe.audioStreams[0];
+        videoCodec = firstVideo?.codecName;
+        audioCodec = firstAudio?.codecName;
+        if (firstVideo?.width && firstVideo?.height) {
+          resolution = `${firstVideo.width}x${firstVideo.height}`;
+        }
+      } catch (err) {
+        probeError = err instanceof Error ? err.message : String(err);
+      }
+    } else if (!ffprobePath) {
+      probeError = 'ffprobe is not available for output verification.';
+    }
+
+    const sizeDeltaBytes =
+      inputSizeBytes !== undefined ? outputSizeBytes - inputSizeBytes : undefined;
+    const sizeReductionPercent =
+      inputSizeBytes !== undefined && inputSizeBytes > 0
+        ? Math.round(((inputSizeBytes - outputSizeBytes) / inputSizeBytes) * 1000) / 10
+        : undefined;
+    const durationDeltaSec =
+      inputDurationSec !== undefined
+        ? Math.round((outputDurationSec - inputDurationSec) * 1000) / 1000
+        : undefined;
+
+    const durationValid =
+      expectedOutputDurationSec !== undefined && expectedOutputDurationSec > 0
+        ? outputDurationSec > 0
+        : true;
+
+    const verified =
+      outputExists &&
+      outputSizeBytes > 0 &&
+      !probeError &&
+      durationValid;
+
+    return {
+      verified,
+      outputExists,
+      inputSizeBytes,
+      outputSizeBytes,
+      sizeDeltaBytes,
+      sizeReductionPercent,
+      inputDurationSec,
+      outputDurationSec,
+      durationDeltaSec,
+      videoCodec,
+      audioCodec,
+      resolution,
+      probeError,
+    };
+  }
+
+  cancelJob(jobId: string): boolean {
+    const job = this.jobs.find((j) => j.id === jobId);
+    if (!job) return false;
+
+    if (job.status === 'queued') {
+      job.status = 'cancelled';
+      job.finishedAt = new Date().toISOString();
+      this.emitQueueUpdated();
+      return true;
+    }
+
+    if (job.status === 'running') {
+      job.status = 'cancelled';
+      if (this.runningJobId === job.id && this.activeChild) {
+        const child = this.activeChild;
+        try {
+          child.kill('SIGINT');
+        } catch {
+          // Ignore kill error if process already exited
+        }
+        if (this.killTimer) {
+          clearTimeout(this.killTimer);
+        }
+        this.killTimer = setTimeout(() => {
+          try {
+            if (!child.killed) {
+              child.kill('SIGKILL');
+            }
+          } catch {
+            // Ignore
+          }
+        }, 2500);
+      }
+      this.emitQueueUpdated();
+      return true;
+    }
+
+    return false;
+  }
+
+  removeJob(jobId: string): boolean {
+    const idx = this.jobs.findIndex((j) => j.id === jobId);
+    if (idx === -1) return false;
+    if (this.jobs[idx].status === 'running') return false;
+    this.jobs.splice(idx, 1);
+    this.emitQueueUpdated();
+    return true;
+  }
+
+  clearFinishedJobs(): void {
+    const before = this.jobs.length;
+    this.jobs = this.jobs.filter(
+      (j) => j.status === 'queued' || j.status === 'running'
+    );
+    if (this.jobs.length !== before) {
+      this.emitQueueUpdated();
+    }
+  }
+
+  async shutdownAll(): Promise<void> {
+    const now = new Date().toISOString();
+    for (const job of this.jobs) {
+      if (job.status === 'queued') {
+        job.status = 'cancelled';
+        job.finishedAt = now;
+      }
+    }
+
+    const child = this.activeChild;
+    if (!child) return;
+
+    const runningJob = this.jobs.find((j) => j.id === this.runningJobId);
+    if (runningJob) {
+      runningJob.status = 'cancelled';
+    }
+
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+
+      child.once('close', finish);
+
+      try {
+        child.kill('SIGINT');
+      } catch {
+        finish();
+        return;
+      }
+
+      const fallback = setTimeout(() => {
+        try {
+          if (!child.killed) {
+            child.kill('SIGKILL');
+          }
+        } catch {
+          // Ignore
+        }
+        finish();
+      }, 1000);
+      fallback.unref();
+    });
+  }
+}

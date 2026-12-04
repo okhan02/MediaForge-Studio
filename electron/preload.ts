@@ -1,0 +1,92 @@
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
+import type {
+  AppSettings,
+  FileDialogFilter,
+  MediaForgeApi,
+  OperationConfig,
+  ProgressUpdate,
+  QueueJob,
+  ShellSyntax,
+} from '../shared/types';
+
+const api: MediaForgeApi = {
+  getSettings: () => ipcRenderer.invoke('app:get-settings'),
+
+  saveSettings: (settings: Partial<AppSettings>) =>
+    ipcRenderer.invoke('app:save-settings', settings),
+
+  openFiles: (options?: { multiple?: boolean; filters?: FileDialogFilter[] }) =>
+    ipcRenderer.invoke('dialog:open-files', options),
+
+  openDirectory: () => ipcRenderer.invoke('dialog:open-directory'),
+
+  saveFile: (defaultPath?: string) => ipcRenderer.invoke('dialog:save-file', defaultPath),
+
+  detectEnvironment: (overrideSettings?: Partial<AppSettings>) =>
+    ipcRenderer.invoke('ffmpeg:detect', overrideSettings),
+
+  probeFile: (filePath: string) => ipcRenderer.invoke('ffmpeg:probe', filePath),
+
+  previewInFfplay: (filePath: string) =>
+    ipcRenderer.invoke('ffmpeg:preview-ffplay', filePath),
+
+  buildCommand: (
+    config: OperationConfig,
+    options?: { shellSyntax?: ShellSyntax; existingFilesCheck?: boolean }
+  ) => ipcRenderer.invoke('ffmpeg:build-command', config, options),
+
+  enqueueJobs: (items: Array<{ label?: string; config: OperationConfig }>) =>
+    ipcRenderer.invoke('queue:enqueue', items),
+
+  startQueue: () => ipcRenderer.invoke('queue:start'),
+
+  cancelJob: (jobId: string) => ipcRenderer.invoke('queue:cancel-job', jobId),
+
+  removeJob: (jobId: string) => ipcRenderer.invoke('queue:remove-job', jobId),
+
+  clearFinishedJobs: () => ipcRenderer.invoke('queue:clear-finished'),
+
+  getJobs: () => ipcRenderer.invoke('queue:get-jobs'),
+
+  openPathInFolder: (filePath: string) =>
+    ipcRenderer.invoke('shell:open-path-in-folder', filePath),
+
+  getPathForFile: (file: File): string => {
+    try {
+      const resolved = webUtils.getPathForFile(file);
+      if (resolved) return resolved;
+    } catch {
+      // Fallback for older/non-standard environments
+    }
+    return (file as File & { path?: string }).path ?? '';
+  },
+
+  onQueueUpdated: (cb: (jobs: QueueJob[]) => void) => {
+    const wrapped = (_event: IpcRendererEvent, jobs: QueueJob[]) => cb(jobs);
+    ipcRenderer.on('queue:updated', wrapped);
+    return () => {
+      ipcRenderer.removeListener('queue:updated', wrapped);
+    };
+  },
+
+  onJobProgress: (cb: (progress: ProgressUpdate) => void) => {
+    const wrapped = (_event: IpcRendererEvent, progress: ProgressUpdate) => cb(progress);
+    ipcRenderer.on('queue:job-progress', wrapped);
+    return () => {
+      ipcRenderer.removeListener('queue:job-progress', wrapped);
+    };
+  },
+
+  onJobLog: (cb: (payload: { jobId: string; line: string }) => void) => {
+    const wrapped = (
+      _event: IpcRendererEvent,
+      payload: { jobId: string; line: string }
+    ) => cb(payload);
+    ipcRenderer.on('queue:job-log', wrapped);
+    return () => {
+      ipcRenderer.removeListener('queue:job-log', wrapped);
+    };
+  },
+};
+
+contextBridge.exposeInMainWorld('mediaforge', api);

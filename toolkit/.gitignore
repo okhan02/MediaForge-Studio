@@ -1,0 +1,33 @@
+# Local environment overrides
+local-environment.md
+
+# Media & subtitle test files (prevent accidental commits)
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.ts
+*.m4v
+*.mp3
+*.wav
+*.flac
+*.aac
+*.m4a
+*.ogg
+*.opus
+*.srt
+*.ass
+*.vtt
+
+# Logs & temporary outputs
+*.log
+*.tmp
+temp/
+tmp/
+output/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini

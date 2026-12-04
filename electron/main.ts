@@ -1,0 +1,666 @@
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import type {
+  AppSettings,
+  BuiltCommand,
+  FfmpegEnvironment,
+  FileDialogFilter,
+  OperationConfig,
+  QueueJob,
+  ShellSyntax,
+} from '../shared/types';
+import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } from '../shared/recipes';
+import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
+import { detectFfmpegEnvironment } from './ffmpeg/detector';
+import { probeFile } from './ffmpeg/prober';
+import { JobQueueManager } from './ffmpeg/runner';
+import { loadSettings, saveSettings } from './settings';
+
+let mainWindow: BrowserWindow | null = null;
+let cachedEnv: FfmpegEnvironment | null = null;
+
+function parseArgValue(prefix: string): string | null {
+  for (const arg of process.argv) {
+    if (arg.startsWith(prefix)) {
+      return arg.slice(prefix.length);
+    }
+  }
+  return null;
+}
+
+const e2eVerifyReportPath = parseArgValue('--e2e-verify=');
+const e2eMediaPath = parseArgValue('--e2e-media=');
+const e2eSrtPath = parseArgValue('--e2e-srt=');
+const isE2eMode = Boolean(e2eVerifyReportPath);
+
+async function getEnvironment(
+  overrideSettings?: Partial<AppSettings>,
+  forceRefresh = false
+): Promise<FfmpegEnvironment> {
+  if (overrideSettings) {
+    const merged = { ...loadSettings(), ...overrideSettings };
+    const detected = await detectFfmpegEnvironment(merged);
+    cachedEnv = detected;
+    return detected;
+  }
+  if (!cachedEnv || forceRefresh) {
+    cachedEnv = await detectFfmpegEnvironment(loadSettings());
+  }
+  return cachedEnv;
+}
+
+function broadcast(channel: string, payload: unknown): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+}
+
+const queueManager = new JobQueueManager({
+  getEnvironment: () => getEnvironment(),
+  getSettings: () => loadSettings(),
+  onQueueUpdated: (jobs) => broadcast('queue:updated', jobs),
+  onJobProgress: (progress) => broadcast('queue:job-progress', progress),
+  onJobLog: (payload) => broadcast('queue:job-log', payload),
+});
+
+function createMainWindow(): BrowserWindow {
+  const preloadPath = path.join(__dirname, 'preload.cjs');
+  const win = new BrowserWindow({
+    width: 1360,
+    height: 880,
+    minWidth: 1024,
+    minHeight: 680,
+    show: !isE2eMode,
+    backgroundColor: '#0d1117',
+    title: 'MediaForge Studio',
+    webPreferences: {
+      preload: preloadPath,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  if (process.env.VITE_DEV_SERVER_URL) {
+    void win.loadURL(process.env.VITE_DEV_SERVER_URL);
+  } else {
+    void win.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+
+  win.on('closed', () => {
+    if (mainWindow === win) {
+      mainWindow = null;
+    }
+  });
+
+  return win;
+}
+
+function registerIpcHandlers(): void {
+  ipcMain.handle('app:get-settings', () => {
+    return loadSettings();
+  });
+
+  ipcMain.handle('app:save-settings', async (_event, patch: Partial<AppSettings>) => {
+    const updated = saveSettings(patch ?? {});
+    cachedEnv = await detectFfmpegEnvironment(updated);
+    return updated;
+  });
+
+  ipcMain.handle(
+    'dialog:open-files',
+    async (
+      _event,
+      options?: { multiple?: boolean; filters?: FileDialogFilter[] }
+    ): Promise<string[]> => {
+      const properties: Array<'openFile' | 'multiSelections'> = ['openFile'];
+      if (options?.multiple) {
+        properties.push('multiSelections');
+      }
+      const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
+        properties,
+        filters: options?.filters,
+      });
+      return result.canceled ? [] : result.filePaths;
+    }
+  );
+
+  ipcMain.handle('dialog:open-directory', async (): Promise<string | null> => {
+    const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return result.canceled || result.filePaths.length === 0
+      ? null
+      : result.filePaths[0];
+  });
+
+  ipcMain.handle(
+    'dialog:save-file',
+    async (_event, defaultPath?: string): Promise<string | null> => {
+      const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
+        defaultPath,
+      });
+      return result.canceled ? null : result.filePath ?? null;
+    }
+  );
+
+  ipcMain.handle(
+    'ffmpeg:detect',
+    async (_event, overrideSettings?: Partial<AppSettings>): Promise<FfmpegEnvironment> => {
+      return getEnvironment(overrideSettings, true);
+    }
+  );
+
+  ipcMain.handle('ffmpeg:probe', async (_event, filePath: string) => {
+    if (!filePath || typeof filePath !== 'string') {
+      throw new Error('A valid file path is required for ffprobe.');
+    }
+    const env = await getEnvironment();
+    if (!env.ffprobe.available || !env.ffprobe.path) {
+      throw new Error(
+        env.ffprobe.error ?? 'ffprobe executable is not available. Check Settings.'
+      );
+    }
+    return probeFile(env.ffprobe.path, filePath);
+  });
+
+  ipcMain.handle(
+    'ffmpeg:preview-ffplay',
+    async (
+      _event,
+      filePath: string
+    ): Promise<{ launched: boolean; pid?: number; error?: string }> => {
+      if (!filePath || typeof filePath !== 'string') {
+        return { launched: false, error: 'A valid file path is required for preview.' };
+      }
+
+      try {
+        if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+          return { launched: false, error: `Media file does not exist: ${filePath}` };
+        }
+      } catch (err) {
+        return {
+          launched: false,
+          error: err instanceof Error ? err.message : String(err),
+        };
+      }
+
+      const env = await getEnvironment();
+      if (!env.ffplay.available || !env.ffplay.path) {
+        return {
+          launched: false,
+          error: env.ffplay.error ?? 'ffplay executable is not available.',
+        };
+      }
+
+      const ffplayPath = env.ffplay.path;
+      const args = [
+        '-autoexit',
+        '-window_title',
+        `MediaForge Preview - ${path.basename(filePath)}`,
+        filePath,
+      ];
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const child = spawn(ffplayPath, args, {
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: false,
+        });
+
+        child.on('error', (err) => {
+          if (!settled) {
+            settled = true;
+            resolve({ launched: false, error: err.message });
+          }
+        });
+
+        child.unref();
+
+        // Allow synchronous/immediate spawn errors on next tick to surface cleanly
+        setImmediate(() => {
+          if (!settled) {
+            settled = true;
+            resolve({ launched: true, pid: child.pid });
+          }
+        });
+      });
+    }
+  );
+
+  ipcMain.handle(
+    'ffmpeg:build-command',
+    async (
+      _event,
+      config: OperationConfig,
+      options?: { shellSyntax?: ShellSyntax; existingFilesCheck?: boolean }
+    ): Promise<BuiltCommand> => {
+      const settings = loadSettings();
+      const env = await getEnvironment();
+      const checkExists = options?.existingFilesCheck !== false;
+
+      return buildFfmpegCommand(config, {
+        ffmpegExecutable: env.ffmpeg.path ?? 'ffmpeg',
+        shellSyntax: options?.shellSyntax ?? settings.shellSyntax,
+        defaultOutputDir: settings.defaultOutputDir,
+        defaultOutputSuffix: settings.defaultOutputSuffix,
+        fileExists: checkExists ? (candidate) => fs.existsSync(candidate) : undefined,
+      });
+    }
+  );
+
+  ipcMain.handle(
+    'queue:enqueue',
+    async (
+      _event,
+      items: Array<{ label?: string; config: OperationConfig }>
+    ): Promise<QueueJob[]> => {
+      return queueManager.enqueue(items);
+    }
+  );
+
+  ipcMain.handle('queue:start', async (): Promise<void> => {
+    void queueManager.startQueue();
+  });
+
+  ipcMain.handle('queue:cancel-job', (_event, jobId: string): boolean => {
+    return queueManager.cancelJob(jobId);
+  });
+
+  ipcMain.handle('queue:remove-job', (_event, jobId: string): boolean => {
+    return queueManager.removeJob(jobId);
+  });
+
+  ipcMain.handle('queue:clear-finished', (): void => {
+    queueManager.clearFinishedJobs();
+  });
+
+  ipcMain.handle('queue:get-jobs', (): QueueJob[] => {
+    return queueManager.getJobs();
+  });
+
+  ipcMain.handle('shell:open-path-in-folder', (_event, filePath: string): void => {
+    if (filePath && typeof filePath === 'string') {
+      shell.showItemInFolder(path.normalize(filePath));
+    }
+  });
+}
+
+async function runE2eVerification(reportPath: string): Promise<void> {
+  const mainErrors: string[] = [];
+  const rendererConsoleErrors: string[] = [];
+  let passed = false;
+
+  const onUncaught = (err: unknown): void => {
+    mainErrors.push(err instanceof Error ? err.stack ?? err.message : String(err));
+  };
+  process.on('uncaughtException', onUncaught);
+  process.on('unhandledRejection', onUncaught);
+
+  const reportPayload: Record<string, unknown> = {
+    startedAt: new Date().toISOString(),
+    passed: false,
+    mainErrors,
+    rendererConsoleErrors,
+  };
+
+  try {
+    const win = mainWindow;
+    if (!win) {
+      throw new Error('Main BrowserWindow was not created.');
+    }
+
+    win.webContents.on('render-process-gone', (_event, details) => {
+      mainErrors.push(`Renderer process gone: ${details.reason} (${details.exitCode})`);
+    });
+
+    win.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
+      mainErrors.push(`did-fail-load (${errorCode}): ${errorDescription}`);
+    });
+
+    win.webContents.on('console-message', (_event, level, message) => {
+      if (level >= 3) {
+        rendererConsoleErrors.push(message);
+      }
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        reject(new Error('Timed out waiting for did-finish-load'));
+      }, 15000);
+      win.webContents.once('did-finish-load', () => {
+        clearTimeout(timeout);
+        resolve();
+      });
+    });
+
+    const h264Recipe = STARTER_RECIPES.find((r) => r.id === 'h264-compat') ?? STARTER_RECIPES[0];
+    const burnRecipe = STARTER_RECIPES.find((r) => r.id === 'burn-subtitles');
+    const baseConfig = createDefaultOperationConfig(e2eMediaPath ?? '', false);
+    const e2eConfig = applyRecipeToConfig(baseConfig, h264Recipe);
+
+    const scriptResult = await win.webContents.executeJavaScript(
+      `(async () => {
+        const rendererErrors = [];
+        window.addEventListener('error', (e) => {
+          rendererErrors.push(e.message || String(e.error || 'window error'));
+        });
+        window.addEventListener('unhandledrejection', (e) => {
+          rendererErrors.push(e.reason ? String(e.reason) : 'unhandledrejection');
+        });
+
+        const waitFor = async (predicate, label, timeoutMs = 15000) => {
+          const start = Date.now();
+          while (Date.now() - start < timeoutMs) {
+            const val = predicate();
+            if (val) return val;
+            await new Promise((r) => setTimeout(r, 100));
+          }
+          throw new Error('Timed out waiting for: ' + label);
+        };
+
+        const uiMounted = await waitFor(() => {
+          const root = document.getElementById('root');
+          return root && root.children && root.children.length > 0;
+        }, 'React #root mount', 10000).catch(() => false);
+
+        const api = window.mediaforge;
+        if (!api) {
+          return {
+            uiMounted,
+            apiAvailable: false,
+            rendererErrors,
+            error: 'window.mediaforge is undefined',
+          };
+        }
+
+        const env = await api.detectEnvironment();
+
+        // 1. Verify sidebar DOM renders detected binaries
+        const envDomOk = await waitFor(() => {
+          const ffm = document.querySelector('[data-testid="env-status-ffmpeg"]')?.textContent || '';
+          const ffp = document.querySelector('[data-testid="env-status-ffprobe"]')?.textContent || '';
+          const ffy = document.querySelector('[data-testid="env-status-ffplay"]')?.textContent || '';
+          const ready = (t) => t.length > 0 && !t.includes('…') && !t.includes('Missing');
+          return ready(ffm) && ready(ffp) && ready(ffy);
+        }, 'Sidebar binary status DOM', 10000).catch(() => false);
+
+        const mediaPath = ${JSON.stringify(e2eMediaPath)};
+        const srtPath = ${JSON.stringify(e2eSrtPath)};
+        const baseConfig = ${JSON.stringify(e2eConfig)};
+        const burnConfigBase = ${JSON.stringify(
+          burnRecipe ? applyRecipeToConfig(baseConfig, burnRecipe) : null
+        )};
+
+        let probeResult = null;
+        let builtCommand = null;
+        let subtitleBuiltCommand = null;
+        let completedJob = null;
+        let progressEventsCount = 0;
+        let queueUpdatesCount = 0;
+
+        const domChecks = {
+          envDomOk: Boolean(envDomOk),
+          inspectorDomOk: !mediaPath,
+          recipeAppliedDomOk: !mediaPath,
+          commandPreviewDomOk: !mediaPath,
+          queueCompletedDomOk: !mediaPath,
+          verificationDomOk: !mediaPath,
+        };
+
+        if (mediaPath) {
+          // 2. Trigger file inspection via real UI event and verify Inspector DOM
+          window.dispatchEvent(new CustomEvent('mediaforge:inspect-file', { detail: mediaPath }));
+
+          await waitFor(
+            () => document.querySelector('[data-testid="inspector-metadata"]'),
+            'inspector-metadata DOM'
+          );
+
+          const inspectorStreamsText = await waitFor(() => {
+            const el = document.querySelector('[data-testid="inspector-streams"]');
+            const txt = el?.textContent || '';
+            return txt.includes('h264') && txt.includes('aac') && (txt.includes('640×360') || txt.includes('640x360'))
+              ? txt
+              : null;
+          }, 'inspector-streams metadata (640x360, h264, aac)').catch(() => '');
+
+          domChecks.inspectorDomOk = Boolean(inspectorStreamsText);
+
+          // Also capture structured probeResult for JSON report
+          probeResult = await api.probeFile(mediaPath);
+
+          // 3. Navigate to Recipe Library tab in DOM and apply h264-compat recipe
+          const recipesTabBtn = document.querySelector('[data-testid="tab-recipes"]');
+          if (!(recipesTabBtn instanceof HTMLElement)) {
+            throw new Error('Missing [data-testid="tab-recipes"] button');
+          }
+          recipesTabBtn.click();
+
+          const applyBtn = await waitFor(
+            () => document.querySelector('[data-testid="apply-recipe-h264-compat"]'),
+            'apply-recipe-h264-compat button'
+          );
+          if (!(applyBtn instanceof HTMLElement)) {
+            throw new Error('apply-recipe-h264-compat is not an HTMLElement');
+          }
+          applyBtn.click();
+          domChecks.recipeAppliedDomOk = true;
+
+          // 4. Verify Operation Builder becomes active and CommandPreview DOM shows -n and _h264.mp4
+          const commandPreviewState = await waitFor(() => {
+            const builderTab = document.querySelector('[data-testid="tab-builder"]');
+            const safetyBadge = document.querySelector('[data-testid="command-safety-badge"]')?.textContent || '';
+            const codeBox = document.querySelector('[data-testid="command-preview-code"]')?.textContent || '';
+            const runBtn = document.querySelector('[data-testid="run-now-btn"]');
+            const isBuilderActive = builderTab?.classList.contains('active');
+            const isReady =
+              isBuilderActive &&
+              safetyBadge.includes('-n No Overwrite') &&
+              codeBox.includes('-n') &&
+              codeBox.includes('_h264.mp4') &&
+              runBtn instanceof HTMLButtonElement &&
+              !runBtn.disabled;
+            return isReady ? { safetyBadge, codeBox } : null;
+          }, 'CommandPreview -n & _h264.mp4 DOM');
+
+          domChecks.commandPreviewDomOk = Boolean(commandPreviewState);
+
+          const configWithMeta = {
+            ...baseConfig,
+            inputPath: mediaPath,
+            overwrite: false,
+            sourceMeta: {
+              videoCodec: probeResult.videoStreams[0]?.codecName,
+              audioCodec: probeResult.audioStreams[0]?.codecName,
+              subtitleCodecs: probeResult.subtitleStreams.map((s) => s.codecName),
+              durationSec: probeResult.format.durationSec,
+              sizeBytes: probeResult.fileSizeBytes,
+            },
+          };
+
+          builtCommand = await api.buildCommand(configWithMeta, { existingFilesCheck: false });
+
+          if (srtPath && burnConfigBase) {
+            subtitleBuiltCommand = await api.buildCommand({
+              ...burnConfigBase,
+              inputPath: mediaPath,
+              overwrite: false,
+              subtitles: {
+                ...burnConfigBase.subtitles,
+                mode: 'burn_in',
+                subtitleFilePath: srtPath,
+              },
+            });
+          }
+
+          const unsubProgress = api.onJobProgress(() => {
+            progressEventsCount += 1;
+          });
+          const unsubQueue = api.onQueueUpdated(() => {
+            queueUpdatesCount += 1;
+          });
+
+          try {
+            // 5. Click Run Now in DOM and verify Batch Queue + Verification Summary DOM
+            const runNowBtn = document.querySelector('[data-testid="run-now-btn"]');
+            if (!(runNowBtn instanceof HTMLElement)) {
+              throw new Error('Missing [data-testid="run-now-btn"]');
+            }
+            runNowBtn.click();
+
+            const verificationText = await waitFor(() => {
+              const queueTab = document.querySelector('[data-testid="tab-queue"]');
+              const jobItem = document.querySelector('[data-testid="queue-job-item"]');
+              const statusPill = jobItem?.querySelector('[data-testid="job-status-pill"]')?.textContent || '';
+              const summaryEl = jobItem?.querySelector('[data-testid="verification-summary"]');
+              const summaryTxt = summaryEl?.textContent || '';
+              if (
+                queueTab?.classList.contains('active') &&
+                /completed/i.test(statusPill) &&
+                /verified/i.test(summaryTxt) &&
+                summaryTxt.includes('h264') &&
+                summaryTxt.includes('aac')
+              ) {
+                return summaryTxt;
+              }
+              return null;
+            }, 'BatchQueue COMPLETED & Verified DOM', 60000);
+
+            domChecks.queueCompletedDomOk = true;
+            domChecks.verificationDomOk = Boolean(verificationText);
+
+            const jobs = await api.getJobs();
+            completedJob = jobs.find((j) => j.status === 'completed') ?? jobs[jobs.length - 1] ?? null;
+          } finally {
+            unsubProgress();
+            unsubQueue();
+          }
+        }
+
+        const rootTextLength = (document.getElementById('root')?.innerText || '').trim().length;
+
+        return {
+          uiMounted,
+          rootTextLength,
+          apiAvailable: true,
+          env,
+          domChecks,
+          probeResult,
+          builtCommand,
+          subtitleBuiltCommand,
+          completedJob,
+          progressEventsCount,
+          queueUpdatesCount,
+          rendererErrors,
+        };
+      })()`,
+      true
+    );
+
+    const rendererErrors: string[] = Array.isArray(scriptResult?.rendererErrors)
+      ? scriptResult.rendererErrors
+      : [];
+
+    const assertions = {
+      appLaunchedCleanly:
+        mainErrors.length === 0 &&
+        rendererConsoleErrors.length === 0 &&
+        rendererErrors.length === 0 &&
+        Boolean(scriptResult?.uiMounted) &&
+        Boolean(scriptResult?.apiAvailable) &&
+        Number(scriptResult?.rootTextLength ?? 0) > 0,
+      binariesDetected:
+        Boolean(scriptResult?.env?.ffmpeg?.available) &&
+        Boolean(scriptResult?.env?.ffprobe?.available) &&
+        Boolean(scriptResult?.env?.ffplay?.available) &&
+        Array.isArray(scriptResult?.env?.encoders) &&
+        scriptResult.env.encoders.length > 0 &&
+        Boolean(scriptResult?.domChecks?.envDomOk),
+      probeSucceeded: e2eMediaPath
+        ? Boolean(scriptResult?.probeResult?.videoStreams?.length > 0) &&
+          Number(scriptResult?.probeResult?.format?.durationSec ?? 0) > 0 &&
+          Boolean(scriptResult?.domChecks?.inspectorDomOk)
+        : true,
+      safeNoOverwriteCommand: e2eMediaPath
+        ? Boolean(scriptResult?.builtCommand?.valid) &&
+          scriptResult?.builtCommand?.overwrite === false &&
+          Array.isArray(scriptResult?.builtCommand?.args) &&
+          scriptResult.builtCommand.args.includes('-n') &&
+          !scriptResult.builtCommand.args.includes('-y') &&
+          scriptResult.builtCommand.outputPath !== scriptResult.builtCommand.inputPath &&
+          Boolean(scriptResult?.domChecks?.recipeAppliedDomOk) &&
+          Boolean(scriptResult?.domChecks?.commandPreviewDomOk)
+        : true,
+      subtitleCommandValid:
+        e2eMediaPath && e2eSrtPath
+          ? Boolean(scriptResult?.subtitleBuiltCommand?.valid) &&
+            Array.isArray(scriptResult?.subtitleBuiltCommand?.args) &&
+            scriptResult.subtitleBuiltCommand.args.includes('-n')
+          : true,
+      batchEncodeVerified: e2eMediaPath
+        ? scriptResult?.completedJob?.status === 'completed' &&
+          Boolean(scriptResult?.completedJob?.verification?.verified) &&
+          Boolean(scriptResult?.completedJob?.verification?.outputExists) &&
+          Number(scriptResult?.completedJob?.verification?.outputSizeBytes ?? 0) > 0 &&
+          Number(scriptResult?.completedJob?.verification?.outputDurationSec ?? 0) > 0 &&
+          Boolean(scriptResult?.domChecks?.queueCompletedDomOk) &&
+          Boolean(scriptResult?.domChecks?.verificationDomOk)
+        : true,
+    };
+
+    passed = Object.values(assertions).every(Boolean);
+
+    reportPayload.passed = passed;
+    reportPayload.assertions = assertions;
+    reportPayload.result = scriptResult;
+    reportPayload.finishedAt = new Date().toISOString();
+  } catch (err) {
+    mainErrors.push(err instanceof Error ? err.stack ?? err.message : String(err));
+    reportPayload.passed = false;
+    reportPayload.finishedAt = new Date().toISOString();
+  } finally {
+    try {
+      fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+      fs.writeFileSync(reportPath, JSON.stringify(reportPayload, null, 2), 'utf8');
+    } catch {
+      // Ignore write error on exit
+    }
+    await queueManager.shutdownAll();
+    app.exit(passed ? 0 : 1);
+  }
+}
+
+app.whenReady().then(() => {
+  registerIpcHandlers();
+  mainWindow = createMainWindow();
+
+  if (e2eVerifyReportPath) {
+    void runE2eVerification(e2eVerifyReportPath);
+  }
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      mainWindow = createMainWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin' && !isE2eMode) {
+    app.quit();
+  }
+});
+
+let isQuitting = false;
+app.on('before-quit', (event) => {
+  if (isQuitting) return;
+  isQuitting = true;
+  event.preventDefault();
+  void queueManager.shutdownAll().finally(() => {
+    app.quit();
+  });
+});

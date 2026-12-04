@@ -1,0 +1,606 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Clapperboard,
+  FileSearch,
+  BookOpen,
+  Sliders,
+  ListOrdered,
+  Settings,
+  Upload,
+} from 'lucide-react';
+import type {
+  AppSettings,
+  BuiltCommand,
+  FfmpegEnvironment,
+  MediaProbeResult,
+  OperationConfig,
+  QueueJob,
+  RecipeDefinition,
+  ShellSyntax,
+  SourceStreamMeta,
+} from '../shared/types';
+import {
+  applyRecipeToConfig,
+  createDefaultOperationConfig,
+  findRecipeById,
+} from '../shared/recipes';
+import { MediaInspector } from './components/MediaInspector';
+import { RecipeLibrary } from './components/RecipeLibrary';
+import { OperationBuilder } from './components/OperationBuilder';
+import { CommandPreview } from './components/CommandPreview';
+import { BatchQueue } from './components/BatchQueue';
+import { SettingsModal } from './components/SettingsModal';
+
+type AppTab = 'inspector' | 'recipes' | 'builder' | 'queue';
+
+const DEFAULT_SETTINGS: AppSettings = {
+  ffmpegPath: '',
+  ffprobePath: '',
+  ffplayPath: '',
+  defaultOutputDir: '',
+  defaultOutputSuffix: '_forge',
+  shellSyntax: 'powershell',
+  overwriteByDefault: false,
+};
+
+const MEDIA_FILTERS = [
+  {
+    name: 'Media Files',
+    extensions: [
+      'mp4',
+      'mkv',
+      'mov',
+      'webm',
+      'avi',
+      'm4v',
+      'ts',
+      'm4a',
+      'mp3',
+      'opus',
+      'ogg',
+      'flac',
+      'wav',
+      'aac',
+    ],
+  },
+  { name: 'All Files', extensions: ['*'] },
+];
+
+function extractSourceMeta(probe: MediaProbeResult): SourceStreamMeta {
+  return {
+    videoCodec: probe.videoStreams[0]?.codecName,
+    audioCodec: probe.audioStreams[0]?.codecName,
+    subtitleCodecs: probe.subtitleStreams
+      .map((s) => s.codecName)
+      .filter((c): c is string => Boolean(c)),
+    durationSec: probe.format.durationSec,
+    sizeBytes: probe.format.sizeBytes || probe.fileSizeBytes,
+  };
+}
+
+function fileNameBase(filePath: string): string {
+  const parts = filePath.split(/[\\/]/);
+  return parts[parts.length - 1] || filePath;
+}
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<AppTab>('inspector');
+  const [environment, setEnvironment] = useState<FfmpegEnvironment | null>(null);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [probeResult, setProbeResult] = useState<MediaProbeResult | null>(null);
+  const [operationConfig, setOperationConfig] = useState<OperationConfig>(() =>
+    createDefaultOperationConfig('', false)
+  );
+  const [builtCommand, setBuiltCommand] = useState<BuiltCommand | null>(null);
+  const [jobs, setJobs] = useState<QueueJob[]>([]);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isProbing, setIsProbing] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragCounterRef = useRef(0);
+  const buildSeqRef = useRef(0);
+
+  // Initial load + IPC push subscriptions
+  useEffect(() => {
+    let mounted = true;
+
+    const init = async () => {
+      try {
+        const [loadedSettings, detectedEnv, initialJobs] = await Promise.all([
+          window.mediaforge.getSettings(),
+          window.mediaforge.detectEnvironment(),
+          window.mediaforge.getJobs(),
+        ]);
+        if (!mounted) return;
+        setSettings(loadedSettings);
+        setEnvironment(detectedEnv);
+        setJobs(initialJobs);
+        if (loadedSettings.overwriteByDefault) {
+          setOperationConfig((prev) => ({
+            ...prev,
+            overwrite: loadedSettings.overwriteByDefault,
+          }));
+        }
+      } catch (err) {
+        if (!mounted) return;
+        setStatusError(
+          err instanceof Error ? err.message : 'Failed to initialize MediaForge environment.'
+        );
+      }
+    };
+
+    void init();
+
+    const unsubQueue = window.mediaforge.onQueueUpdated((updatedJobs) => {
+      setJobs(updatedJobs);
+    });
+
+    const unsubProgress = window.mediaforge.onJobProgress((progress) => {
+      setJobs((prev) =>
+        prev.map((job) => (job.id === progress.jobId ? { ...job, progress } : job))
+      );
+    });
+
+    const unsubLog = window.mediaforge.onJobLog(({ jobId, line }) => {
+      setJobs((prev) =>
+        prev.map((job) => {
+          if (job.id !== jobId) return job;
+          const nextLogs = [...job.logs, line];
+          if (nextLogs.length > 500) {
+            nextLogs.splice(0, nextLogs.length - 500);
+          }
+          return { ...job, logs: nextLogs };
+        })
+      );
+    });
+
+    return () => {
+      mounted = false;
+      unsubQueue();
+      unsubProgress();
+      unsubLog();
+    };
+  }, []);
+
+  // Live command rebuild whenever operationConfig, shellSyntax, or default output settings change
+  useEffect(() => {
+    const seq = ++buildSeqRef.current;
+    window.mediaforge
+      .buildCommand(operationConfig, { shellSyntax: settings.shellSyntax })
+      .then((cmd) => {
+        if (seq === buildSeqRef.current) {
+          setBuiltCommand(cmd);
+        }
+      })
+      .catch((err) => {
+        if (seq === buildSeqRef.current) {
+          setStatusError(err instanceof Error ? err.message : 'Failed to build FFmpeg command.');
+        }
+      });
+  }, [operationConfig, settings.shellSyntax, settings.defaultOutputDir, settings.defaultOutputSuffix, environment]);
+
+  const inspectFile = useCallback(
+    async (filePath: string, switchToInspector = true) => {
+      if (!filePath) return;
+      setIsProbing(true);
+      setStatusError(null);
+      if (switchToInspector) {
+        setActiveTab('inspector');
+      }
+
+      setOperationConfig((prev) => ({
+        ...prev,
+        inputPath: filePath,
+      }));
+
+      try {
+        const result = await window.mediaforge.probeFile(filePath);
+        setProbeResult(result);
+        setOperationConfig((prev) => ({
+          ...prev,
+          inputPath: result.filePath,
+          sourceMeta: extractSourceMeta(result),
+        }));
+      } catch (err) {
+        setProbeResult(null);
+        setStatusError(err instanceof Error ? err.message : `Failed to probe file: ${filePath}`);
+      } finally {
+        setIsProbing(false);
+      }
+    },
+    []
+  );
+
+  // Safety reset for global drag overlay & E2E inspect-file custom event hook
+  useEffect(() => {
+    const resetDrag = () => {
+      dragCounterRef.current = 0;
+      setIsDragging(false);
+    };
+
+    const handleInspectEvent = (e: Event) => {
+      const filePath = (e as CustomEvent<string>).detail;
+      if (typeof filePath === 'string' && filePath.length > 0) {
+        void inspectFile(filePath, true);
+      }
+    };
+
+    window.addEventListener('dragend', resetDrag);
+    window.addEventListener('drop', resetDrag);
+    window.addEventListener('blur', resetDrag);
+    window.addEventListener('mediaforge:inspect-file', handleInspectEvent);
+
+    return () => {
+      window.removeEventListener('dragend', resetDrag);
+      window.removeEventListener('drop', resetDrag);
+      window.removeEventListener('blur', resetDrag);
+      window.removeEventListener('mediaforge:inspect-file', handleInspectEvent);
+    };
+  }, [inspectFile]);
+
+  const handleBrowseMediaFile = useCallback(
+    async (switchToInspector = true) => {
+      const picked = await window.mediaforge.openFiles({
+        multiple: false,
+        filters: MEDIA_FILTERS,
+      });
+      if (picked.length > 0) {
+        await inspectFile(picked[0], switchToInspector);
+      }
+    },
+    [inspectFile]
+  );
+
+  // Global drag-and-drop
+  const handleGlobalDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    dragCounterRef.current += 1;
+    if (e.dataTransfer.types.includes('Files')) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleGlobalDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleGlobalDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleGlobalDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    dragCounterRef.current = 0;
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    const filePath = window.mediaforge.getPathForFile(file);
+    if (filePath) {
+      void inspectFile(filePath, true);
+    }
+  };
+
+  const handleApplyRecipe = (recipe: RecipeDefinition) => {
+    setOperationConfig((prev) => applyRecipeToConfig(prev, recipe));
+    setActiveTab('builder');
+  };
+
+  const handleShellSyntaxChange = async (syntax: ShellSyntax) => {
+    setSettings((prev) => ({ ...prev, shellSyntax: syntax }));
+    try {
+      const saved = await window.mediaforge.saveSettings({ shellSyntax: syntax });
+      setSettings(saved);
+    } catch {
+      // Keep local selection even if persisting fails
+    }
+  };
+
+  const buildJobLabel = (cfg: OperationConfig): string => {
+    const recipe = findRecipeById(cfg.recipeId);
+    const base = cfg.inputPath ? fileNameBase(cfg.inputPath) : 'Job';
+    return recipe ? `${recipe.title} — ${base}` : base;
+  };
+
+  const handleAddToQueue = async () => {
+    if (!builtCommand?.valid) return;
+    await window.mediaforge.enqueueJobs([
+      {
+        label: buildJobLabel(operationConfig),
+        config: operationConfig,
+      },
+    ]);
+  };
+
+  const handleRunNow = async () => {
+    if (!builtCommand?.valid) return;
+    await window.mediaforge.enqueueJobs([
+      {
+        label: buildJobLabel(operationConfig),
+        config: operationConfig,
+      },
+    ]);
+    setActiveTab('queue');
+    await window.mediaforge.startQueue();
+  };
+
+  const handleAddBatchFiles = async () => {
+    const files = await window.mediaforge.openFiles({
+      multiple: true,
+      filters: MEDIA_FILTERS,
+    });
+    if (files.length === 0) return;
+
+    const recipe = findRecipeById(operationConfig.recipeId);
+    const items = files.map((filePath) => ({
+      label: recipe
+        ? `${recipe.title} — ${fileNameBase(filePath)}`
+        : fileNameBase(filePath),
+      config: {
+        ...operationConfig,
+        inputPath: filePath,
+        outputFileName: undefined,
+        sourceMeta: undefined,
+      },
+    }));
+
+    await window.mediaforge.enqueueJobs(items);
+  };
+
+  const handleSaveSettings = async (next: AppSettings) => {
+    const saved = await window.mediaforge.saveSettings(next);
+    setSettings(saved);
+    const detected = await window.mediaforge.detectEnvironment(saved);
+    setEnvironment(detected);
+  };
+
+  const handleRedetect = async (overrideSettings: Partial<AppSettings>) => {
+    const detected = await window.mediaforge.detectEnvironment(overrideSettings);
+    setEnvironment(detected);
+  };
+
+  const activeQueueCount = jobs.filter(
+    (j) => j.status === 'queued' || j.status === 'running'
+  ).length;
+
+  return (
+    <div
+      className="app-shell"
+      onDragEnter={handleGlobalDragEnter}
+      onDragOver={handleGlobalDragOver}
+      onDragLeave={handleGlobalDragLeave}
+      onDrop={handleGlobalDrop}
+    >
+      {isDragging && (
+        <div className="global-drop-overlay" data-testid="global-drop-overlay">
+          <div className="global-drop-box">
+            <Upload size={40} style={{ color: 'var(--accent)' }} />
+            <div style={{ fontSize: 18, fontWeight: 700 }}>Drop Media File to Inspect</div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              Release to probe streams and load into MediaForge Studio
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Left Sidebar (240px) */}
+      <aside className="sidebar" aria-label="Primary navigation">
+        <div className="sidebar-brand">
+          <div className="brand-icon">
+            <Clapperboard size={18} />
+          </div>
+          <div>
+            <div className="brand-title">MediaForge Studio</div>
+            <div className="brand-subtitle">FFmpeg Desktop Workbench</div>
+          </div>
+        </div>
+
+        <nav className="sidebar-nav">
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'inspector' ? 'active' : ''}`}
+            onClick={() => setActiveTab('inspector')}
+            data-testid="tab-inspector"
+          >
+            <FileSearch size={16} />
+            <span>Media Inspector</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'recipes' ? 'active' : ''}`}
+            onClick={() => setActiveTab('recipes')}
+            data-testid="tab-recipes"
+          >
+            <BookOpen size={16} />
+            <span>Recipe Library</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'builder' ? 'active' : ''}`}
+            onClick={() => setActiveTab('builder')}
+            data-testid="tab-builder"
+          >
+            <Sliders size={16} />
+            <span>Operation Builder</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'queue' ? 'active' : ''}`}
+            onClick={() => setActiveTab('queue')}
+            data-testid="tab-queue"
+          >
+            <ListOrdered size={16} />
+            <span>Batch Queue</span>
+            {activeQueueCount > 0 && (
+              <span className="nav-badge" data-testid="queue-active-badge">
+                {activeQueueCount}
+              </span>
+            )}
+          </button>
+        </nav>
+
+        <div className="sidebar-spacer" />
+
+        {/* Environment Status Card */}
+        <div className="env-card" data-testid="sidebar-env-card">
+          <div className="env-card-header">
+            <span>FFmpeg Toolchain</span>
+            <span>{environment ? 'Detected' : 'Checking…'}</span>
+          </div>
+
+          {(['ffmpeg', 'ffprobe', 'ffplay'] as const).map((bin) => {
+            const status = environment?.[bin];
+            return (
+              <div key={bin} className="env-row" data-testid={`env-status-${bin}`}>
+                <span className="env-name">
+                  <span
+                    className={`status-dot ${
+                      !status ? 'warn' : status.available ? 'ok' : 'err'
+                    }`}
+                  />
+                  {bin}
+                </span>
+                <span
+                  className="env-version"
+                  title={status?.version || status?.error || 'Checking…'}
+                >
+                  {!status ? '…' : status.available ? status.version || 'OK' : 'Missing'}
+                </span>
+              </div>
+            );
+          })}
+
+          <div className="hw-pills" data-testid="env-hardware-pills">
+            <span className={`hw-pill ${environment?.hardwareEncoders.nvenc ? 'available' : ''}`}>
+              NVENC
+            </span>
+            <span className={`hw-pill ${environment?.hardwareEncoders.qsv ? 'available' : ''}`}>
+              QSV
+            </span>
+            <span className={`hw-pill ${environment?.hardwareEncoders.amf ? 'available' : ''}`}>
+              AMF
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-full"
+          onClick={() => setIsSettingsOpen(true)}
+          data-testid="sidebar-settings-btn"
+        >
+          <Settings size={15} />
+          Settings
+        </button>
+      </aside>
+
+      {/* Main Content + Docked CommandPreview */}
+      <main className="main-column">
+        <div className="workspace-scroll">
+          {activeTab === 'inspector' && (
+            <MediaInspector
+              probeResult={probeResult}
+              isProbing={isProbing}
+              statusError={statusError}
+              onBrowseFile={() => void handleBrowseMediaFile(true)}
+              onPreviewInFfplay={(filePath) => window.mediaforge.previewInFfplay(filePath)}
+              onSendToBuilder={() => setActiveTab('builder')}
+              onBrowseRecipes={() => setActiveTab('recipes')}
+            />
+          )}
+
+          {activeTab === 'recipes' && (
+            <RecipeLibrary
+              environment={environment}
+              activeRecipeId={operationConfig.recipeId}
+              onApplyRecipe={handleApplyRecipe}
+            />
+          )}
+
+          {activeTab === 'builder' && (
+            <OperationBuilder
+              config={operationConfig}
+              environment={environment}
+              builtCommand={builtCommand}
+              onChange={setOperationConfig}
+              onBrowseInput={() => void handleBrowseMediaFile(false)}
+              onBrowseOutputDir={async () => {
+                const dir = await window.mediaforge.openDirectory();
+                if (dir) {
+                  setOperationConfig((prev) => ({ ...prev, outputDir: dir }));
+                }
+              }}
+              onBrowseSubtitleFile={async () => {
+                const picked = await window.mediaforge.openFiles({
+                  multiple: false,
+                  filters: [
+                    { name: 'Subtitle Files', extensions: ['srt', 'vtt', 'ass', 'ssa'] },
+                    { name: 'All Files', extensions: ['*'] },
+                  ],
+                });
+                if (picked.length > 0) {
+                  setOperationConfig((prev) => ({
+                    ...prev,
+                    subtitles: { ...prev.subtitles, subtitleFilePath: picked[0] },
+                  }));
+                }
+              }}
+              onResetDefaults={() =>
+                setOperationConfig((prev) => ({
+                  ...createDefaultOperationConfig(
+                    prev.inputPath,
+                    settings.overwriteByDefault
+                  ),
+                  sourceMeta: prev.sourceMeta,
+                }))
+              }
+            />
+          )}
+
+          {activeTab === 'queue' && (
+            <BatchQueue
+              jobs={jobs}
+              onAddBatchFiles={handleAddBatchFiles}
+              onStartQueue={() => window.mediaforge.startQueue()}
+              onCancelJob={async (jobId) => {
+                await window.mediaforge.cancelJob(jobId);
+              }}
+              onRemoveJob={async (jobId) => {
+                await window.mediaforge.removeJob(jobId);
+              }}
+              onClearFinished={() => window.mediaforge.clearFinishedJobs()}
+              onOpenPathInFolder={(filePath) => window.mediaforge.openPathInFolder(filePath)}
+            />
+          )}
+        </div>
+
+        <CommandPreview
+          builtCommand={builtCommand}
+          shellSyntax={settings.shellSyntax}
+          onShellSyntaxChange={(syntax) => void handleShellSyntaxChange(syntax)}
+          onAddToQueue={handleAddToQueue}
+          onRunNow={handleRunNow}
+        />
+      </main>
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        settings={settings}
+        environment={environment}
+        onClose={() => setIsSettingsOpen(false)}
+        onSave={handleSaveSettings}
+        onRedetect={handleRedetect}
+      />
+    </div>
+  );
+}
+
+export default App;

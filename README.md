@@ -1,0 +1,64 @@
+# MediaForge Studio
+
+An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay**, built with Electron, React, TypeScript, and Vite around the safety-first workflows of [`toolkit/`](toolkit/README.md).
+
+## Key Features
+
+- **Media Inspector (`ffprobe`)**: Drag-and-drop or browse any media file to inspect container metadata, video/audio/subtitle streams, codecs, bitrates, frame rates, and launch instant playback via `ffplay`.
+- **Starter Recipe Library**: 11 curated recipes ported from [`toolkit/recipes/common-recipes.md`](toolkit/recipes/common-recipes.md), searchable and filterable by category (`Remux & Trim`, `Compression`, `Editing`, `Audio`, `Subtitles`) with hardware availability indicators.
+- **Visual Operation Builder**: Configure stream copy vs. re-encoding across CPU (`libx264`, `libx265`, `libvpx-vp9`, `libaom-av1`) and hardware (`NVENC`, `QSV`, `AMF`) encoders, resolution scaling, trimming, speed adjustment, audio loudness normalization (`loudnorm`), and soft/burned-in subtitles with real-time validation.
+- **Live Command Preview**: Inspect the exact generated FFmpeg command formatted for **PowerShell** or **Bash**, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
+- **Batch Execution Queue**: Run single jobs or multi-file batches sequentially with real-time `-progress pipe:1` progress, speed/FPS/ETA telemetry, cancellation (`SIGINT` + `SIGKILL` fallback), rolling live log viewer, and post-run `ffprobe` Verification Summary.
+- **Environment & Path Settings**: Auto-detects `ffmpeg`, `ffprobe`, and `ffplay` from configured paths, `PATH`, or `C:\ffmpeg\bin` (Windows), plus available hardware encoders.
+
+## Safety Guarantees
+
+- **Overwrite Protection by Default (`-n`)**: Generated commands always include `-n` (refuse to overwrite) and derive a distinct output path (with `_1`, `_2` collision suffixing) unless overwrite (`-y`) is explicitly enabled.
+- **Explicit Execution Gate**: Selecting a recipe, inspecting a file, or editing builder options never runs FFmpeg/FFplay automatically; execution happens only when you click **Preview in FFplay**, **Run Now**, or **Start Queue**.
+- **Sandboxed Electron Architecture**: `BrowserWindow` runs with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`, communicating solely through the typed `contextBridge` API.
+
+## Prerequisites
+
+- **Node.js** `20+` (verified with Node `v26.13.0` and npm `12`)
+- **FFmpeg**, **FFprobe**, and **FFplay** installed on `PATH`, in `C:\ffmpeg\bin` (Windows), or configured in the app Settings modal
+
+## Quick Start
+
+```bash
+# Install dependencies
+npm install
+
+# Start Vite dev server + Electron desktop app
+npm run dev
+```
+
+### Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Build Electron bundles and launch Vite + Electron in development mode |
+| `npm run typecheck` | Run TypeScript type-checking for renderer, Electron, shared, and tests |
+| `npm test` | Run Vitest unit tests (`commandBuilder`, `runner`, `recipes`) |
+| `npm run build` | Build production renderer (`dist/`) and Electron (`dist-electron/`) bundles |
+| `npm run test:e2e` | Run dependency-free synthetic `lavfi` end-to-end verification |
+| `npm run package` | Build and package an unpacked desktop distribution (`release/`) |
+
+## Project Structure
+
+```text
+MediaForge-Studio/
+├── electron/          # Main process, preload bridge, FFmpeg detector/prober/builder/runner
+├── shared/            # Shared TypeScript contracts and starter recipe definitions
+├── src/               # Dark-mode React desktop UI and stylesheets
+├── scripts/           # esbuild bundler for Electron main & preload (.cjs)
+├── tests/             # Vitest unit tests and synthetic E2E verification
+└── toolkit/           # Read-only FFmpeg Agent Toolkit reference modules & recipes
+```
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
