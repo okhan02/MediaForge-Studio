@@ -1,3 +1,5 @@
+![MediaForge Studio Banner](.github/assets/banner.jpg)
+
 # MediaForge Studio
 
 An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay**, built with Electron, React, TypeScript, and Vite around the safety-first workflows of [`toolkit/`](toolkit/README.md).
