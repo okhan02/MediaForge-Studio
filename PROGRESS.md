@@ -52,3 +52,14 @@
   - Final Gate 1 (`GATE_RESULT.md`): **7/7 PASS** (`toolkit` parity `0` diffs, open-source deliverables present, `npm run typecheck` exit `0`, `npm test` `43/43` passed, `npm run build` exit `0`, `npm run test:e2e` exit `0`, `npm run package` exit `0`).
   - Final Gate 2 (`teamwork_reviewer` + `teamwork_challenger`): **PASS**.
 - **Notes / Next Steps:** Final git commit + walkthrough delivery.
+
+### R5. GitHub Repository, Windows `.exe` Packaging & Release `v0.1.0`
+- **Status:** `[~]` in progress (uploading `.exe` assets to GitHub Release `v0.1.0`)
+- **Timestamp:** 2026-12-04 05:57
+- **Key Files:** `package.json` (added `package:win` script and `nsis` + `portable` targets), `release/MediaForge Studio Setup 0.1.0.exe`, `release/MediaForge Studio 0.1.0.exe` (ignored by `.gitignore` for source control, attached to GitHub Release)
+- **Verification Results:**
+  - `gh repo create MediaForge-Studio --public --source "E:\MediaForge-Studio" --remote origin --push` -> exit `0` (`https://github.com/okhan02/MediaForge-Studio`).
+  - `npm run package:win` -> exit `0` (built NSIS installer `MediaForge Studio Setup 0.1.0.exe` and portable `MediaForge Studio 0.1.0.exe`).
+  - `git commit` (`e65dd0d`) & `git push origin main` -> exit `0`.
+  - `gh release create v0.1.0 ...` -> running (uploading both `.exe` assets).
+- **Important Decisions / Next Steps:** Distribute `.exe` binaries via GitHub Releases rather than committing large binary artifacts into Git history. Once `v0.1.0` upload completes, mark R5 `[x]` done.
