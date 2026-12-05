@@ -1086,3 +1086,83 @@ textarea {
   text-align: right;
   word-break: break-all;
 }
+
+/* R10-B Expanded Recipe Library & Custom Presets */
+.filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-tab-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+.filter-tab.active .filter-tab-count {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.section-heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.preset-empty-card {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 16px;
+}
+
+.preset-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.import-skipped-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recipe-card.incompatible {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.recipe-compat-note {
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+}
+
+.recipe-compat-note.warning {
+  color: #fde68a;
+  background-color: var(--warning-subtle);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.recipe-compat-note.danger {
+  color: #fecaca;
+  background-color: var(--danger-subtle);
+  border-color: rgba(239, 68, 68, 0.35);
+}

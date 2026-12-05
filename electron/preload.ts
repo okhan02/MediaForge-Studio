@@ -6,6 +6,7 @@ import type {
   OperationConfig,
   ProgressUpdate,
   QueueJob,
+  SavePresetInput,
   ShellSyntax,
 } from '../shared/types';
 
@@ -50,6 +51,16 @@ const api: MediaForgeApi = {
 
   openPathInFolder: (filePath: string) =>
     ipcRenderer.invoke('shell:open-path-in-folder', filePath),
+
+  listPresets: () => ipcRenderer.invoke('presets:list'),
+
+  savePreset: (input: SavePresetInput) => ipcRenderer.invoke('presets:save', input),
+
+  deletePreset: (presetId: string) => ipcRenderer.invoke('presets:delete', presetId),
+
+  exportPresets: (presetIds?: string[]) => ipcRenderer.invoke('presets:export', presetIds),
+
+  importPresets: () => ipcRenderer.invoke('presets:import'),
 
   getPathForFile: (file: File): string => {
     try {

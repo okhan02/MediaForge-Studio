@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-05 22:57 (UTC+05:00) |
+| Last updated (local date/time and timezone) | 2026-12-06 00:18 (UTC+05:00) |
 | Current version / release candidate | `v0.1.0` (next planned feature release `v0.2.0`) |
-| Current branch and commit | `feat/r10a-media-intelligence` (branched from `main` at `a0ee3e1`; docs workspace `swarm-docs-ecb438a3`) |
-| Working tree | R10-A implementation, verification, and documentation complete on `feat/r10a-media-intelligence`; untracked `MediaForge-Studio-report.md` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `a0ee3e1` (PR #1 `cedfa02` & PR #2 `a0ee3e1` merged); `feat/r10a-media-intelligence` local |
-| Latest CI state | `main` CI PASS (`a0ee3e1`, PR #2 merged, run `47433724686`; PR #1 `cedfa02` CI PASS) |
-| Active milestone | `R10-A` — Media Intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) |
-| Overall status | **VERIFIED LOCALLY** — R10-A `typecheck`, `test` (`135/135`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), real-FFmpeg 1-pass/2-pass compression, and security audit PASS |
-| Next owner decision | Review and approve committing/pushing `feat/r10a-media-intelligence`, opening PR to `main`, and proceeding to `R10-B` |
+| Current branch and commit | `feat/r10b-reusable-operations` (branched from `main` at `c7cf16c`; docs workspace `swarm-docs-r10b-86c3c3d9`) |
+| Working tree | R10-B implementation, verification, and documentation complete on `feat/r10b-reusable-operations`; untracked `MediaForge-Studio-report.md` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `c7cf16c` (PR #9 R10-A & Dependabot PRs #3, #4, #6, #7 merged); `feat/r10b-reusable-operations` local |
+| Latest CI state | `main` CI PASS (`c7cf16c`, PR #9 R10-A & Dependabot PRs #3, #4, #6, #7 merged) |
+| Active milestone | `R10-B` — Reusable Operations (`R10.3` Expanded Recipe Library & Capability Checks, `R10.4` Custom Saved Presets) |
+| Overall status | **VERIFIED LOCALLY** — R10-B `typecheck`, `test` (`146/146`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), and security audit PASS |
+| Next owner decision | Review and approve pushing `feat/r10b-reusable-operations`, opening PR to `main`, and proceeding to `R10-C` |
 
 ## Owner and agent responsibilities
 
@@ -36,8 +36,9 @@
 | R7 | Post-release verification and stabilization | DONE (2026-12-05) | `typecheck`, `test` (`46/46`), `build`, `test:e2e`, `npm audit --omit=dev`, FFmpeg scenarios, security audit, CI run `47417538486` (`ubuntu-latest` + `windows-latest`), and `main` branch protection all PASS | Complete |
 | R8 | `v0.2.0` Phase A: Security hardening & regression testing | DONE (2026-12-05) | Merged via PR #1 (`cedfa02`), CI `47429082565` PASS on Ubuntu & Windows, `118/118` tests | Complete |
 | R9 | `v0.2.0` Phase B: Dependency security, CI maintenance & release reliability | DONE (2026-12-05) | Merged via PR #2 (`a0ee3e1`); upgraded `electron` 45.6.1, `electron-builder` 26.18.0, `vitest` 5.1.2; added `.github/dependabot.yml`, CI `npm audit --omit=dev`, `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + `sbom.cdx.json`); `package:win`, `test:e2e`, and `118/118` tests PASS | Complete |
-| R10-A | `v0.2.0` Phase C-A: Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | VERIFIED LOCALLY (2026-12-05) | `typecheck`, `test` (`135/135`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), real-FFmpeg 1-pass & 2-pass target-size compression, and diff security audit PASS | Open PR from `feat/r10a-media-intelligence` & verify remote CI (with owner approval) |
-| R10-B – R10-D | `v0.2.0` Phases C-B to C-D: Reusable operations, workflow productivity, usability & polish | PLANNED | Aligned in [ROADMAP.md](ROADMAP.md) | Proceed sequentially after R10-A |
+| R10-A | `v0.2.0` Phase C-A: Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | DONE (2026-12-05) | Merged via PR #9 into `main` (`c7cf16c`); `135/135` tests, `test:e2e`, real-FFmpeg 1-pass/2-pass compression PASS | Complete |
+| R10-B | `v0.2.0` Phase C-B: Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | VERIFIED LOCALLY (2026-12-06) | `typecheck`, `test` (`146/146`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), and diff security audit PASS | Open PR from `feat/r10b-reusable-operations` & verify remote CI (with owner approval) |
+| R10-C – R10-D | `v0.2.0` Phases C-C to C-D: Workflow productivity, usability & polish | PLANNED | Aligned in [ROADMAP.md](ROADMAP.md) | Proceed sequentially (`R10-C` next) |
 | R11 | `v0.2.0` Phase D: Integration, verification & release preparation | PLANNED | Aligned in [ROADMAP.md](ROADMAP.md) | Begin after R10-A–R10-D |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
@@ -59,18 +60,18 @@
 
 | Area | Exact command / method | Result | Date | Evidence / limitations |
 |---|---|---|---|---|
-| Git working tree and branch | `git status -sb; git log -n 5 --oneline` | PASS | 2026-12-05 | `main` at `a0ee3e1` (PR #1 `cedfa02` & PR #2 `a0ee3e1` merged); working on `feat/r10a-media-intelligence`; untracked `MediaForge-Studio-report.md` preserved |
-| Remote, tags, commit synchronization | `git remote -v; git log -n 5 --oneline` | PASS | 2026-12-05 | `origin` is `https://github.com/okhan02/MediaForge-Studio.git`; `a0ee3e1` merged on `main` |
-| Type checking | `npm run typecheck` | PASS | 2026-12-05 | Exit 0 (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) |
-| Unit tests | `npm test` | PASS (135/135) | 2026-12-05 | Exit 0 (`9` files, `135/135` tests in `722ms` on Vitest 5.1.2, including `prober`, `compression`, and `twoPassAndTargetSize`) |
-| E2E / UI checks | `npm run test:e2e` | PASS | 2026-12-05 | Exit 0; all assertions & DOM checks passed (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`) |
-| Production build | `npm run build` | PASS | 2026-12-05 | Exit 0 (`dist/` + `dist-electron/preload.cjs` 2.5kb + `dist-electron/main.cjs` 155.7kb) |
+| Git working tree and branch | `git status -sb; git log -n 5 --oneline` | PASS | 2026-12-06 | `main` at `c7cf16c` (PR #9 R10-A & Dependabot PRs #3, #4, #6, #7 merged); working on `feat/r10b-reusable-operations`; untracked `MediaForge-Studio-report.md` preserved |
+| Remote, tags, commit synchronization | `git remote -v; git log -n 5 --oneline` | PASS | 2026-12-06 | `origin` is `https://github.com/okhan02/MediaForge-Studio.git`; `c7cf16c` merged on `main` |
+| Type checking | `npm run typecheck` | PASS | 2026-12-06 | Exit 0 (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) |
+| Unit tests | `npm test` | PASS (146/146) | 2026-12-06 | Exit 0 (`10` files, `146/146` tests in `1.69s` on Vitest 5.1.2, including `recipes` and `presets`) |
+| E2E / UI checks | `npm run test:e2e` | PASS | 2026-12-06 | Exit 0; all assertions & DOM checks passed (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`) |
+| Production build | `npm run build` | PASS | 2026-12-06 | Exit 0 (`dist/` + `dist-electron/preload.cjs` 3.0kb + `dist-electron/main.cjs` 197.5kb) |
 | Windows packaging and launch | `npm run package:win` + `npm run release:artifacts` | PASS (R9 baseline) | 2026-12-05 | Rebuilt in R9 (`a0ee3e1`) with `electron-builder` 26.18.0 + `electron` 45.6.1; `SHA256SUMS.txt` & `sbom.cdx.json` generated (unsigned — no cert configured); R10-A repackaging scheduled for R11 |
-| CI and release status | `gh run list`, PR #1 (`cedfa02`), PR #2 (`a0ee3e1`), Dependabot PRs #3–#8 | PASS (`main`) | 2026-12-05 | Release `v0.1.0` published; R8 (`cedfa02`) & R9 (`a0ee3e1`, run `47433724686`) merged; Dependabot PRs #3 (`actions/checkout` 5->7), #4 (`esbuild` 0.25.12->0.28.2), #6 (`wait-on` 8.0.5->9.5.1), #7 (`lucide-react` 0.475.0->1.85.0) PASS; #5 (`typescript` 5.9.3->7.0.2) & #8 (`@vitejs/plugin-react` 4.7.0->6.3.0) FAIL |
-| Electron boundary and typed IPC review | Code audit of `main.ts`, `preload.ts`, `ipcValidator.ts`, `shared/types.ts`, `settings.ts` | PASS (R10-A) | 2026-12-05 | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; `ipcValidator.ts` validates `targetBitrateKbps` (50..500000), `twoPass`, `compression`, and AV1 hardware codecs; no `dangerouslySetInnerHTML`/`eval`/`shell: true` |
+| CI and release status | `gh run list`, PR #1 (`cedfa02`), PR #2 (`a0ee3e1`), PR #9 (R10-A), Dependabot PRs #3–#8 | PASS (`main`) | 2026-12-06 | Release `v0.1.0` published; R8 (`cedfa02`), R9 (`a0ee3e1`), R10-A (PR #9), and Dependabot PRs #3, #4, #6, #7 merged into `main` (`c7cf16c`); Dependabot PRs #5 (`typescript` 5.9.3->7.0.2) & #8 (`@vitejs/plugin-react` 4.7.0->6.3.0) FAIL |
+| Electron boundary and typed IPC review | Code audit of `main.ts`, `preload.ts`, `ipcValidator.ts`, `presets.ts`, `shared/{types,presets}.ts` | PASS (R10-B) | 2026-12-06 | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; `presets:{list,save,delete,export,import}` via `registerSecureHandler`; prototype-pollution keys stripped, `OperationConfig` allowlists/ranges & payload/count bounds (`1 MiB`, `200` per bundle, `500` stored) enforced, atomic JSON persistence; no `dangerouslySetInnerHTML`/`innerHTML`/`eval`/`shell: true` |
 | FFmpeg behavior and overwrite protection | Code audit of `commandBuilder.ts`, `runner.ts`, `prober.ts`, `detector.ts`, `pathSafety.ts` | PASS (R10-A) | 2026-12-05 | `-n` default, `shell: false`, canonical path/collision checks, `os.tmpdir()` per-job passlog dir cleaned in `finally`, `SIGKILL` fallback |
 | Real-media scenarios | Synthetic FFmpeg/FFprobe 9.0.2 scenarios | PASS (R10-A) | 2026-12-05 | 4s `640x360` H.264/AAC (`634443` B): 1-pass (`libx264`, 0.5 MB target -> `485052` B, `targetAchieved: true`), 2-pass (`libx264`, 0.4 MB target -> `392715` B, `targetAchieved: true`, `passLogClean: true`), `-n` overwrite refused & sentinel preserved |
-| Dependency/security review | `npm audit` / `npm audit --omit=dev` | PASS (prod) / 12 dev | 2026-12-05 | `npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 12 dev-only advisories (11 moderate, 1 high: `glob`/`minimatch`/`tar` via `electron-builder`) |
+| Dependency/security review | `npm audit` / `npm audit --omit=dev` | PASS (prod) / 12 dev | 2026-12-06 | `npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 12 dev-only advisories (11 moderate, 1 high: `glob`/`minimatch`/`tar` via `electron-builder` — unchanged from baseline) |
 
 ## Findings and decisions
 
@@ -112,11 +113,27 @@
 
 ## Next actions
 
-1. Review and approve **R10-A — Media Intelligence** PR from `feat/r10a-media-intelligence` to `main`, plus green Dependabot PRs (#3, #4, #6, #7).
-2. Begin **R10-B — Reusable Operations** (25–35 curated recipes, workflow categories, runtime capability checks, custom saved presets with validated import/export).
-3. Proceed sequentially through **R10-C** (workflow productivity), **R10-D** (usability & polish), and **R11** (`v0.2.0` release preparation) per [ROADMAP.md](ROADMAP.md).
+1. Review and approve **R10-B — Reusable Operations** PR from `feat/r10b-reusable-operations` to `main`.
+2. Begin **R10-C — Workflow Productivity** (persistent batch queue, interrupted-job recovery, retry/reorder, processing history/export, explicit resume, FFplay tracking/concurrency review).
+3. Proceed sequentially through **R10-D** (usability & polish) and **R11** (`v0.2.0` release preparation) per [ROADMAP.md](ROADMAP.md).
 
 ## Handover log
+
+### 2026-12-06 — R10-B Reusable Operations (`v0.2.0` Phase C-B)
+
+- **Outcome:** Implemented and verified **R10.3 Expanded Recipe Library & Capability Checks** (expanded `shared/recipes.ts` from `12` to `33` validated recipes across `8` workflow categories: `remux-trim`, `convert`, `compression`, `editing`, `audio`, `subtitles`, `social-web`, `utilities` with `RECIPE_CATEGORIES`; added pure `checkRecipeCompatibility` in `shared/recipeCompatibility.ts` checking missing encoders, hardware availability, missing video/audio streams in `probeResult`, and container/codec incompatibilities; added category filter tabs with counts, compatibility badges, tooltips/inline reasons, and Apply gating in `RecipeLibrary.tsx`) and **R10.4 Custom Saved Presets** (added `CustomPreset`, `PresetBundle`, `SavePresetInput`, `PresetImportResult`, `PresetExportResult` in `shared/types.ts`; strict validator/sanitizer `shared/presets.ts` with prototype-pollution stripping, allowlisted `OperationConfig` fields/ranges, and `applyPresetToConfig`; atomic temp-file-and-rename persistence and bounded import/export in `electron/presets.ts`; narrow typed IPC channels `presets:list`, `presets:save`, `presets:delete`, `presets:export`, `presets:import` in `electron/main.ts`, `electron/preload.ts`, and `electron/security/ipcValidator.ts`; Save as Preset modal in `OperationBuilder.tsx` and preset apply/rename/delete/import/export UI with validation summary in `RecipeLibrary.tsx`).
+- **Files changed:** `shared/{types.ts,recipes.ts,recipeCompatibility.ts,presets.ts}`, `electron/{presets.ts,main.ts,preload.ts}`, `electron/security/ipcValidator.ts`, `src/App.tsx`, `src/styles/index.css`, `src/components/{RecipeLibrary,OperationBuilder}.tsx`, `tests/{recipes.test.ts,presets.test.ts}`, `PROGRESS.md`, `ROADMAP.md`, `CHANGELOG.md`, `README.md`.
+- **Checks run and results:**
+  - `npm run typecheck`: PASS (exit 0)
+  - `npm test`: PASS (`10` files, `146/146` tests passed in `1.69s`, including `tests/recipes.test.ts` and `tests/presets.test.ts`)
+  - `npm run build`: PASS (`dist/` + `dist-electron/preload.cjs` 3.0kb + `dist-electron/main.cjs` 197.5kb)
+  - `npm run test:e2e`: PASS (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`)
+  - `npm audit --omit=dev`: PASS (`0` vulnerabilities); `npm audit`: 12 dev-only advisories (11 mod, 1 high in `electron-builder` chain — unchanged from baseline)
+  - `git diff --check`: PASS (exit 0)
+  - Security & diff audit (`git diff c7cf16c..HEAD`): `toolkit/` unmodified; prototype-pollution keys (`__proto__`, `constructor`, `prototype`) stripped, `MAX_PRESET_BUNDLE_BYTES = 1 MiB`, `MAX_PRESETS_PER_BUNDLE = 200`, `MAX_PRESETS_STORED = 500`, `registerSecureHandler` payload/ID validation, atomic persistence, and no `dangerouslySetInnerHTML`/`innerHTML`/`eval`/`shell: true`.
+- **Git/publication state:** On branch `feat/r10b-reusable-operations` (from `main` `c7cf16c`), local only; untracked `MediaForge-Studio-report.md` preserved.
+- **Blockers or owner decision:** Approve pushing `feat/r10b-reusable-operations` and opening/merging PR to `main`.
+- **Next step:** Merge R10-B PR after green CI, then begin **R10-C** (Workflow Productivity).
 
 ### 2026-12-05 — R10-A Media Intelligence (`v0.2.0` Phase C-A)
 

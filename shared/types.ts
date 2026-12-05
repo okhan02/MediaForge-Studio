@@ -303,7 +303,15 @@ export interface BuiltCommand {
   twoPass?: BuiltTwoPassPreview;
 }
 
-export type RecipeCategory = 'remux-trim' | 'compression' | 'editing' | 'audio' | 'subtitles';
+export type RecipeCategory =
+  | 'remux-trim'
+  | 'convert'
+  | 'compression'
+  | 'editing'
+  | 'audio'
+  | 'subtitles'
+  | 'social-web'
+  | 'utilities';
 
 export interface RecipeDefinition {
   id: string;
@@ -316,6 +324,63 @@ export interface RecipeDefinition {
   caveat?: string;
   defaultSuffix: string;
   configPatch: Omit<Partial<OperationConfig>, 'inputPath'>;
+}
+
+export type RecipeCompatibilityStatus = 'compatible' | 'warning' | 'incompatible';
+
+export interface RecipeCompatibilityResult {
+  status: RecipeCompatibilityStatus;
+  reasons: string[];
+  warnings: string[];
+  errors: string[];
+  missingEncoders: string[];
+}
+
+export interface CustomPreset {
+  id: string;
+  name: string;
+  description: string;
+  category: RecipeCategory;
+  defaultSuffix: string;
+  configPatch: Omit<Partial<OperationConfig>, 'inputPath'>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PresetBundle {
+  schemaVersion: 1;
+  exportedAt: string;
+  appVersion?: string;
+  presets: CustomPreset[];
+}
+
+export interface SavePresetInput {
+  id?: string;
+  name: string;
+  description?: string;
+  category?: RecipeCategory;
+  defaultSuffix?: string;
+  configPatch: Omit<Partial<OperationConfig>, 'inputPath'>;
+}
+
+export interface PresetImportSkippedItem {
+  index: number;
+  name?: string;
+  reason: string;
+}
+
+export interface PresetImportResult {
+  canceled: boolean;
+  filePath?: string;
+  imported: CustomPreset[];
+  skipped: PresetImportSkippedItem[];
+  totalPresets: number;
+}
+
+export interface PresetExportResult {
+  canceled: boolean;
+  filePath?: string;
+  exportedCount: number;
 }
 
 export type JobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
@@ -401,6 +466,11 @@ export interface MediaForgeApi {
   getJobs: () => Promise<QueueJob[]>;
   openPathInFolder: (filePath: string) => Promise<void>;
   getPathForFile: (file: File) => string;
+  listPresets: () => Promise<CustomPreset[]>;
+  savePreset: (input: SavePresetInput) => Promise<CustomPreset>;
+  deletePreset: (presetId: string) => Promise<boolean>;
+  exportPresets: (presetIds?: string[]) => Promise<PresetExportResult>;
+  importPresets: () => Promise<PresetImportResult>;
   onQueueUpdated: (cb: (jobs: QueueJob[]) => void) => () => void;
   onJobProgress: (cb: (progress: ProgressUpdate) => void) => () => void;
   onJobLog: (cb: (payload: { jobId: string; line: string }) => void) => () => void;

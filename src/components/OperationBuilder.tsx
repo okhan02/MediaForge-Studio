@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FolderOpen,
   FileVideo,
@@ -13,19 +13,26 @@ import {
   Gauge,
   AlertCircle,
   Info,
+  BookmarkPlus,
+  Check,
+  X,
 } from 'lucide-react';
 import type {
   AudioCodecOption,
   BuiltCommand,
+  CustomPreset,
   EncodingPreset,
   FfmpegEnvironment,
   MediaProbeResult,
   OperationConfig,
   OutputContainer,
+  RecipeCategory,
   ResolutionPreset,
+  SavePresetInput,
   SubtitleMode,
   VideoCodecOption,
 } from '../../shared/types';
+import { RECIPE_CATEGORIES } from '../../shared/recipes';
 import {
   calculateTargetSizeCompression,
   getAvailableTargetSizeCodecs,
@@ -44,6 +51,7 @@ export interface OperationBuilderProps {
   onBrowseOutputDir: () => void;
   onBrowseSubtitleFile: () => void;
   onResetDefaults: () => void;
+  onSavePreset?: (input: SavePresetInput) => Promise<CustomPreset>;
 }
 
 const CONTAINERS: Array<{ value: '' | OutputContainer; label: string }> = [
@@ -112,7 +120,54 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
   onBrowseOutputDir,
   onBrowseSubtitleFile,
   onResetDefaults,
+  onSavePreset,
 }) => {
+  const [isSavePresetOpen, setIsSavePresetOpen] = useState(false);
+  const [presetName, setPresetName] = useState('');
+  const [presetDescription, setPresetDescription] = useState('');
+  const [presetCategory, setPresetCategory] = useState<RecipeCategory>('utilities');
+  const [presetSuffix, setPresetSuffix] = useState('_custom');
+  const [presetSaveError, setPresetSaveError] = useState<string | null>(null);
+  const [isSavingPreset, setIsSavingPreset] = useState(false);
+  const [savedPresetName, setSavedPresetName] = useState<string | null>(null);
+
+  const openSavePresetModal = () => {
+    setPresetName('');
+    setPresetDescription('');
+    setPresetCategory('utilities');
+    setPresetSuffix('_custom');
+    setPresetSaveError(null);
+    setIsSavePresetOpen(true);
+  };
+
+  const handleSavePresetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSavePreset) return;
+    const trimmedName = presetName.trim();
+    if (!trimmedName) {
+      setPresetSaveError('Please enter a preset name.');
+      return;
+    }
+
+    setIsSavingPreset(true);
+    setPresetSaveError(null);
+    try {
+      const { inputPath: _inputPath, sourceMeta: _sourceMeta, ...configPatch } = config;
+      const saved = await onSavePreset({
+        name: trimmedName,
+        description: presetDescription.trim(),
+        category: presetCategory,
+        defaultSuffix: presetSuffix.trim() || '_custom',
+        configPatch,
+      });
+      setIsSavePresetOpen(false);
+      setSavedPresetName(saved.name);
+    } catch (err) {
+      setPresetSaveError(err instanceof Error ? err.message : 'Failed to save custom preset.');
+    } finally {
+      setIsSavingPreset(false);
+    }
+  };
   const isTargetSizeMode =
     config.recipeId === 'compress-target-size' || Boolean(config.compression);
   const availableEncoderNames = useMemo(
@@ -336,6 +391,17 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           </p>
         </div>
         <div className="workspace-actions">
+          {onSavePreset && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={openSavePresetModal}
+              data-testid="builder-save-preset-btn"
+            >
+              <BookmarkPlus size={15} />
+              Save as Preset
+            </button>
+          )}
           <button
             type="button"
             className={`btn ${isTargetSizeMode ? 'btn-primary' : ''}`}
@@ -355,6 +421,26 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           </button>
         </div>
       </div>
+
+      {savedPresetName && (
+        <div className="alert alert-success" data-testid="preset-saved-banner">
+          <div className="alert-content">
+            <Check size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              Saved custom preset <strong>{savedPresetName}</strong>. You can apply, rename, or
+              export it from the <strong>Recipe Library</strong> tab.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setSavedPresetName(null)}
+            aria-label="Dismiss saved preset notice"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
       {/* Inline filter + stream copy fix helpers */}
       {(hasVideoFilterCopyError || hasAudioFilterCopyError) && (
@@ -1563,6 +1649,134 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           </section>
         </div>
       </div>
+
+      {isSavePresetOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="save-preset-modal-title"
+          data-testid="save-preset-modal"
+        >
+          <form className="modal-panel" onSubmit={(e) => void handleSavePresetSubmit(e)}>
+            <div className="modal-header">
+              <h2 id="save-preset-modal-title" className="card-title">
+                <BookmarkPlus size={16} style={{ color: 'var(--accent)' }} />
+                Save Current Configuration as Custom Preset
+              </h2>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setIsSavePresetOpen(false)}
+                aria-label="Close modal"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <div className="field">
+                <label className="field-label" htmlFor="preset-name-input">
+                  Preset Name
+                </label>
+                <input
+                  id="preset-name-input"
+                  type="text"
+                  className="input"
+                  placeholder="e.g. Discord 1080p Fast"
+                  value={presetName}
+                  onChange={(e) => setPresetName(e.target.value)}
+                  maxLength={80}
+                  autoFocus
+                  data-testid="save-preset-name-input"
+                />
+              </div>
+
+              <div className="field">
+                <label className="field-label" htmlFor="preset-desc-input">
+                  Description (optional)
+                </label>
+                <textarea
+                  id="preset-desc-input"
+                  className="input"
+                  rows={2}
+                  placeholder="Short note about when to use this preset…"
+                  value={presetDescription}
+                  onChange={(e) => setPresetDescription(e.target.value)}
+                  maxLength={240}
+                  data-testid="save-preset-desc-input"
+                />
+              </div>
+
+              <div className="grid-2">
+                <div className="field">
+                  <label className="field-label" htmlFor="preset-category-select">
+                    Category
+                  </label>
+                  <select
+                    id="preset-category-select"
+                    className="select"
+                    value={presetCategory}
+                    onChange={(e) => setPresetCategory(e.target.value as RecipeCategory)}
+                    data-testid="save-preset-category-select"
+                  >
+                    {RECIPE_CATEGORIES.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label className="field-label" htmlFor="preset-suffix-input">
+                    Default Output Suffix
+                  </label>
+                  <input
+                    id="preset-suffix-input"
+                    type="text"
+                    className="input mono"
+                    placeholder="_custom"
+                    value={presetSuffix}
+                    onChange={(e) => setPresetSuffix(e.target.value)}
+                    maxLength={40}
+                    data-testid="save-preset-suffix-input"
+                  />
+                </div>
+              </div>
+
+              {presetSaveError && (
+                <div className="alert alert-danger" role="alert">
+                  <div className="alert-content">
+                    <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{presetSaveError}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setIsSavePresetOpen(false)}
+                disabled={isSavingPreset}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={isSavingPreset}
+                data-testid="confirm-save-preset-btn"
+              >
+                <Check size={14} />
+                {isSavingPreset ? 'Saving…' : 'Save Preset'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
