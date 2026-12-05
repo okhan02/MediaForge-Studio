@@ -1,0 +1,38 @@
+---
+title: Media Inspector & FFplay Preview
+description: Inspect container metadata, video/audio/subtitle streams, HDR indicators, chapters, sanitized tags, provenance, and launch tracked FFplay previews.
+---
+
+The **Media Inspector** runs `ffprobe` on a selected or dragged-and-dropped local media file and presents a structured, read-only technical breakdown before you configure any transcode or remux job.
+
+## Inspecting a File
+
+- Drag and drop a file onto the inspector dropzone or browse using the native file dialog.
+- `electron/ffmpeg/prober.ts` validates the local input path through `assertValidLocalInputFile` before invoking `ffprobe` via `execFile` (no shell interpolation).
+- Inspection never modifies the source file and never spawns `ffmpeg`.
+
+## Container, Streams & Color Metadata
+
+For each inspected file, MediaForge Studio extracts:
+
+- **Container (`ProbeFormat`)**: format name, duration, overall bitrate, file size, stream count, and chapter count.
+- **Selectable Video, Audio & Subtitle Streams (`ProbeStream`)**: codec name/long name, profile, resolution, display/sample aspect ratio, frame rate, sample rate, channel layout, and stream dispositions (`default`, `forced`, `attached_pic`, etc.).
+- **Color & Pixel Details**: pixel format (`pix_fmt`), bit depth (`bits_per_raw_sample`), color primaries, color transfer, color space, and color range.
+- **HDR Indicators (`HdrInfo`)**: distinguishes **confirmed** HDR (from mastering display / content light level side data or explicit HDR transfer/primaries) from **inferred** HDR signals.
+- **Chapters & Sanitized Tags**: bounded extraction (up to `256` streams, `500` chapters, and `128` tags per object) with prototype-pollution keys (`__proto__`, `constructor`, `prototype`) and control characters stripped.
+- **Provenance Tracking (`MetadataProvenance`)**: labels reported values as `measured`, `reported`, `estimated`, `inferred`, or `unavailable` so you can tell direct measurements from container estimates.
+
+## Exporting Inspection Reports
+
+You can copy or export inspection results using the pure formatters in `shared/mediaReport.ts`:
+
+- **JSON Report** (`formatMediaProbeJsonReport`)
+- **Text Report** (`formatMediaProbeTextReport`)
+
+## Tracked FFplay Playback Preview
+
+Clicking **Preview in FFplay** launches `ffplay` through `PreviewProcessManager` (`electron/ffmpeg/previewManager.ts`):
+
+- Spawns `ffplay` with `-autoexit` and `-window_title "MediaForge Preview - <filename>"` (`detached: false`).
+- Enforces a **maximum of 2 concurrent `ffplay` previews** (`MAX_CONCURRENT_FFPLAY_PREVIEWS = 2`). If 2 previews are already open, the app asks you to close one before launching another.
+- Automatically removes exited/errored processes and terminates all active previews cleanly on `before-quit` and `will-quit`.

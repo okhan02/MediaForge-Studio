@@ -5,13 +5,13 @@ import { withBase } from '../data/navigation';
 
 <SiteLayout
   title="Guides — MediaForge Studio"
-  description="Practical workflow guides for MediaForge Studio: installation, safety-first FFmpeg execution, recipes, and batch processing."
+  description="Practical workflow guides for MediaForge Studio: Media Inspector, Recipes & Presets, Operation Builder, Batch Queue & History, and Safety & Security."
 >
   <section class="mf-page-header">
     <div class="mf-page-header-inner">
       <h1>Guides</h1>
       <p>
-        Step-by-step walkthroughs for inspecting media, choosing recipes, and running safe batch conversions.
+        Step-by-step walkthroughs grounded in MediaForge Studio's actual desktop implementation.
       </p>
     </div>
   </section>
@@ -19,27 +19,51 @@ import { withBase } from '../data/navigation';
   <section class="mf-container">
     <div class="mf-grid-3">
       <article class="mf-card">
-        <h3>1. Getting Started &amp; FFmpeg Setup</h3>
+        <h3>Media Inspector &amp; FFplay Preview</h3>
         <p style="margin-bottom: 1rem;">
-          Install prerequisites, point MediaForge Studio to <code>ffmpeg</code>, <code>ffprobe</code>, and <code>ffplay</code>, and verify hardware encoder detection.
+          Inspect container/stream metadata, pixel format, bit depth, HDR indicators, chapters, provenance, export JSON/text reports, and launch tracked <code>ffplay</code> previews (max 2 concurrent).
         </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Read Guide</a>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/media-inspector/')}>Read Guide</a>
       </article>
 
       <article class="mf-card">
-        <h3>2. Safety-First Workflows</h3>
+        <h3>Recipe Library &amp; Custom Presets</h3>
         <p style="margin-bottom: 1rem;">
-          Learn how default <code>-n</code> overwrite protection, collision suffixing, and the explicit execution gate protect source media.
+          Browse 33 curated recipes across 8 categories with runtime compatibility badges, and save, rename, or import/export schema-validated JSON preset bundles.
         </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/safety/')}>Read Guide</a>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/recipes-and-presets/')}>Read Guide</a>
       </article>
 
       <article class="mf-card">
-        <h3>3. Features &amp; Operation Builder</h3>
+        <h3>Operation Builder &amp; Compression</h3>
         <p style="margin-bottom: 1rem;">
-          Understand stream copy vs. re-encoding, target-size compression, PowerShell/Bash command previews, and batch queue recovery.
+          Configure CPU/GPU encoders, scaling, trimming, speed, <code>loudnorm</code>, subtitles, target MB/GB 1-pass/2-pass compression, and live PowerShell/Bash previews.
         </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/features/')}>Read Guide</a>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/operation-builder/')}>Read Guide</a>
+      </article>
+
+      <article class="mf-card">
+        <h3>Batch Queue &amp; Processing History</h3>
+        <p style="margin-bottom: 1rem;">
+          Monitor <code>-progress pipe:1</code> telemetry, recover <code>interrupted</code> jobs safely on restart without auto-running FFmpeg, and export JSON/TXT/CSV history reports.
+        </p>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/batch-queue-and-history/')}>Read Guide</a>
+      </article>
+
+      <article class="mf-card">
+        <h3>Safety &amp; Security Model</h3>
+        <p style="margin-bottom: 1rem;">
+          Understand default <code>-n</code> overwrite protection, collision suffixing, the explicit execution gate, canonical path safety, IPC validation, and Electron sandboxing.
+        </p>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/safety-and-security/')}>Read Guide</a>
+      </article>
+
+      <article class="mf-card">
+        <h3>Getting Started &amp; Prerequisites</h3>
+        <p style="margin-bottom: 1rem;">
+          Install FFmpeg/FFprobe/FFplay, download the Windows v0.1.0 installer or portable executable, or build and run from source.
+        </p>
+        <a class="mf-btn mf-btn-primary" href={withBase('/docs/getting-started/')}>Getting Started</a>
       </article>
     </div>
   </section>

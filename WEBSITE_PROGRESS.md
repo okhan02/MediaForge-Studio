@@ -8,10 +8,11 @@
 
 | Field | Value |
 |---|---|
-| Active Milestone | **W1** — Foundation, branding, navigation, initial verified docs, GitHub Pages workflow |
+| Active Milestone | **W2** — Complete Documentation & User Guides (following W1 PR #12) |
 | Target URL | `https://okhan02.github.io/MediaForge-Studio/` |
 | Stack | Astro + Starlight + TypeScript (isolated in `website/`) |
-| Overall Status | **VERIFIED LOCALLY (W1 COMPLETE)** — Ready for owner review (not pushed, merged, or deployed) |
+| Git / PR State | W1 committed (`6b699a6`), pushed to `origin/feat/website-foundation`, PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W2 changes verified in working tree |
+| Overall Status | **VERIFIED LOCALLY (W1 + W2)** — Stopped for owner review (W2 not yet committed/pushed; PR #12 not merged) |
 
 ---
 
@@ -60,6 +61,33 @@
 | Desktop production build | `npm run build` (repo root) | `PASS` | Exited 0 (`vite v6.4.6` built `dist/` in 2.50s; `scripts/build-electron.mjs` built `dist-electron/preload.cjs` 3.5kb & `dist-electron/main.cjs` 229.2kb) |
 | Isolation & safety | `git status --short` + `Test-Path website/.git` | `PASS` | Only `M .gitignore`, `?? .github/workflows/website.yml`, `?? WEBSITE_PLAN.md`, `?? WEBSITE_PROGRESS.md`, `?? website/`; no nested `.git`; desktop sources & `PROGRESS.md` untouched |
 
-## Handover Note (W1)
+## Handover Note (W1 & W2)
 
-Milestone W1 is verified locally and ready for owner review on `feat/website-foundation`. Nothing has been pushed, merged to `main`, or deployed to GitHub Pages (awaiting explicit owner approval).
+- **W1** was committed (`6b699a6`), pushed to `origin/feat/website-foundation`, and opened as PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
+- **W2** (Complete Documentation & User Guides) is verified locally and stopped here for owner review (W2 changes are not yet committed/pushed, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
+
+---
+
+## Milestone W2 Scope & Deliverables
+
+- **5 Verified User Guides (`website/src/content/docs/docs/guides/`):**
+  - `media-inspector.mdx` (`/MediaForge-Studio/docs/guides/media-inspector/`)
+  - `recipes-and-presets.mdx` (`/MediaForge-Studio/docs/guides/recipes-and-presets/`)
+  - `operation-builder.mdx` (`/MediaForge-Studio/docs/guides/operation-builder/`)
+  - `batch-queue-and-history.mdx` (`/MediaForge-Studio/docs/guides/batch-queue-and-history/`)
+  - `safety-and-security.mdx` (`/MediaForge-Studio/docs/guides/safety-and-security/`)
+- **Navigation, Cross-Links & Assets:**
+  - Updated `website/astro.config.mjs` (Starlight `User Guides` sidebar group), `website/src/pages/guides.astro`, `website/src/pages/features.astro`, and `website/src/content/docs/docs/index.mdx` with `/MediaForge-Studio/docs/guides/...` links.
+  - Added dark-first `website/public/favicon.svg` and linked it via `withBase('/favicon.svg')` in `website/src/layouts/SiteLayout.astro`.
+
+## Verification (W2)
+
+| Check | Command / Method | Result | Notes / Evidence |
+|---|---|---|---|
+| Website production build & Pagefind | `npm --prefix website run build` (`node website/node_modules/astro/astro.js build --root website`) | `PASS` | Exited 0; built **17 static pages** in 3.91s; Pagefind v1.6.0 indexed **9 docs pages** (**902 words**) into `website/dist/pagefind/` |
+| Dev server HTTP 200 probe | `node website/node_modules/astro/astro.js dev --root website --port 4330 --host 127.0.0.1` + HTTP probes | `PASS` | HTTP 200 on all 5 `/MediaForge-Studio/docs/guides/*` routes plus `/guides/`, `/features/`, and `/docs/`; dev server stopped cleanly |
+| Base-path & broken-link scan | Scan all 17 HTML files in `website/dist/` (post-`favicon.svg` rebuild) | `PASS` | `HTML_FILES=17`, `CHECKED_LINKS=537`, `BAD_BASE=0`, `BROKEN_LINKS=0`, `FAVICON_EXISTS=True` |
+| Desktop typecheck | `node node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit` & `tsconfig.node.json --noEmit` | `PASS` | Exit 0 (`TSC_APP=0`, `TSC_NODE=0`) |
+| Desktop unit tests | `node node_modules/vitest/vitest.mjs run` | `PASS` | Exit 0 (`Test Files 12 passed (12)`, `Tests 155 passed (155)` in 1.18s) |
+| Desktop production build | `node node_modules/vite/bin/vite.js build` & `node scripts/build-electron.mjs` | `PASS` | Exit 0 (`dist/` in 6.58s; `dist-electron/preload.cjs` 3.5kb, `dist-electron/main.cjs` 229.2kb) |
+| Git isolation | `git status --short` | `PASS` | Only `website/` files modified/added (`astro.config.mjs`, `docs/index.mdx`, `SiteLayout.astro`, `features.astro`, `guides.astro`, `public/favicon.svg`, `docs/guides/*`); zero desktop/lockfile/toolkit changes |

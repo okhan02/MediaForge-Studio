@@ -31,6 +31,16 @@ export default defineConfig({
           ],
         },
         {
+          label: 'User Guides',
+          items: [
+            { label: 'Media Inspector & FFplay', slug: 'docs/guides/media-inspector' },
+            { label: 'Recipe Library & Presets', slug: 'docs/guides/recipes-and-presets' },
+            { label: 'Operation Builder & Compression', slug: 'docs/guides/operation-builder' },
+            { label: 'Batch Queue & History', slug: 'docs/guides/batch-queue-and-history' },
+            { label: 'Safety & Security Model', slug: 'docs/guides/safety-and-security' },
+          ],
+        },
+        {
           label: 'Project Sections',
           items: [
             { label: 'Home', link: '/' },

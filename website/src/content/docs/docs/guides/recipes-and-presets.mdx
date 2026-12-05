@@ -1,0 +1,39 @@
+---
+title: Recipe Library & Custom Presets
+description: Use 33 curated FFmpeg recipes across 8 categories with runtime compatibility checks, or save and share custom JSON preset bundles.
+---
+
+MediaForge Studio provides two ways to reuse workflows: the built-in **Recipe Library** and **Custom Saved Presets**.
+
+## Built-In Recipe Library (33 Recipes, 8 Categories)
+
+`shared/recipes.ts` defines **33 curated recipes** (`STARTER_RECIPES`) organized into **8 workflow categories** (`RECIPE_CATEGORIES`):
+
+| Category ID | Label |
+|---|---|
+| `remux-trim` | Remux & Trim |
+| `convert` | Convert |
+| `compression` | Compression |
+| `editing` | Editing |
+| `audio` | Audio |
+| `subtitles` | Subtitles |
+| `social-web` | Social & Web |
+| `utilities` | Utilities |
+
+*(Note: The published `v0.1.0` release includes 11 starter recipes; the expanded 33-recipe library and compatibility engine are on `main` for `v0.2.0`.)*
+
+### Runtime Compatibility Checks
+
+Before you apply a recipe, `checkRecipeCompatibility` (`shared/recipeCompatibility.ts`) evaluates it against your detected FFmpeg environment and (when a file is loaded) the `ffprobe` result:
+
+- **`Compatible`**: Required encoders and hardware acceleration are available and compatible with the source streams.
+- **`Warning`**: The recipe can run, but with caveats (for example, stream-copying risky audio codecs into MP4 or container-specific subtitle considerations).
+- **`Incompatible`**: Missing `ffmpeg` binary, missing required encoder, missing hardware acceleration (`NVENC`, `QSV`, `AMF`), or incompatible container/stream combination.
+
+## Custom Saved Presets
+
+You can save any **Operation Builder** configuration as a named custom preset (`electron/presets.ts`, `shared/presets.ts`):
+
+- **Save, Apply, Rename & Delete**: Store presets with a name (up to `80` chars), optional description (up to `500` chars), and default output suffix (`64` chars). Stored atomically in `userData` (up to `500` presets).
+- **JSON Bundle Import & Export**: Export selected or all presets to a schema-validated JSON bundle (`PRESET_BUNDLE_SCHEMA_VERSION = 1`, up to `200` presets and `1 MiB` per bundle) and import bundles from other machines.
+- **Strict Validation**: `shared/presets.ts` strips prototype-pollution keys (`__proto__`, `constructor`, `prototype`) and enforces `OperationConfig` codec/container allowlists and numeric bounds on every imported preset.
