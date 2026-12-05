@@ -5,6 +5,7 @@ import type {
   AudioCodecOption,
   EncodingPreset,
   FileDialogFilter,
+  HistoryExportFormat,
   OperationConfig,
   OutputContainer,
   ResolutionPreset,
@@ -109,6 +110,12 @@ export const PIXEL_FORMATS: ReadonlySet<'yuv420p' | 'yuv420p10le' | 'auto'> = ne
 ]);
 
 export const SHELL_SYNTAXES: ReadonlySet<ShellSyntax> = new Set(['powershell', 'bash']);
+
+export const HISTORY_EXPORT_FORMATS: ReadonlySet<HistoryExportFormat> = new Set([
+  'json',
+  'txt',
+  'csv',
+]);
 
 export const RECIPE_IDS: ReadonlySet<string> = new Set(STARTER_RECIPES.map((r) => r.id));
 
@@ -895,4 +902,40 @@ export function validatePresetIdList(presetIds: unknown): string[] | undefined {
     );
   }
   return presetIds.map((id) => validatePresetId(id));
+}
+
+/**
+ * Validates `queue:reorder` ordered job IDs array.
+ */
+export function validateReorderJobIds(jobIds: unknown): string[] {
+  if (!Array.isArray(jobIds)) {
+    throw new IpcValidationError('INVALID_PAYLOAD', 'orderedJobIds must be an array.');
+  }
+  if (jobIds.length > MAX_ARRAY_ITEMS) {
+    throw new IpcValidationError(
+      'OUT_OF_RANGE',
+      `orderedJobIds exceeds maximum of ${MAX_ARRAY_ITEMS} entries.`
+    );
+  }
+  return jobIds.map((id) => validateJobId(id));
+}
+
+/**
+ * Validates a history entry ID for `history:remove`.
+ */
+export function validateHistoryEntryId(entryId: unknown): string {
+  return assertSafeString(entryId, 'entryId', {
+    allowEmpty: false,
+    maxLength: 128,
+  });
+}
+
+/**
+ * Validates optional export format for `history:export`.
+ */
+export function validateHistoryExportFormat(format: unknown): HistoryExportFormat {
+  if (format === undefined || format === null) {
+    return 'json';
+  }
+  return assertEnum(format, 'format', HISTORY_EXPORT_FORMATS);
 }
