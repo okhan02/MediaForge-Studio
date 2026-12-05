@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **R10-B Reusable Operations (`R10.3` Expanded Recipe Library & Capability Checks & `R10.4` Custom Saved Presets):**
+  - **Expanded Recipe Library & Capability Checks:** Expanded `shared/recipes.ts` to `33` validated recipes across `8` workflow categories (`remux-trim`, `convert`, `compression`, `editing`, `audio`, `subtitles`, `social-web`, `utilities`) with `RECIPE_CATEGORIES`.
+  - Added pure `checkRecipeCompatibility` in `shared/recipeCompatibility.ts` (re-exported from `shared/recipes.ts`) to detect missing encoders, hardware encoder availability, missing video/audio streams in `probeResult`, and container/codec incompatibilities, surfaced in `src/components/RecipeLibrary.tsx` with category filter tabs, compatibility badges (`Compatible`, `Warning`, `Incompatible`), tooltips/inline reasons, and Apply gating.
+  - **Custom Saved Presets:** Added `CustomPreset`, `PresetBundle`, `SavePresetInput`, `PresetImportResult`, and `PresetExportResult` contracts in `shared/types.ts`, plus strict schema validation/sanitization (`shared/presets.ts`) stripping prototype-pollution keys and enforcing `OperationConfig` allowlists, numeric ranges, and payload/count bounds.
+  - Added atomic temp-file-and-rename JSON persistence and bounded import/export in `electron/presets.ts`, exposed via narrow typed IPC channels (`presets:list`, `presets:save`, `presets:delete`, `presets:export`, `presets:import`) through `electron/main.ts`, `electron/preload.ts`, and `electron/security/ipcValidator.ts`.
+  - Added Save as Preset modal in `src/components/OperationBuilder.tsx` and Custom Presets management (apply, inline rename/update, delete with confirmation, export JSON, and import JSON with validation summary) in `src/components/RecipeLibrary.tsx` and `src/App.tsx`.
+  - Added unit and security regression tests in `tests/recipes.test.ts` and `tests/presets.test.ts` (`146/146` tests passing).
 - **R10-A Media Intelligence (`R10.1` Advanced Media Inspector & `R10.2` Target-Size Compression Assistant):**
   - **Advanced Media Inspector:** Extended `electron/ffmpeg/prober.ts` and `shared/types.ts` with pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR indicators, stream dispositions, chapters, sanitized container/stream tags, and provenance tracking (`measured` / `reported` / `estimated` / `inferred` / `unavailable`).
   - Added `shared/mediaReport.ts` (`formatMediaProbeJsonReport`, `formatMediaProbeTextReport`) and upgraded `src/components/MediaInspector.tsx` with stream selection, HDR badges, chapters/tags views, copyable info, and JSON/text report export.
