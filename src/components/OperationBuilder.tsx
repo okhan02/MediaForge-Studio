@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
   FolderOpen,
   FileVideo,
@@ -10,23 +10,35 @@ import {
   Subtitles,
   Wrench,
   AlertTriangle,
+  Gauge,
+  AlertCircle,
+  Info,
 } from 'lucide-react';
 import type {
   AudioCodecOption,
   BuiltCommand,
   EncodingPreset,
   FfmpegEnvironment,
+  MediaProbeResult,
   OperationConfig,
   OutputContainer,
   ResolutionPreset,
   SubtitleMode,
   VideoCodecOption,
 } from '../../shared/types';
+import {
+  calculateTargetSizeCompression,
+  getAvailableTargetSizeCodecs,
+  isTwoPassSupportedForCodec,
+  type TargetSizeUnit,
+} from '../../shared/compression';
+import { formatBytes, formatDuration } from './MediaInspector';
 
 export interface OperationBuilderProps {
   config: OperationConfig;
   environment: FfmpegEnvironment | null;
   builtCommand: BuiltCommand | null;
+  probeResult?: MediaProbeResult | null;
   onChange: (updater: (prev: OperationConfig) => OperationConfig) => void;
   onBrowseInput: () => void;
   onBrowseOutputDir: () => void;
@@ -74,9 +86,9 @@ const AMF_PRESETS: EncodingPreset[] = ['speed', 'balanced', 'quality', 'high_qua
 function getCodecFamily(codec: VideoCodecOption): 'copy' | 'none' | 'cpu' | 'vpx_av1' | 'nvenc' | 'qsv' | 'amf' {
   if (codec === 'copy') return 'copy';
   if (codec === 'none') return 'none';
-  if (codec === 'h264_nvenc' || codec === 'hevc_nvenc') return 'nvenc';
-  if (codec === 'h264_qsv' || codec === 'hevc_qsv') return 'qsv';
-  if (codec === 'h264_amf' || codec === 'hevc_amf') return 'amf';
+  if (codec === 'h264_nvenc' || codec === 'hevc_nvenc' || codec === 'av1_nvenc') return 'nvenc';
+  if (codec === 'h264_qsv' || codec === 'hevc_qsv' || codec === 'av1_qsv') return 'qsv';
+  if (codec === 'h264_amf' || codec === 'hevc_amf' || codec === 'av1_amf') return 'amf';
   if (codec === 'libvpx-vp9' || codec === 'libaom-av1') return 'vpx_av1';
   return 'cpu';
 }
@@ -94,12 +106,174 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
   config,
   environment,
   builtCommand,
+  probeResult,
   onChange,
   onBrowseInput,
   onBrowseOutputDir,
   onBrowseSubtitleFile,
   onResetDefaults,
 }) => {
+  const isTargetSizeMode =
+    config.recipeId === 'compress-target-size' || Boolean(config.compression);
+  const availableEncoderNames = useMemo(
+    () => environment?.encoders.map((e) => e.name),
+    [environment]
+  );
+  const targetSizeCodecs = useMemo(
+    () => getAvailableTargetSizeCodecs(availableEncoderNames),
+    [availableEncoderNames]
+  );
+
+  const sourceDurationSec =
+    probeResult?.format.durationSec ?? config.sourceMeta?.durationSec ?? 0;
+  const sourceSizeBytes =
+    probeResult?.format.sizeBytes ||
+    probeResult?.fileSizeBytes ||
+    config.sourceMeta?.sizeBytes;
+  const primaryVideo = probeResult?.videoStreams[0];
+  const targetSizeValue = config.compression?.targetSizeValue ?? 25;
+  const targetSizeUnit: TargetSizeUnit = config.compression?.targetSizeUnit ?? 'MB';
+
+  const targetSizeCalc = useMemo(() => {
+    if (!isTargetSizeMode) return null;
+    const audioMode =
+      config.audio.codec === 'none'
+        ? 'none'
+        : config.audio.codec === 'copy'
+        ? 'copy'
+        : 'encode';
+    return calculateTargetSizeCompression({
+      durationSec: sourceDurationSec,
+      targetSizeValue,
+      targetSizeUnit,
+      videoCodec: config.video.codec,
+      audioMode,
+      audioCodec: config.audio.codec,
+      audioBitrateKbps: config.audio.bitrateKbps ?? 128,
+      retainedAudioStreams: probeResult?.audioStreams.map((s) => ({
+        index: s.index,
+        codecName: s.codecName,
+        bitrateBps: s.bitRate,
+        channels: s.channels,
+      })),
+      container: config.outputContainer,
+      sourceSizeBytes,
+      sourceWidth: primaryVideo?.width,
+      sourceHeight: primaryVideo?.height,
+      targetResolution: config.video.resolution,
+      customWidth: config.video.customWidth,
+      customHeight: config.video.customHeight,
+      availableEncoders: availableEncoderNames,
+      twoPass: config.video.twoPass ?? isTwoPassSupportedForCodec(config.video.codec),
+    });
+  }, [
+    isTargetSizeMode,
+    sourceDurationSec,
+    targetSizeValue,
+    targetSizeUnit,
+    config.video.codec,
+    config.video.resolution,
+    config.video.customWidth,
+    config.video.customHeight,
+    config.video.twoPass,
+    config.audio.codec,
+    config.audio.bitrateKbps,
+    config.outputContainer,
+    probeResult,
+    sourceSizeBytes,
+    primaryVideo?.width,
+    primaryVideo?.height,
+    availableEncoderNames,
+  ]);
+
+  useEffect(() => {
+    if (!isTargetSizeMode || !targetSizeCalc) return;
+    const nextTargetBitrate = targetSizeCalc.valid ? targetSizeCalc.videoBitrateKbps : undefined;
+    const nextTwoPass = targetSizeCalc.twoPassEnabled;
+    const nextTargetBytes = targetSizeCalc.targetSizeBytes;
+    const nextOverhead = targetSizeCalc.containerOverheadPercent;
+
+    if (
+      config.video.targetBitrateKbps !== nextTargetBitrate ||
+      config.video.twoPass !== nextTwoPass ||
+      config.compression?.targetSizeBytes !== nextTargetBytes ||
+      config.compression?.containerOverheadPercent !== nextOverhead
+    ) {
+      onChange((prev) => ({
+        ...prev,
+        compression: {
+          targetSizeValue: prev.compression?.targetSizeValue ?? targetSizeValue,
+          targetSizeUnit: prev.compression?.targetSizeUnit ?? targetSizeUnit,
+          targetSizeBytes: nextTargetBytes,
+          containerOverheadPercent: nextOverhead,
+        },
+        video: {
+          ...prev.video,
+          targetBitrateKbps: nextTargetBitrate,
+          twoPass: nextTwoPass,
+        },
+      }));
+    }
+  }, [
+    isTargetSizeMode,
+    targetSizeCalc,
+    targetSizeValue,
+    targetSizeUnit,
+    config.video.targetBitrateKbps,
+    config.video.twoPass,
+    config.compression?.targetSizeBytes,
+    config.compression?.containerOverheadPercent,
+    onChange,
+  ]);
+
+  const handleToggleTargetSizeMode = () => {
+    if (isTargetSizeMode) {
+      onChange((prev) => ({
+        ...prev,
+        recipeId: prev.recipeId === 'compress-target-size' ? undefined : prev.recipeId,
+        compression: undefined,
+        video: {
+          ...prev.video,
+          targetBitrateKbps: undefined,
+          twoPass: undefined,
+        },
+      }));
+    } else {
+      const defaultMb =
+        sourceSizeBytes && sourceSizeBytes > 0
+          ? Math.max(1, Math.round(sourceSizeBytes / (2 * 1024 * 1024)))
+          : 25;
+      onChange((prev) => {
+        const nextCodec: VideoCodecOption =
+          prev.video.codec === 'copy' || prev.video.codec === 'none'
+            ? 'libx264'
+            : prev.video.codec;
+        return {
+          ...prev,
+          recipeId: 'compress-target-size',
+          outputContainer: prev.outputContainer ?? 'mp4',
+          fastStart: true,
+          compression: {
+            targetSizeValue: defaultMb,
+            targetSizeUnit: 'MB',
+            targetSizeBytes: defaultMb * 1024 * 1024,
+          },
+          video: {
+            ...prev.video,
+            codec: nextCodec,
+            twoPass: isTwoPassSupportedForCodec(nextCodec),
+            preset: prev.video.preset ?? 'medium',
+            pixelFormat: prev.video.pixelFormat ?? 'yuv420p',
+          },
+          audio: {
+            ...prev.audio,
+            codec: prev.audio.codec === 'copy' ? 'aac' : prev.audio.codec,
+            bitrateKbps: prev.audio.bitrateKbps ?? 128,
+          },
+        };
+      });
+    }
+  };
   const videoFamily = getCodecFamily(config.video.codec);
   const availablePresets = getPresetsForCodec(config.video.codec);
   const usesCq = videoFamily === 'nvenc' || videoFamily === 'qsv' || videoFamily === 'amf';
@@ -139,11 +313,12 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
 
       return {
         ...prev,
-        recipeId: undefined,
+        recipeId: prev.recipeId === 'compress-target-size' ? prev.recipeId : undefined,
         video: {
           ...prev.video,
           codec: nextCodec,
           preset: nextPreset,
+          twoPass: prev.compression ? isTwoPassSupportedForCodec(nextCodec) : prev.video.twoPass,
           cq: nextUsesCq ? prev.video.cq ?? 23 : undefined,
           crf: nextUsesCrf ? prev.video.crf ?? (nextCodec === 'libx265' ? 24 : 20) : undefined,
         },
@@ -161,6 +336,15 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           </p>
         </div>
         <div className="workspace-actions">
+          <button
+            type="button"
+            className={`btn ${isTargetSizeMode ? 'btn-primary' : ''}`}
+            onClick={handleToggleTargetSizeMode}
+            data-testid="toggle-target-size-assistant"
+          >
+            <Gauge size={15} />
+            {isTargetSizeMode ? 'Target-Size Mode: On' : 'Target-Size Assistant'}
+          </button>
           <button
             type="button"
             className="btn"
@@ -240,6 +424,338 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* Target-Size Compression Assistant */}
+      {isTargetSizeMode && (
+        <section className="card stack-md" data-testid="target-size-assistant">
+          <div className="card-header" style={{ marginBottom: 0 }}>
+            <h2 className="card-title">
+              <Gauge size={15} />
+              Target-Size Compression Assistant
+            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {targetSizeCalc?.twoPassEnabled && (
+                <span className="badge badge-accent">2-Pass VBR</span>
+              )}
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={handleToggleTargetSizeMode}
+                data-testid="close-target-size-assistant"
+              >
+                Exit Assistant
+              </button>
+            </div>
+          </div>
+
+          {/* Source File Summary Strip */}
+          <div className="card-elevated" data-testid="target-size-source-summary">
+            {config.inputPath ? (
+              <div className="stream-meta-grid">
+                <span className="stream-meta-item">
+                  Duration:{' '}
+                  <strong className="mono">
+                    {sourceDurationSec > 0 ? formatDuration(sourceDurationSec) : 'Unavailable'}
+                  </strong>
+                </span>
+                <span className="stream-meta-item">
+                  Source Size:{' '}
+                  <strong className="mono">
+                    {sourceSizeBytes ? formatBytes(sourceSizeBytes) : 'Unavailable'}
+                  </strong>
+                </span>
+                <span className="stream-meta-item">
+                  Resolution:{' '}
+                  <strong className="mono">
+                    {primaryVideo?.width && primaryVideo?.height
+                      ? `${primaryVideo.width}×${primaryVideo.height}`
+                      : 'Unavailable'}
+                  </strong>
+                </span>
+                {probeResult && (
+                  <span className="stream-meta-item">
+                    Streams:{' '}
+                    <strong>
+                      {probeResult.videoStreams.length}V / {probeResult.audioStreams.length}A /{' '}
+                      {probeResult.subtitleStreams.length}S
+                    </strong>
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  Select a media file to inspect duration, resolution, and streams for bitrate calculation.
+                </span>
+                <button type="button" className="btn btn-sm btn-primary" onClick={onBrowseInput}>
+                  <FolderOpen size={13} />
+                  Browse Media File
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid-4">
+            <div className="field">
+              <label className="field-label" htmlFor="target-size-value">
+                Target File Size
+              </label>
+              <div className="input-row">
+                <input
+                  id="target-size-value"
+                  type="number"
+                  min="0.1"
+                  step="any"
+                  className="input mono"
+                  value={targetSizeValue}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    onChange((prev) => ({
+                      ...prev,
+                      compression: {
+                        targetSizeValue: Number.isFinite(val) ? val : 0,
+                        targetSizeUnit: prev.compression?.targetSizeUnit ?? 'MB',
+                        targetSizeBytes: prev.compression?.targetSizeBytes ?? 0,
+                        containerOverheadPercent: prev.compression?.containerOverheadPercent,
+                      },
+                    }));
+                  }}
+                  data-testid="target-size-value"
+                />
+                <select
+                  aria-label="Target size unit"
+                  className="select"
+                  style={{ width: 78 }}
+                  value={targetSizeUnit}
+                  onChange={(e) => {
+                    const unit = e.target.value as TargetSizeUnit;
+                    onChange((prev) => ({
+                      ...prev,
+                      compression: {
+                        targetSizeValue: prev.compression?.targetSizeValue ?? 25,
+                        targetSizeUnit: unit,
+                        targetSizeBytes: prev.compression?.targetSizeBytes ?? 0,
+                        containerOverheadPercent: prev.compression?.containerOverheadPercent,
+                      },
+                    }));
+                  }}
+                  data-testid="target-size-unit"
+                >
+                  <option value="MB">MB</option>
+                  <option value="GB">GB</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="target-size-codec">
+                Video Codec
+                <span className="field-hint">detected encoders</span>
+              </label>
+              <select
+                id="target-size-codec"
+                className="select"
+                value={config.video.codec}
+                onChange={(e) => handleVideoCodecChange(e.target.value as VideoCodecOption)}
+                data-testid="target-size-codec"
+              >
+                {targetSizeCodecs.map((opt) => (
+                  <option key={opt.codec} value={opt.codec}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="target-size-audio-mode">
+                Audio Handling
+              </label>
+              <select
+                id="target-size-audio-mode"
+                className="select"
+                value={config.audio.codec}
+                onChange={(e) =>
+                  onChange((prev) => ({
+                    ...prev,
+                    audio: {
+                      ...prev.audio,
+                      codec: e.target.value as AudioCodecOption,
+                      bitrateKbps:
+                        e.target.value === 'copy' || e.target.value === 'none'
+                          ? prev.audio.bitrateKbps
+                          : prev.audio.bitrateKbps ?? 128,
+                    },
+                  }))
+                }
+                data-testid="target-size-audio-mode"
+              >
+                <option value="aac">Encode AAC (Recommended)</option>
+                <option value="libopus">Encode Opus</option>
+                <option value="copy">Copy Source Audio</option>
+                <option value="none">Strip Audio (-an)</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="target-size-resolution">
+                Resolution
+                <span className="field-hint">original by default</span>
+              </label>
+              <select
+                id="target-size-resolution"
+                className="select"
+                value={config.video.resolution}
+                onChange={(e) =>
+                  onChange((prev) => ({
+                    ...prev,
+                    video: {
+                      ...prev.video,
+                      resolution: e.target.value as ResolutionPreset,
+                    },
+                  }))
+                }
+                data-testid="target-size-resolution"
+              >
+                <option value="original">Preserve Original</option>
+                <option value="1080p">Reduce to 1080p</option>
+                <option value="720p">Reduce to 720p</option>
+                <option value="480p">Reduce to 480p</option>
+                <option value="custom">Custom Width / Height</option>
+              </select>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+            {config.audio.codec !== 'copy' && config.audio.codec !== 'none' && (
+              <div className="field" style={{ width: 180 }}>
+                <label className="field-label" htmlFor="target-size-audio-bitrate">
+                  Audio Bitrate (kbps)
+                </label>
+                <input
+                  id="target-size-audio-bitrate"
+                  type="number"
+                  min="32"
+                  max="512"
+                  step="16"
+                  className="input mono"
+                  value={config.audio.bitrateKbps ?? 128}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    onChange((prev) => ({
+                      ...prev,
+                      audio: {
+                        ...prev.audio,
+                        bitrateKbps: Number.isFinite(v) ? v : undefined,
+                      },
+                    }));
+                  }}
+                  data-testid="target-size-audio-bitrate"
+                />
+              </div>
+            )}
+
+            <label className="checkbox-row" style={{ paddingTop: 14 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(targetSizeCalc?.twoPassEnabled)}
+                disabled={!targetSizeCalc?.twoPassSupported}
+                onChange={(e) =>
+                  onChange((prev) => ({
+                    ...prev,
+                    video: {
+                      ...prev.video,
+                      twoPass: e.target.checked,
+                    },
+                  }))
+                }
+                data-testid="target-size-twopass"
+              />
+              <span>
+                Two-pass encoding{' '}
+                {targetSizeCalc && !targetSizeCalc.twoPassSupported && (
+                  <span className="field-hint">(not supported for {config.video.codec})</span>
+                )}
+              </span>
+            </label>
+          </div>
+
+          {targetSizeCalc && (
+            <>
+              <div className="grid-4" data-testid="target-size-summary">
+                <div className="stat-tile">
+                  <div className="stat-label">Calculated Video Bitrate</div>
+                  <div className="stat-value mono" data-testid="calculated-video-bitrate">
+                    {targetSizeCalc.valid ? `${targetSizeCalc.videoBitrateKbps} kbps` : '—'}
+                  </div>
+                </div>
+                <div className="stat-tile">
+                  <div className="stat-label">Audio Bitrate Budget</div>
+                  <div className="stat-value mono">
+                    {targetSizeCalc.audioBitrateKbps} kbps
+                    {targetSizeCalc.audioBitrateEstimated ? ' (est.)' : ''}
+                  </div>
+                </div>
+                <div className="stat-tile">
+                  <div className="stat-label">Estimated Output Size</div>
+                  <div className="stat-value mono" data-testid="estimated-output-size">
+                    {targetSizeCalc.valid ? formatBytes(targetSizeCalc.estimatedOutputBytes) : '—'}
+                  </div>
+                </div>
+                <div className="stat-tile">
+                  <div className="stat-label">Compression Ratio</div>
+                  <div className="stat-value mono" data-testid="estimated-compression-ratio">
+                    {targetSizeCalc.valid && targetSizeCalc.estimatedCompressionRatio
+                      ? `${targetSizeCalc.estimatedCompressionRatio.toFixed(2)}× (${
+                          targetSizeCalc.estimatedReductionPercent?.toFixed(1) ?? '0'
+                        }% smaller)`
+                      : '—'}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Info size={13} style={{ flexShrink: 0 }} />
+                <span>
+                  {targetSizeCalc.overheadExplanation} — {targetSizeCalc.estimateNote}
+                </span>
+              </div>
+
+              {!targetSizeCalc.valid && targetSizeCalc.errorMessage && (
+                <div className="alert alert-danger" role="alert" data-testid="target-size-error">
+                  <div className="alert-content">
+                    <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{targetSizeCalc.errorMessage}</span>
+                  </div>
+                </div>
+              )}
+
+              {targetSizeCalc.warnings.length > 0 && (
+                <div className="stack-sm" data-testid="target-size-warnings">
+                  {targetSizeCalc.warnings.map((w, idx) => (
+                    <div
+                      key={`${w.code}-${idx}`}
+                      className={`alert ${
+                        w.level === 'error'
+                          ? 'alert-danger'
+                          : w.level === 'warning'
+                          ? 'alert-warning'
+                          : 'alert-info'
+                      }`}
+                      role="alert"
+                    >
+                      <div className="alert-content">
+                        <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>{w.message}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
       )}
 
       {/* Input & Output Card */}
@@ -591,14 +1107,29 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
               <option value="hevc_amf">hevc_amf ({hwLabel(hw?.amf, 'AMD AMF HEVC')})</option>
               <option value="libvpx-vp9">libvpx-vp9 — VP9 (WebM)</option>
               <option value="libaom-av1">libaom-av1 — AV1</option>
+              <option value="av1_nvenc">av1_nvenc ({hwLabel(hw?.nvenc, 'NVIDIA NVENC AV1')})</option>
+              <option value="av1_qsv">av1_qsv ({hwLabel(hw?.qsv, 'Intel QSV AV1')})</option>
+              <option value="av1_amf">av1_amf ({hwLabel(hw?.amf, 'AMD AMF AV1')})</option>
               <option value="none">none (-vn Strip Video)</option>
             </select>
           </div>
 
+          {videoEditable && isTargetSizeMode && config.video.targetBitrateKbps && (
+            <div className="alert alert-info" style={{ padding: '8px 10px' }}>
+              <div className="alert-content">
+                <Gauge size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>
+                  Target-Size Bitrate active: <strong className="mono">{config.video.targetBitrateKbps} kbps</strong>
+                  {config.video.twoPass ? ' (2-pass)' : ''}
+                </span>
+              </div>
+            </div>
+          )}
+
           {videoEditable && (
             <>
               <div className="grid-2">
-                {usesCrf && (
+                {usesCrf && !isTargetSizeMode && (
                   <div className="field">
                     <label className="field-label" htmlFor="builder-video-crf">
                       Quality (CRF)
@@ -626,7 +1157,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                   </div>
                 )}
 
-                {usesCq && (
+                {usesCq && !isTargetSizeMode && (
                   <div className="field">
                     <label className="field-label" htmlFor="builder-video-cq">
                       Hardware Quality (CQ / QP)
