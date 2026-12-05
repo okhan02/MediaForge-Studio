@@ -10,6 +10,7 @@
 - **R9 — `v0.2.0` Phase B: Dependency Security, CI Maintenance & Release Reliability (Merged 2026-12-05, PR #2 `a0ee3e1`):** Upgraded `electron` (`45.6.1`), `electron-builder` (`26.18.0`), and `vitest` (`5.1.2`), resolved `npm audit` critical/high advisories (`0` prod vulnerabilities), added `.github/dependabot.yml`, CI `npm audit --omit=dev` gate, and `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + CycloneDX 1.5 `sbom.cdx.json`).
 - **R10-A — `v0.2.0` Phase C-A: Media Intelligence (Merged, PR #9):** Implemented `R10.1` Advanced Media Inspector (color primaries/transfer/space/range, pixel format, bit depth, confirmed vs. inferred HDR, dispositions, chapters, sanitized tags, provenance tracking, JSON/text report export) and `R10.2` Target-Size Compression Assistant (deterministic MB/GB bitrate planner, 1-pass/2-pass encoding, AV1 hardware encoders, `-n` overwrite protection, FFprobe verification).
 - **R10-B — `v0.2.0` Phase C-B: Reusable Operations (Merged, PR #10 `564a45d`):** Implemented `R10.3` Expanded Recipe Library & Capability Checks (33 curated recipes across 8 categories with `checkRecipeCompatibility` indicators) and `R10.4` Custom Saved Presets (save/apply/rename/delete presets, atomic JSON persistence, and validated JSON bundle import/export).
+- **R10-C — `v0.2.0` Phase C-C: Workflow Productivity (Merged, PR #11 `6e3dd5f`):** Implemented `R10.5` Persistent Batch Queue & Safe Interrupted-Job Recovery (atomic `queue.json` persistence, startup hydration without auto-executing FFmpeg, `interrupted` recovery, explicit Resume Queue, Retry, and Move Up/Down), `R10.6` Processing History & Report Export (atomic `history.json`, JSON/TXT/CSV export), and `F-009` FFplay Process Tracking (`PreviewProcessManager`, max 2 concurrent previews).
 
 ---
 
@@ -19,9 +20,9 @@
 |---|---|---|
 | **R10-A — `v0.2.0` Phase C-A** | Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | **Done** (PR #9) |
 | **R10-B — `v0.2.0` Phase C-B** | Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | **Done** (PR #10) |
-| **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | **Verified Locally / Ready for PR** |
-| **R10-D — `v0.2.0` Phase C-D** | Usability and polish (offline FFmpeg error explanations, searchable recipes, ergonomics, a11y/keyboard nav, integrated regression testing & docs) | **Next (Planned)** |
-| **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and release preparation | Planned |
+| **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | **Done** (PR #11) |
+| **R10-D — `v0.2.0` Phase C-D** | Usability and polish (`R10.7` offline FFmpeg error explanations; `R10.8` searchable recipes, keyboard navigation & accessibility) | **Verified Locally / Ready for PR** |
+| **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and release preparation | **Next (Planned)** |
 | **`v0.3.0`** | Visual media editing (visual timelines, trim/cut/crop previews) | Planned |
 | **`v0.4.0`** | Performance optimization and parallel encoding | Planned |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | Planned |
@@ -30,20 +31,18 @@
 
 ---
 
-## Active Milestone: R10-C — `v0.2.0` Phase C-C: Workflow Productivity (Verified Locally / Ready for PR)
+## Active Milestone: R10-D — `v0.2.0` Phase C-D: Usability & Polish (Verified Locally / Ready for PR)
 
-**Goal:** Persist batch queue and processing history safely across app restarts without auto-executing FFmpeg, add explicit resume/retry/reorder controls, support report export, and bound concurrent `ffplay` previews.
+**Goal:** Provide plain-language offline FFmpeg diagnostics, fast searchable recipes, keyboard-first navigation, and full ARIA accessibility without sacrificing safety invariants.
 
-1. **R10.5 Persistent Batch Queue, Safe Interrupted-Job Recovery, Retry & Reorder:** Atomic JSON queue persistence (`userData/queue.json`), startup hydration without auto-starting FFmpeg, recovering previously `running` jobs as `interrupted`, explicit **Resume Queue** and per-job **Retry** (preserving `-n` overwrite safety), and **Move Up / Move Down** reordering for `queued` jobs.
-2. **R10.6 Processing History & Report Export:** Bounded atomic JSON history persistence (`userData/history.json`), `Processing History` sub-tab in `BatchQueue.tsx`, per-entry remove/clear controls, and validated JSON/TXT/CSV report export via `dialog.showSaveDialog`.
-3. **FFplay Process Tracking & Concurrency Limits (`F-009`):** Tracked `PreviewProcessManager` (`detached: false`) enforcing a max of `2` concurrent `ffplay` previews, exit/error cleanup, and clean termination on `before-quit` / `will-quit`.
+1. **R10.7 Offline FFmpeg Error Explanations:** Pure diagnostic engine (`shared/errorExplainer.ts`) classifying common FFmpeg/MediaForge failures (`-n` overwrite refusal, missing binary/encoder, corrupt input, container/codec mismatch, permissions, invalid ranges, interrupted/cancelled jobs, and stack-trace-sanitized fallback) with collapsible "Why this failed & suggested fixes" cards in Queue and Processing History.
+2. **R10.8 Searchable Recipes, Keyboard Navigation & Accessibility:** Instant search across built-in recipes and custom presets (`/` to focus, `Escape` to clear), `Ctrl+1`–`Ctrl+4` workspace switching, `Escape` modal dismissal, ARIA `tablist`/`tab`/`tabpanel`/`dialog` semantics with `ArrowLeft`/`ArrowRight`/`Home`/`End` navigation, `aria-label` on icon-only buttons, and `:focus-visible` focus rings.
 
 ---
 
 ## Upcoming `v0.2.0` Phases & Long-Term Releases
 
-- **R10-D — `v0.2.0` Phase C-D (Usability & Polish — Next):** Add offline FFmpeg error explanations, fast searchable recipes, UI ergonomics, accessibility and keyboard navigation improvements, and integrated regression testing & documentation updates.
-- **R11 — `v0.2.0` Phase D (Integration, Verification & Release Preparation):** Full end-to-end verification, Windows installer/portable packaging checks with checksums/SBOM, `CHANGELOG.md` / `PROGRESS.md` finalization, and owner-approved `v0.2.0` release preparation.
+- **R11 — `v0.2.0` Phase D (Integration, Verification & Release Preparation — Next):** Full end-to-end verification, Windows installer/portable packaging checks with checksums/SBOM, `CHANGELOG.md` / `PROGRESS.md` finalization, and owner-approved `v0.2.0` release preparation.
 - **Later Milestones (`v0.3.0`–`v1.0.0`):** Progress through visual timelines and editing (`v0.3.0`), parallel encoding and performance optimization (`v0.4.0`), node-based workflows and watch folders (`v0.5.0`), toolkit knowledge center and optional AI integrations (`v0.6.0`), and a mature `v1.0.0` release.
 
 ---
