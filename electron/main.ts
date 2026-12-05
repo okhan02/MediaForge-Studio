@@ -8,7 +8,6 @@ import {
   type IpcMainInvokeEvent,
   type WebContents,
 } from 'electron';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -17,9 +16,12 @@ import type {
   CustomPreset,
   FfmpegEnvironment,
   FileDialogFilter,
+  HistoryExportFormat,
+  HistoryExportResult,
   OperationConfig,
   PresetExportResult,
   PresetImportResult,
+  ProcessingHistoryEntry,
   QueueJob,
   SavePresetInput,
   ShellSyntax,
@@ -27,8 +29,17 @@ import type {
 import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } from '../shared/recipes';
 import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
 import { detectFfmpegEnvironment } from './ffmpeg/detector';
+import { PreviewProcessManager } from './ffmpeg/previewManager';
 import { probeFile } from './ffmpeg/prober';
 import { JobQueueManager } from './ffmpeg/runner';
+import {
+  clearHistory,
+  exportHistoryToFile,
+  jobToHistoryEntry,
+  loadHistory,
+  recordHistoryEntry,
+  removeHistoryEntry,
+} from './historyStore';
 import {
   deletePreset,
   exportPresetsToFile,
@@ -36,6 +47,7 @@ import {
   loadPresets,
   savePreset,
 } from './presets';
+import { loadPersistedQueue, savePersistedQueue } from './queueStore';
 import { validateLocalInputFile } from './security/pathSafety';
 import {
   assertAuthorizedSender,
@@ -43,6 +55,8 @@ import {
   sanitizeIpcError,
   validateBuildCommandOptions,
   validateEnqueueItems,
+  validateHistoryEntryId,
+  validateHistoryExportFormat,
   validateJobId,
   validateMediaFilePath,
   validateOpenFilesOptions,
@@ -50,6 +64,7 @@ import {
   validateOperationConfig,
   validatePresetId,
   validatePresetIdList,
+  validateReorderJobIds,
   validateSaveFileDefaultPath,
   validateSavePresetPayload,
   validateSettingsPatch,
@@ -96,12 +111,27 @@ function broadcast(channel: string, payload: unknown): void {
   }
 }
 
+const previewManager = new PreviewProcessManager();
+
 const queueManager = new JobQueueManager({
   getEnvironment: () => getEnvironment(),
   getSettings: () => loadSettings(),
   onQueueUpdated: (jobs) => broadcast('queue:updated', jobs),
   onJobProgress: (progress) => broadcast('queue:job-progress', progress),
   onJobLog: (payload) => broadcast('queue:job-log', payload),
+  persistQueue: (jobs) => {
+    if (!isE2eMode) {
+      savePersistedQueue(jobs);
+    }
+  },
+  onJobTerminal: (job) => {
+    if (!isE2eMode) {
+      const entry = jobToHistoryEntry(job);
+      if (entry) {
+        recordHistoryEntry(entry);
+      }
+    }
+  },
 });
 
 function getSenderValidationOptions(): SenderValidationOptions {
@@ -314,7 +344,13 @@ function registerIpcHandlers(): void {
     async (
       _event,
       filePath: string
-    ): Promise<{ launched: boolean; pid?: number; error?: string }> => {
+    ): Promise<{
+      launched: boolean;
+      pid?: number;
+      error?: string;
+      activeCount?: number;
+      limit?: number;
+    }> => {
       const validatedPath = validateMediaFilePath(filePath);
       const inputCheck = validateLocalInputFile(validatedPath);
       if (!inputCheck.valid) {
@@ -330,39 +366,7 @@ function registerIpcHandlers(): void {
         };
       }
 
-      const ffplayPath = env.ffplay.path;
-      const args = [
-        '-autoexit',
-        '-window_title',
-        `MediaForge Preview - ${path.basename(safeInputPath)}`,
-        safeInputPath,
-      ];
-
-      return new Promise((resolve) => {
-        let settled = false;
-        const child = spawn(ffplayPath, args, {
-          detached: true,
-          stdio: 'ignore',
-          windowsHide: false,
-        });
-
-        child.on('error', (err) => {
-          if (!settled) {
-            settled = true;
-            resolve({ launched: false, error: err.message });
-          }
-        });
-
-        child.unref();
-
-        // Allow synchronous/immediate spawn errors on next tick to surface cleanly
-        setImmediate(() => {
-          if (!settled) {
-            settled = true;
-            resolve({ launched: true, pid: child.pid });
-          }
-        });
-      });
+      return previewManager.launch(env.ffplay.path, safeInputPath);
     }
   );
 
@@ -404,6 +408,26 @@ function registerIpcHandlers(): void {
     void queueManager.startQueue();
   });
 
+  registerSecureHandler('queue:resume', async (): Promise<void> => {
+    void queueManager.resumeQueue();
+  });
+
+  registerSecureHandler(
+    'queue:retry',
+    async (_event, jobId: string): Promise<QueueJob | null> => {
+      const validatedJobId = validateJobId(jobId);
+      return queueManager.retryJob(validatedJobId);
+    }
+  );
+
+  registerSecureHandler(
+    'queue:reorder',
+    (_event, orderedJobIds: string[]): QueueJob[] => {
+      const validatedIds = validateReorderJobIds(orderedJobIds);
+      return queueManager.reorderQueue(validatedIds);
+    }
+  );
+
   registerSecureHandler('queue:cancel-job', (_event, jobId: string): boolean => {
     const validatedJobId = validateJobId(jobId);
     return queueManager.cancelJob(validatedJobId);
@@ -421,6 +445,47 @@ function registerIpcHandlers(): void {
   registerSecureHandler('queue:get-jobs', (): QueueJob[] => {
     return queueManager.getJobs();
   });
+
+  registerSecureHandler('history:list', (): ProcessingHistoryEntry[] => {
+    return loadHistory();
+  });
+
+  registerSecureHandler('history:remove', (_event, entryId: string): boolean => {
+    const validatedId = validateHistoryEntryId(entryId);
+    return removeHistoryEntry(validatedId);
+  });
+
+  registerSecureHandler('history:clear', (): void => {
+    clearHistory();
+  });
+
+  registerSecureHandler(
+    'history:export',
+    async (_event, format?: HistoryExportFormat): Promise<HistoryExportResult> => {
+      const validatedFormat = validateHistoryExportFormat(format);
+      const extMap: Record<HistoryExportFormat, { name: string; ext: string }> = {
+        json: { name: 'JSON Report', ext: 'json' },
+        txt: { name: 'Text Report', ext: 'txt' },
+        csv: { name: 'CSV Report', ext: 'csv' },
+      };
+      const meta = extMap[validatedFormat];
+      const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
+        title: 'Export Processing History',
+        defaultPath: `mediaforge-history.${meta.ext}`,
+        filters: [{ name: meta.name, extensions: [meta.ext] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { canceled: true, exportedCount: 0 };
+      }
+      const exportedCount = exportHistoryToFile(result.filePath, validatedFormat);
+      return {
+        canceled: false,
+        filePath: result.filePath,
+        format: validatedFormat,
+        exportedCount,
+      };
+    }
+  );
 
   registerSecureHandler('shell:open-path-in-folder', (_event, filePath: string): void => {
     const validatedPath = validateOpenPathInFolder(filePath);
@@ -833,7 +898,10 @@ async function runE2eVerification(reportPath: string): Promise<void> {
     } catch {
       // Ignore write error on exit
     }
-    await queueManager.shutdownAll();
+    await Promise.all([
+      queueManager.shutdownAll(),
+      previewManager.shutdownAll(),
+    ]);
     app.exit(passed ? 0 : 1);
   }
 }
@@ -845,6 +913,14 @@ app.on('web-contents-created', (_event, contents) => {
 app.whenReady().then(() => {
   configureSessionSecurity();
   registerIpcHandlers();
+
+  if (!isE2eMode) {
+    const { jobs, recoveredInterruptedJobs } = loadPersistedQueue();
+    if (jobs.length > 0) {
+      queueManager.loadPersistedJobs(jobs, recoveredInterruptedJobs);
+    }
+  }
+
   mainWindow = createMainWindow();
 
   if (e2eVerifyReportPath) {
@@ -869,7 +945,14 @@ app.on('before-quit', (event) => {
   if (isQuitting) return;
   isQuitting = true;
   event.preventDefault();
-  void queueManager.shutdownAll().finally(() => {
+  void Promise.all([
+    queueManager.shutdownAll(),
+    previewManager.shutdownAll(),
+  ]).finally(() => {
     app.quit();
   });
+});
+
+app.on('will-quit', () => {
+  void previewManager.shutdownAll();
 });

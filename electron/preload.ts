@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'ele
 import type {
   AppSettings,
   FileDialogFilter,
+  HistoryExportFormat,
   MediaForgeApi,
   OperationConfig,
   ProgressUpdate,
@@ -41,6 +42,12 @@ const api: MediaForgeApi = {
 
   startQueue: () => ipcRenderer.invoke('queue:start'),
 
+  resumeQueue: () => ipcRenderer.invoke('queue:resume'),
+
+  retryJob: (jobId: string) => ipcRenderer.invoke('queue:retry', jobId),
+
+  reorderQueue: (orderedJobIds: string[]) => ipcRenderer.invoke('queue:reorder', orderedJobIds),
+
   cancelJob: (jobId: string) => ipcRenderer.invoke('queue:cancel-job', jobId),
 
   removeJob: (jobId: string) => ipcRenderer.invoke('queue:remove-job', jobId),
@@ -48,6 +55,15 @@ const api: MediaForgeApi = {
   clearFinishedJobs: () => ipcRenderer.invoke('queue:clear-finished'),
 
   getJobs: () => ipcRenderer.invoke('queue:get-jobs'),
+
+  listHistory: () => ipcRenderer.invoke('history:list'),
+
+  removeHistoryEntry: (entryId: string) => ipcRenderer.invoke('history:remove', entryId),
+
+  clearHistory: () => ipcRenderer.invoke('history:clear'),
+
+  exportHistory: (format?: HistoryExportFormat) =>
+    ipcRenderer.invoke('history:export', format),
 
   openPathInFolder: (filePath: string) =>
     ipcRenderer.invoke('shell:open-path-in-folder', filePath),

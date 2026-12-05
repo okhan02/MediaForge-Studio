@@ -272,6 +272,8 @@ export interface JobQueueDependencies {
   onQueueUpdated: (jobs: QueueJob[]) => void;
   onJobProgress: (progress: ProgressUpdate) => void;
   onJobLog: (payload: { jobId: string; line: string }) => void;
+  persistQueue?: (jobs: QueueJob[]) => void;
+  onJobTerminal?: (job: QueueJob) => void;
 }
 
 function hasChildExited(child: ChildProcess): boolean {
@@ -311,8 +313,24 @@ export class JobQueueManager {
     this.deps = deps;
   }
 
+  private cloneJob(job: QueueJob): QueueJob {
+    return {
+      ...job,
+      args: Array.isArray(job.args) ? [...job.args] : [],
+      logs: Array.isArray(job.logs) ? [...job.logs] : [],
+      progress: job.progress ? { ...job.progress } : null,
+      verification: job.verification ? { ...job.verification } : undefined,
+    };
+  }
+
   private emitQueueUpdated(): void {
-    this.deps.onQueueUpdated(this.getJobs());
+    const snapshot = this.getJobs();
+    this.deps.persistQueue?.(snapshot);
+    this.deps.onQueueUpdated(snapshot);
+  }
+
+  private notifyJobTerminal(job: QueueJob): void {
+    this.deps.onJobTerminal?.(this.cloneJob(job));
   }
 
   private appendLog(job: QueueJob, rawLine: string): void {
@@ -338,13 +356,26 @@ export class JobQueueManager {
   }
 
   getJobs(): QueueJob[] {
-    return this.jobs.map((job) => ({
-      ...job,
-      args: [...job.args],
-      logs: [...job.logs],
-      progress: job.progress ? { ...job.progress } : null,
-      verification: job.verification ? { ...job.verification } : undefined,
-    }));
+    return this.jobs.map((job) => this.cloneJob(job));
+  }
+
+  /**
+   * Hydrates the queue from persisted storage on startup without auto-starting FFmpeg.
+   */
+  loadPersistedJobs(jobs: QueueJob[], recoveredInterruptedJobs: QueueJob[] = []): void {
+    this.jobs = jobs.map((job) => this.cloneJob(job));
+    this.jobLogBytes.clear();
+    for (const job of this.jobs) {
+      let bytes = 0;
+      for (const line of job.logs) {
+        bytes += Buffer.byteLength(line, 'utf8');
+      }
+      this.jobLogBytes.set(job.id, bytes);
+    }
+    for (const interrupted of recoveredInterruptedJobs) {
+      this.notifyJobTerminal(interrupted);
+    }
+    this.deps.onQueueUpdated(this.getJobs());
   }
 
   async enqueue(
@@ -444,7 +475,158 @@ export class JobQueueManager {
     }
   }
 
+  async resumeQueue(): Promise<void> {
+    await this.startQueue();
+  }
+
+  /**
+   * Re-queues a failed, cancelled, or interrupted job with a reset state while
+   * preserving `-n` overwrite safety and output collision checks.
+   */
+  async retryJob(jobId: string): Promise<QueueJob | null> {
+    const job = this.jobs.find((j) => j.id === jobId);
+    if (
+      !job ||
+      (job.status !== 'failed' &&
+        job.status !== 'cancelled' &&
+        job.status !== 'interrupted')
+    ) {
+      return null;
+    }
+
+    const env = await this.deps.getEnvironment();
+    const settings = this.deps.getSettings();
+    const ffmpegExe = env.ffmpeg.path ?? 'ffmpeg';
+
+    const reserved = new Set<string>();
+    for (const existing of this.jobs) {
+      if (
+        existing.id !== job.id &&
+        (existing.status === 'queued' || existing.status === 'running')
+      ) {
+        reserved.add(canonicalizeForCompare(existing.outputPath));
+      }
+    }
+
+    const validInput = assertValidLocalInputFile(job.config.inputPath);
+    if (
+      (job.config.subtitles.mode === 'soft_mux' ||
+        job.config.subtitles.mode === 'burn_in') &&
+      job.config.subtitles.subtitleFilePath?.trim()
+    ) {
+      assertValidLocalInputFile(job.config.subtitles.subtitleFilePath);
+    }
+
+    const built = buildFfmpegCommand(job.config, {
+      ffmpegExecutable: ffmpegExe,
+      shellSyntax: settings.shellSyntax,
+      defaultOutputDir: settings.defaultOutputDir,
+      defaultOutputSuffix: settings.defaultOutputSuffix,
+      fileExists: (candidate) =>
+        existsOrSymlink(candidate) || reserved.has(canonicalizeForCompare(candidate)),
+    });
+
+    if (!built.valid || !built.outputPath) {
+      const firstError =
+        built.warnings.find((w) => w.level === 'error')?.message ??
+        'Invalid FFmpeg operation configuration.';
+      throw new Error(firstError);
+    }
+
+    const validOutput = assertValidOutputTarget({
+      outputPath: built.outputPath,
+      inputPath: validInput.resolvedPath,
+      overwrite: job.config.overwrite,
+      outputDir: job.config.outputDir,
+      outputFileName: job.config.outputFileName,
+    });
+
+    if (!job.config.overwrite && reserved.has(validOutput.compareKey)) {
+      throw new Error(
+        'Destination file is already targeted by another pending or running job and overwrite (-n) is disabled.'
+      );
+    }
+
+    job.inputPath = built.inputPath;
+    job.outputPath = built.outputPath;
+    job.args = built.args;
+    job.commandLine = built.commandLine;
+    job.status = 'queued';
+    job.startedAt = undefined;
+    job.finishedAt = undefined;
+    job.progress = null;
+    job.logs = [];
+    job.exitCode = undefined;
+    job.error = undefined;
+    job.verification = undefined;
+    this.jobLogBytes.delete(job.id);
+
+    this.emitQueueUpdated();
+    return this.cloneJob(job);
+  }
+
+  /**
+   * Reorders `queued` jobs according to `orderedJobIds` without moving `running`
+   * or terminal jobs.
+   */
+  reorderQueue(orderedJobIds: string[]): QueueJob[] {
+    const queuedMap = new Map<string, QueueJob>();
+    const queuedOriginalOrder: QueueJob[] = [];
+    for (const job of this.jobs) {
+      if (job.status === 'queued') {
+        queuedMap.set(job.id, job);
+        queuedOriginalOrder.push(job);
+      }
+    }
+
+    if (queuedOriginalOrder.length <= 1) {
+      return this.getJobs();
+    }
+
+    const reorderedQueued: QueueJob[] = [];
+    const seen = new Set<string>();
+    for (const id of orderedJobIds) {
+      const match = queuedMap.get(id);
+      if (match && !seen.has(id)) {
+        seen.add(id);
+        reorderedQueued.push(match);
+      }
+    }
+    for (const job of queuedOriginalOrder) {
+      if (!seen.has(job.id)) {
+        reorderedQueued.push(job);
+      }
+    }
+
+    let cursor = 0;
+    this.jobs = this.jobs.map((job) => {
+      if (job.status === 'queued') {
+        const next = reorderedQueued[cursor];
+        cursor += 1;
+        return next;
+      }
+      return job;
+    });
+
+    this.emitQueueUpdated();
+    return this.getJobs();
+  }
+
   private async executeJob(job: QueueJob): Promise<void> {
+    if (job.status !== 'queued') return;
+    await this.executeJobInternal(job);
+    const status = job.status as string;
+    if (
+      status === 'completed' ||
+      status === 'failed' ||
+      status === 'cancelled' ||
+      status === 'interrupted'
+    ) {
+      this.notifyJobTerminal(job);
+    }
+  }
+
+  private async executeJobInternal(job: QueueJob): Promise<void> {
     if (job.status !== 'queued') return;
 
     this.runningJobId = job.id;
@@ -953,6 +1135,7 @@ export class JobQueueManager {
       job.status = 'cancelled';
       job.finishedAt = new Date().toISOString();
       this.emitQueueUpdated();
+      this.notifyJobTerminal(job);
       return true;
     }
 
@@ -1011,20 +1194,20 @@ export class JobQueueManager {
 
   async shutdownAll(): Promise<void> {
     const now = new Date().toISOString();
-    for (const job of this.jobs) {
-      if (job.status === 'queued') {
-        job.status = 'cancelled';
-        job.finishedAt = now;
-      }
-    }
-
     const child = this.activeChild;
-    if (!child) return;
-
     const runningJob = this.jobs.find((j) => j.id === this.runningJobId);
-    if (runningJob) {
-      runningJob.status = 'cancelled';
+
+    if (runningJob && runningJob.status === 'running') {
+      runningJob.status = 'interrupted';
+      runningJob.finishedAt = now;
+      runningJob.error = 'Interrupted when app closed; ready to retry';
+      this.emitQueueUpdated();
+      this.notifyJobTerminal(runningJob);
+    } else {
+      this.deps.persistQueue?.(this.getJobs());
     }
+
+    if (!child) return;
 
     await new Promise<void>((resolve) => {
       let done = false;

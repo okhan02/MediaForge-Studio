@@ -383,7 +383,47 @@ export interface PresetExportResult {
   exportedCount: number;
 }
 
-export type JobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+export type JobStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'interrupted';
+
+export type HistoryJobStatus = 'completed' | 'failed' | 'cancelled' | 'interrupted';
+
+export interface ProcessingHistoryEntry {
+  id: string;
+  jobId: string;
+  label: string;
+  status: HistoryJobStatus;
+  createdAt: string;
+  startedAt?: string;
+  finishedAt: string;
+  inputPath: string;
+  outputPath: string;
+  recipeId?: string;
+  videoCodec: VideoCodecOption;
+  audioCodec: AudioCodecOption;
+  outputContainer?: OutputContainer;
+  durationSec?: number;
+  outputDurationSec?: number;
+  inputSizeBytes?: number;
+  outputSizeBytes?: number;
+  targetSizeBytes?: number;
+  targetAchieved?: boolean;
+  errorMessage?: string;
+}
+
+export type HistoryExportFormat = 'json' | 'txt' | 'csv';
+
+export interface HistoryExportResult {
+  canceled: boolean;
+  filePath?: string;
+  format?: HistoryExportFormat;
+  exportedCount: number;
+}
 
 export interface ProgressUpdate {
   jobId: string;
@@ -453,17 +493,32 @@ export interface MediaForgeApi {
   saveFile: (defaultPath?: string) => Promise<string | null>;
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) => Promise<FfmpegEnvironment>;
   probeFile: (filePath: string) => Promise<MediaProbeResult>;
-  previewInFfplay: (filePath: string) => Promise<{ launched: boolean; pid?: number; error?: string }>;
+  previewInFfplay: (
+    filePath: string
+  ) => Promise<{
+    launched: boolean;
+    pid?: number;
+    error?: string;
+    activeCount?: number;
+    limit?: number;
+  }>;
   buildCommand: (
     config: OperationConfig,
     options?: { shellSyntax?: ShellSyntax; existingFilesCheck?: boolean }
   ) => Promise<BuiltCommand>;
   enqueueJobs: (items: Array<{ label?: string; config: OperationConfig }>) => Promise<QueueJob[]>;
   startQueue: () => Promise<void>;
+  resumeQueue: () => Promise<void>;
+  retryJob: (jobId: string) => Promise<QueueJob | null>;
+  reorderQueue: (orderedJobIds: string[]) => Promise<QueueJob[]>;
   cancelJob: (jobId: string) => Promise<boolean>;
   removeJob: (jobId: string) => Promise<boolean>;
   clearFinishedJobs: () => Promise<void>;
   getJobs: () => Promise<QueueJob[]>;
+  listHistory: () => Promise<ProcessingHistoryEntry[]>;
+  removeHistoryEntry: (entryId: string) => Promise<boolean>;
+  clearHistory: () => Promise<void>;
+  exportHistory: (format?: HistoryExportFormat) => Promise<HistoryExportResult>;
   openPathInFolder: (filePath: string) => Promise<void>;
   getPathForFile: (file: File) => string;
   listPresets: () => Promise<CustomPreset[]>;

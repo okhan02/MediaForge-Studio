@@ -943,7 +943,8 @@ textarea {
   background: var(--danger);
 }
 
-.progress-fill.cancelled {
+.progress-fill.cancelled,
+.progress-fill.interrupted {
   background: var(--warning);
 }
 
