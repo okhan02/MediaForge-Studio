@@ -11,11 +11,15 @@ import {
 import type {
   AppSettings,
   BuiltCommand,
+  CustomPreset,
   FfmpegEnvironment,
   MediaProbeResult,
   OperationConfig,
+  PresetExportResult,
+  PresetImportResult,
   QueueJob,
   RecipeDefinition,
+  SavePresetInput,
   ShellSyntax,
   SourceStreamMeta,
 } from '../shared/types';
@@ -24,6 +28,7 @@ import {
   createDefaultOperationConfig,
   findRecipeById,
 } from '../shared/recipes';
+import { applyPresetToConfig } from '../shared/presets';
 import { MediaInspector } from './components/MediaInspector';
 import { RecipeLibrary } from './components/RecipeLibrary';
 import { OperationBuilder } from './components/OperationBuilder';
@@ -97,6 +102,8 @@ export function App() {
   const [isProbing, setIsProbing] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
+  const [activePresetId, setActivePresetId] = useState<string | undefined>(undefined);
 
   const dragCounterRef = useRef(0);
   const buildSeqRef = useRef(0);
@@ -107,15 +114,17 @@ export function App() {
 
     const init = async () => {
       try {
-        const [loadedSettings, detectedEnv, initialJobs] = await Promise.all([
+        const [loadedSettings, detectedEnv, initialJobs, loadedPresets] = await Promise.all([
           window.mediaforge.getSettings(),
           window.mediaforge.detectEnvironment(),
           window.mediaforge.getJobs(),
+          window.mediaforge.listPresets(),
         ]);
         if (!mounted) return;
         setSettings(loadedSettings);
         setEnvironment(detectedEnv);
         setJobs(initialJobs);
+        setCustomPresets(loadedPresets);
         if (loadedSettings.overwriteByDefault) {
           setOperationConfig((prev) => ({
             ...prev,
@@ -303,7 +312,41 @@ export function App() {
       }
       return next;
     });
+    setActivePresetId(undefined);
     setActiveTab('builder');
+  };
+
+  const handleApplyPreset = (preset: CustomPreset) => {
+    setOperationConfig((prev) => applyPresetToConfig(prev, preset));
+    setActivePresetId(preset.id);
+    setActiveTab('builder');
+  };
+
+  const handleSavePreset = async (input: SavePresetInput): Promise<CustomPreset> => {
+    const saved = await window.mediaforge.savePreset(input);
+    const refreshed = await window.mediaforge.listPresets();
+    setCustomPresets(refreshed);
+    setActivePresetId(saved.id);
+    return saved;
+  };
+
+  const handleDeletePreset = async (presetId: string): Promise<void> => {
+    await window.mediaforge.deletePreset(presetId);
+    setCustomPresets((prev) => prev.filter((p) => p.id !== presetId));
+    setActivePresetId((prev) => (prev === presetId ? undefined : prev));
+  };
+
+  const handleExportPresets = async (presetIds?: string[]): Promise<PresetExportResult> => {
+    return window.mediaforge.exportPresets(presetIds);
+  };
+
+  const handleImportPresets = async (): Promise<PresetImportResult> => {
+    const result = await window.mediaforge.importPresets();
+    if (!result.canceled && result.imported.length > 0) {
+      const refreshed = await window.mediaforge.listPresets();
+      setCustomPresets(refreshed);
+    }
+    return result;
   };
 
   const handleShellSyntaxChange = async (syntax: ShellSyntax) => {
@@ -535,8 +578,16 @@ export function App() {
           {activeTab === 'recipes' && (
             <RecipeLibrary
               environment={environment}
+              probeResult={probeResult}
               activeRecipeId={operationConfig.recipeId}
+              customPresets={customPresets}
+              activePresetId={activePresetId}
               onApplyRecipe={handleApplyRecipe}
+              onApplyPreset={handleApplyPreset}
+              onSavePreset={handleSavePreset}
+              onDeletePreset={handleDeletePreset}
+              onExportPresets={handleExportPresets}
+              onImportPresets={handleImportPresets}
             />
           )}
 
@@ -569,15 +620,17 @@ export function App() {
                   }));
                 }
               }}
-              onResetDefaults={() =>
+              onResetDefaults={() => {
+                setActivePresetId(undefined);
                 setOperationConfig((prev) => ({
                   ...createDefaultOperationConfig(
                     prev.inputPath,
                     settings.overwriteByDefault
                   ),
                   sourceMeta: prev.sourceMeta,
-                }))
-              }
+                }));
+              }}
+              onSavePreset={handleSavePreset}
             />
           )}
 
