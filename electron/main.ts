@@ -14,10 +14,14 @@ import path from 'node:path';
 import type {
   AppSettings,
   BuiltCommand,
+  CustomPreset,
   FfmpegEnvironment,
   FileDialogFilter,
   OperationConfig,
+  PresetExportResult,
+  PresetImportResult,
   QueueJob,
+  SavePresetInput,
   ShellSyntax,
 } from '../shared/types';
 import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } from '../shared/recipes';
@@ -25,6 +29,13 @@ import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
 import { detectFfmpegEnvironment } from './ffmpeg/detector';
 import { probeFile } from './ffmpeg/prober';
 import { JobQueueManager } from './ffmpeg/runner';
+import {
+  deletePreset,
+  exportPresetsToFile,
+  importPresetsFromFile,
+  loadPresets,
+  savePreset,
+} from './presets';
 import { validateLocalInputFile } from './security/pathSafety';
 import {
   assertAuthorizedSender,
@@ -37,7 +48,10 @@ import {
   validateOpenFilesOptions,
   validateOpenPathInFolder,
   validateOperationConfig,
+  validatePresetId,
+  validatePresetIdList,
   validateSaveFileDefaultPath,
+  validateSavePresetPayload,
   validateSettingsPatch,
   type SenderValidationOptions,
 } from './security/ipcValidator';
@@ -411,6 +425,71 @@ function registerIpcHandlers(): void {
   registerSecureHandler('shell:open-path-in-folder', (_event, filePath: string): void => {
     const validatedPath = validateOpenPathInFolder(filePath);
     shell.showItemInFolder(validatedPath);
+  });
+
+  registerSecureHandler('presets:list', (): CustomPreset[] => {
+    return loadPresets();
+  });
+
+  registerSecureHandler('presets:save', (_event, input: SavePresetInput): CustomPreset => {
+    const validated = validateSavePresetPayload(input);
+    return savePreset(validated);
+  });
+
+  registerSecureHandler('presets:delete', (_event, presetId: string): boolean => {
+    const validatedId = validatePresetId(presetId);
+    return deletePreset(validatedId);
+  });
+
+  registerSecureHandler(
+    'presets:export',
+    async (_event, presetIds?: string[]): Promise<PresetExportResult> => {
+      const validatedIds = validatePresetIdList(presetIds);
+      const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
+        title: 'Export Custom Presets',
+        defaultPath: 'mediaforge-presets.json',
+        filters: [{ name: 'MediaForge Preset Bundle', extensions: ['json'] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { canceled: true, exportedCount: 0 };
+      }
+      const exportedCount = exportPresetsToFile(
+        result.filePath,
+        validatedIds,
+        undefined,
+        app.getVersion()
+      );
+      return {
+        canceled: false,
+        filePath: result.filePath,
+        exportedCount,
+      };
+    }
+  );
+
+  registerSecureHandler('presets:import', async (): Promise<PresetImportResult> => {
+    const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
+      title: 'Import Custom Presets',
+      properties: ['openFile'],
+      filters: [{ name: 'MediaForge Preset Bundle', extensions: ['json'] }],
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return {
+        canceled: true,
+        imported: [],
+        skipped: [],
+        totalPresets: loadPresets().length,
+      };
+    }
+    const sourcePath = result.filePaths[0];
+    const { imported, skipped, totalPresets } = importPresetsFromFile(sourcePath);
+    return {
+      canceled: false,
+      filePath: sourcePath,
+      imported,
+      skipped,
+      totalPresets,
+    };
   });
 }
 

@@ -8,11 +8,13 @@ import type {
   OperationConfig,
   OutputContainer,
   ResolutionPreset,
+  SavePresetInput,
   ShellSyntax,
   SourceStreamMeta,
   SubtitleMode,
   VideoCodecOption,
 } from '../../shared/types';
+import { PresetValidationError, validateSavePresetInput } from '../../shared/presets';
 import { STARTER_RECIPES } from '../../shared/recipes';
 
 export const MAX_PATH_LENGTH = 4096;
@@ -841,4 +843,56 @@ export function validateEnqueueItems(
     const config = validateOperationConfig(obj.config, { allowEmptyInput: false });
     return { label, config };
   });
+}
+
+const PRESET_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
+
+/**
+ * Validates a `presets:save` payload.
+ */
+export function validateSavePresetPayload(input: unknown): SavePresetInput {
+  try {
+    return validateSavePresetInput(input);
+  } catch (err) {
+    if (err instanceof PresetValidationError) {
+      throw new IpcValidationError('INVALID_PAYLOAD', err.message);
+    }
+    throw err;
+  }
+}
+
+/**
+ * Validates a preset ID for `presets:delete` and `presets:export`.
+ */
+export function validatePresetId(presetId: unknown): string {
+  const id = assertSafeString(presetId, 'presetId', {
+    allowEmpty: false,
+    maxLength: 80,
+  }).trim();
+  if (!PRESET_ID_RE.test(id)) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      'presetId may only contain letters, numbers, hyphens, and underscores.'
+    );
+  }
+  return id;
+}
+
+/**
+ * Validates optional preset IDs array for `presets:export`.
+ */
+export function validatePresetIdList(presetIds: unknown): string[] | undefined {
+  if (presetIds === undefined || presetIds === null) {
+    return undefined;
+  }
+  if (!Array.isArray(presetIds)) {
+    throw new IpcValidationError('INVALID_PAYLOAD', 'presetIds must be an array.');
+  }
+  if (presetIds.length > MAX_ARRAY_ITEMS) {
+    throw new IpcValidationError(
+      'OUT_OF_RANGE',
+      `presetIds exceeds maximum of ${MAX_ARRAY_ITEMS} entries.`
+    );
+  }
+  return presetIds.map((id) => validatePresetId(id));
 }
