@@ -13,10 +13,13 @@ import type {
   BuiltCommand,
   CustomPreset,
   FfmpegEnvironment,
+  HistoryExportFormat,
+  HistoryExportResult,
   MediaProbeResult,
   OperationConfig,
   PresetExportResult,
   PresetImportResult,
+  ProcessingHistoryEntry,
   QueueJob,
   RecipeDefinition,
   SavePresetInput,
@@ -98,6 +101,8 @@ export function App() {
   );
   const [builtCommand, setBuiltCommand] = useState<BuiltCommand | null>(null);
   const [jobs, setJobs] = useState<QueueJob[]>([]);
+  const [historyEntries, setHistoryEntries] = useState<ProcessingHistoryEntry[]>([]);
+  const [hasRecoveredQueue, setHasRecoveredQueue] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isProbing, setIsProbing] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -114,16 +119,22 @@ export function App() {
 
     const init = async () => {
       try {
-        const [loadedSettings, detectedEnv, initialJobs, loadedPresets] = await Promise.all([
-          window.mediaforge.getSettings(),
-          window.mediaforge.detectEnvironment(),
-          window.mediaforge.getJobs(),
-          window.mediaforge.listPresets(),
-        ]);
+        const [loadedSettings, detectedEnv, initialJobs, loadedPresets, loadedHistory] =
+          await Promise.all([
+            window.mediaforge.getSettings(),
+            window.mediaforge.detectEnvironment(),
+            window.mediaforge.getJobs(),
+            window.mediaforge.listPresets(),
+            window.mediaforge.listHistory(),
+          ]);
         if (!mounted) return;
         setSettings(loadedSettings);
         setEnvironment(detectedEnv);
         setJobs(initialJobs);
+        setHistoryEntries(loadedHistory);
+        setHasRecoveredQueue(
+          initialJobs.some((j) => j.status === 'queued' || j.status === 'interrupted')
+        );
         setCustomPresets(loadedPresets);
         if (loadedSettings.overwriteByDefault) {
           setOperationConfig((prev) => ({
@@ -143,6 +154,17 @@ export function App() {
 
     const unsubQueue = window.mediaforge.onQueueUpdated((updatedJobs) => {
       setJobs(updatedJobs);
+      if (updatedJobs.every((j) => j.status !== 'queued' && j.status !== 'interrupted')) {
+        setHasRecoveredQueue(false);
+      }
+      void window.mediaforge
+        .listHistory()
+        .then((entries) => {
+          if (mounted) setHistoryEntries(entries);
+        })
+        .catch(() => {
+          // Ignore transient history refresh errors during queue updates
+        });
     });
 
     const unsubProgress = window.mediaforge.onJobProgress((progress) => {
@@ -637,8 +659,23 @@ export function App() {
           {activeTab === 'queue' && (
             <BatchQueue
               jobs={jobs}
+              historyEntries={historyEntries}
+              hasRecoveredQueue={hasRecoveredQueue}
               onAddBatchFiles={handleAddBatchFiles}
-              onStartQueue={() => window.mediaforge.startQueue()}
+              onStartQueue={async () => {
+                setHasRecoveredQueue(false);
+                await window.mediaforge.startQueue();
+              }}
+              onResumeQueue={async () => {
+                setHasRecoveredQueue(false);
+                await window.mediaforge.resumeQueue();
+              }}
+              onRetryJob={async (jobId) => {
+                await window.mediaforge.retryJob(jobId);
+              }}
+              onReorderQueue={async (orderedJobIds) => {
+                await window.mediaforge.reorderQueue(orderedJobIds);
+              }}
               onCancelJob={async (jobId) => {
                 await window.mediaforge.cancelJob(jobId);
               }}
@@ -647,6 +684,19 @@ export function App() {
               }}
               onClearFinished={() => window.mediaforge.clearFinishedJobs()}
               onOpenPathInFolder={(filePath) => window.mediaforge.openPathInFolder(filePath)}
+              onRemoveHistoryEntry={async (entryId) => {
+                const removed = await window.mediaforge.removeHistoryEntry(entryId);
+                if (removed) {
+                  setHistoryEntries((prev) => prev.filter((e) => e.id !== entryId));
+                }
+              }}
+              onClearHistory={async () => {
+                await window.mediaforge.clearHistory();
+                setHistoryEntries([]);
+              }}
+              onExportHistory={(format: HistoryExportFormat): Promise<HistoryExportResult> =>
+                window.mediaforge.exportHistory(format)
+              }
             />
           )}
         </div>
