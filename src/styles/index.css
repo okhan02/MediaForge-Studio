@@ -67,8 +67,19 @@ body,
 
 /* Focus Accessibility */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #60a5fa;
   outline-offset: 2px;
+}
+
+.btn:focus-visible,
+.nav-tab:focus-visible,
+.filter-tab:focus-visible,
+.shell-toggle-btn:focus-visible,
+.dropzone:focus-visible,
+.stream-selectable:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22);
 }
 
 code,
@@ -517,11 +528,12 @@ textarea {
   transition: border-color 0.15s ease;
 }
 
-.input:focus,
-.select:focus {
-  outline: none;
+.input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 1px;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28);
 }
 
 .input-row {
@@ -1166,4 +1178,95 @@ textarea {
   color: #fecaca;
   background-color: var(--danger-subtle);
   border-color: rgba(239, 68, 68, 0.35);
+}
+
+/* R10-D Search Clear Button & Offline Error Explanations */
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.search-clear-btn:hover {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.error-explainer-card {
+  background-color: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.error-explainer-card.severity-error {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.error-explainer-card.severity-warning {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.error-explainer-card.severity-info {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.error-explainer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.error-explainer-suggestions {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kbd-hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-app);
+  color: var(--text-muted);
 }

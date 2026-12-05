@@ -41,6 +41,13 @@ import { SettingsModal } from './components/SettingsModal';
 
 type AppTab = 'inspector' | 'recipes' | 'builder' | 'queue';
 
+const APP_TABS: ReadonlyArray<{ id: AppTab; label: string; shortcut: string }> = [
+  { id: 'inspector', label: 'Media Inspector', shortcut: 'Ctrl+1' },
+  { id: 'recipes', label: 'Recipe Library', shortcut: 'Ctrl+2' },
+  { id: 'builder', label: 'Operation Builder', shortcut: 'Ctrl+3' },
+  { id: 'queue', label: 'Batch Queue', shortcut: 'Ctrl+4' },
+];
+
 const DEFAULT_SETTINGS: AppSettings = {
   ffmpegPath: '',
   ffprobePath: '',
@@ -112,6 +119,12 @@ export function App() {
 
   const dragCounterRef = useRef(0);
   const buildSeqRef = useRef(0);
+  const tabRefs = useRef<Record<AppTab, HTMLButtonElement | null>>({
+    inspector: null,
+    recipes: null,
+    builder: null,
+    queue: null,
+  });
 
   // Initial load + IPC push subscriptions
   useEffect(() => {
@@ -269,6 +282,48 @@ export function App() {
       window.removeEventListener('mediaforge:inspect-file', handleInspectEvent);
     };
   }, [inspectFile]);
+
+  // Global keyboard shortcuts: Ctrl+1..4 to switch workspaces
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (isSettingsOpen || document.querySelector('[role="dialog"]')) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+        const tabMap: Record<string, AppTab> = {
+          '1': 'inspector',
+          '2': 'recipes',
+          '3': 'builder',
+          '4': 'queue',
+        };
+        const target = tabMap[e.key];
+        if (target) {
+          e.preventDefault();
+          setActiveTab(target);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [isSettingsOpen]);
+
+  const handleMainTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIdx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      nextIdx = (currentIdx + 1) % APP_TABS.length;
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      nextIdx = (currentIdx - 1 + APP_TABS.length) % APP_TABS.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = APP_TABS.length - 1;
+    }
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const nextTab = APP_TABS[nextIdx].id;
+      setActiveTab(nextTab);
+      tabRefs.current[nextTab]?.focus();
+    }
+  };
 
   const handleBrowseMediaFile = useCallback(
     async (switchToInspector = true) => {
@@ -480,11 +535,21 @@ export function App() {
           </div>
         </div>
 
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" role="tablist" aria-label="Main workspaces">
           <button
+            ref={(el) => {
+              tabRefs.current.inspector = el;
+            }}
+            id="main-tab-inspector"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'inspector'}
+            aria-controls="main-panel-inspector"
+            tabIndex={activeTab === 'inspector' ? 0 : -1}
             className={`nav-tab ${activeTab === 'inspector' ? 'active' : ''}`}
             onClick={() => setActiveTab('inspector')}
+            onKeyDown={(e) => handleMainTabKeyDown(e, 0)}
+            title="Media Inspector (Ctrl+1)"
             data-testid="tab-inspector"
           >
             <FileSearch size={16} />
@@ -492,9 +557,19 @@ export function App() {
           </button>
 
           <button
+            ref={(el) => {
+              tabRefs.current.recipes = el;
+            }}
+            id="main-tab-recipes"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'recipes'}
+            aria-controls="main-panel-recipes"
+            tabIndex={activeTab === 'recipes' ? 0 : -1}
             className={`nav-tab ${activeTab === 'recipes' ? 'active' : ''}`}
             onClick={() => setActiveTab('recipes')}
+            onKeyDown={(e) => handleMainTabKeyDown(e, 1)}
+            title="Recipe Library (Ctrl+2)"
             data-testid="tab-recipes"
           >
             <BookOpen size={16} />
@@ -502,9 +577,19 @@ export function App() {
           </button>
 
           <button
+            ref={(el) => {
+              tabRefs.current.builder = el;
+            }}
+            id="main-tab-builder"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'builder'}
+            aria-controls="main-panel-builder"
+            tabIndex={activeTab === 'builder' ? 0 : -1}
             className={`nav-tab ${activeTab === 'builder' ? 'active' : ''}`}
             onClick={() => setActiveTab('builder')}
+            onKeyDown={(e) => handleMainTabKeyDown(e, 2)}
+            title="Operation Builder (Ctrl+3)"
             data-testid="tab-builder"
           >
             <Sliders size={16} />
@@ -512,9 +597,19 @@ export function App() {
           </button>
 
           <button
+            ref={(el) => {
+              tabRefs.current.queue = el;
+            }}
+            id="main-tab-queue"
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'queue'}
+            aria-controls="main-panel-queue"
+            tabIndex={activeTab === 'queue' ? 0 : -1}
             className={`nav-tab ${activeTab === 'queue' ? 'active' : ''}`}
             onClick={() => setActiveTab('queue')}
+            onKeyDown={(e) => handleMainTabKeyDown(e, 3)}
+            title="Batch Queue (Ctrl+4)"
             data-testid="tab-queue"
           >
             <ListOrdered size={16} />
@@ -584,7 +679,12 @@ export function App() {
 
       {/* Main Content + Docked CommandPreview */}
       <main className="main-column">
-        <div className="workspace-scroll">
+        <div
+          className="workspace-scroll"
+          role="tabpanel"
+          id={`main-panel-${activeTab}`}
+          aria-labelledby={`main-tab-${activeTab}`}
+        >
           {activeTab === 'inspector' && (
             <MediaInspector
               probeResult={probeResult}
