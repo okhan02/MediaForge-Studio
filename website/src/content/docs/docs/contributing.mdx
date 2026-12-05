@@ -1,0 +1,54 @@
+---
+title: Contributing to MediaForge Studio
+description: How to contribute code, documentation, bug reports, and security disclosures to MediaForge Studio.
+---
+
+Contributions to **MediaForge Studio** are welcome under the [Apache License, Version 2.0](https://github.com/okhan02/MediaForge-Studio/blob/main/LICENSE).
+
+## Community Standards & Policies
+
+- **[CONTRIBUTING.md](https://github.com/okhan02/MediaForge-Studio/blob/main/CONTRIBUTING.md)**: Development setup, safety invariants, and pull request checklist.
+- **[CODE_OF_CONDUCT.md](https://github.com/okhan02/MediaForge-Studio/blob/main/CODE_OF_CONDUCT.md)**: Expected community behavior and reporting guidelines.
+- **[SECURITY.md](https://github.com/okhan02/MediaForge-Studio/blob/main/SECURITY.md)**: Private vulnerability reporting via [GitHub Security Advisories](https://github.com/okhan02/MediaForge-Studio/security/advisories/new). Please **do not** open public issues for security vulnerabilities.
+
+## Issue & Pull Request Templates
+
+- **Bug Reports & Feature Requests**: Use the templates in [`.github/ISSUE_TEMPLATE/`](https://github.com/okhan02/MediaForge-Studio/tree/main/.github/ISSUE_TEMPLATE).
+- **Pull Requests**: Follow [`.github/PULL_REQUEST_TEMPLATE.md`](https://github.com/okhan02/MediaForge-Studio/blob/main/.github/PULL_REQUEST_TEMPLATE.md) and confirm all required checks pass.
+
+## Core Safety & Architecture Rules
+
+1. **Preserve `-n` Overwrite Protection**: Never remove `-n` as the default flag or allow auto-generated output paths to equal the input path. `-y` must remain an explicit opt-in.
+2. **Preserve the Explicit Execution Gate**: Inspection, recipe selection, and command preview must never spawn `ffmpeg` or `ffplay` without explicit user action.
+3. **Keep `commandBuilder.ts` Pure**: `electron/ffmpeg/commandBuilder.ts` must have no direct `fs` or `electron` imports.
+4. **Maintain Electron Sandbox Isolation**: Keep `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`. Renderer code in `src/` must never import Node or Electron built-ins directly.
+5. **Do Not Modify `toolkit/`**: The bundled `toolkit/` directory is a read-only reference copy.
+6. **Do Not Commit Media Files**: Keep test fixtures synthetic and generated in temporary directories.
+
+## Running Local Checks
+
+### Desktop App (Repository Root)
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build
+```
+
+Optional synthetic FFmpeg E2E check (requires `ffmpeg`/`ffprobe` installed):
+
+```bash
+npm run test:e2e
+```
+
+### Website (`website/`)
+
+```bash
+npm --prefix website ci
+npm --prefix website run check:releases
+npm --prefix website run check:docs
+npm --prefix website run check:demos
+npm --prefix website run check:a11y
+npm --prefix website run build
+```

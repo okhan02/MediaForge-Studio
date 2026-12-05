@@ -1,0 +1,438 @@
+---
+import { DEMO_OPERATIONS } from '../demos/commandPreviewSim';
+---
+
+<div class="mf-callout">
+  <strong>Static Browser Simulation:</strong> These interactive tools run 100% in your browser to demonstrate MediaForge Studio's command generation and target-size bitrate math. They never execute FFmpeg, access local files, or make network calls.
+</div>
+
+<div class="mf-demo-stack">
+  <!-- 1. Command Preview Playground -->
+  <section class="mf-card mf-demo-panel" aria-labelledby="demo-cmd-heading">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+      <div>
+        <h2 id="demo-cmd-heading" style="margin: 0 0 0.25rem; font-size: 1.35rem;">
+          1. Command Preview Playground
+        </h2>
+        <p style="margin: 0; color: var(--mf-text-secondary); font-size: 0.9rem;">
+          Test PowerShell vs. Bash quoting, spaces/Unicode filenames, and default <code>-n</code> overwrite protection.
+        </p>
+      </div>
+      <span class="mf-badge mf-badge-info">Client-Side Simulation</span>
+    </div>
+
+    <div class="mf-demo-form-grid">
+      <div class="mf-field">
+        <label for="demo-op">Operation</label>
+        <select id="demo-op" class="mf-input">
+          {
+            DEMO_OPERATIONS.map((op) => (
+              <option value={op.id}>{op.label}</option>
+            ))
+          }
+        </select>
+      </div>
+
+      <div class="mf-field">
+        <label for="demo-shell">Shell Syntax</label>
+        <select id="demo-shell" class="mf-input">
+          <option value="powershell">PowerShell (Windows)</option>
+          <option value="bash">Bash (macOS / Linux)</option>
+        </select>
+      </div>
+
+      <div class="mf-field">
+        <label for="demo-input-file">Input File Path / Name</label>
+        <input
+          id="demo-input-file"
+          class="mf-input"
+          type="text"
+          value="C:\Videos\My Vacation (2026) — clip.mkv"
+        />
+      </div>
+
+      <div class="mf-field">
+        <label for="demo-output-file">Custom Output Name (optional)</label>
+        <input
+          id="demo-output-file"
+          class="mf-input"
+          type="text"
+          placeholder="Leave blank for smart suffix"
+        />
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 1rem 0;">
+      <label class="mf-checkbox">
+        <input id="demo-collision" type="checkbox" />
+        <span>Simulate existing file collision (adds <code>_1</code> suffix when <code>-n</code> is active)</span>
+      </label>
+
+      <label class="mf-checkbox">
+        <input id="demo-overwrite" type="checkbox" />
+        <span>Enable explicit overwrite (<code>-y</code> instead of default <code>-n</code>)</span>
+      </label>
+    </div>
+
+    <div id="demo-cmd-live" aria-live="polite">
+      <div id="demo-cmd-warning" class="mf-callout mf-callout-warning" style="display: none; margin: 0.75rem 0;"></div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.45rem; flex-wrap: wrap;">
+        <span style="font-size: 0.85rem; color: var(--mf-text-secondary);">
+          Derived Output: <code id="demo-output-path"></code>
+        </span>
+        <button type="button" id="demo-copy-btn" class="mf-btn mf-btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.82rem;">
+          Copy Command
+        </button>
+      </div>
+
+      <pre class="mf-code-block" style="margin: 0 0 1rem;"><code id="demo-cmd-output"></code></pre>
+
+      <div class="mf-table-wrap">
+        <table class="mf-table">
+          <thead>
+            <tr>
+              <th>Flag</th>
+              <th>Explanation</th>
+            </tr>
+          </thead>
+          <tbody id="demo-flag-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Target-Size Bitrate Calculator -->
+  <section class="mf-card mf-demo-panel" aria-labelledby="demo-bitrate-heading">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+      <div>
+        <h2 id="demo-bitrate-heading" style="margin: 0 0 0.25rem; font-size: 1.35rem;">
+          2. Target-Size Bitrate Calculator
+        </h2>
+        <p style="margin: 0; color: var(--mf-text-secondary); font-size: 0.9rem;">
+          Mirrors <code>shared/compression.ts</code> overhead budgeting and 1-pass / 2-pass video bitrate math.
+        </p>
+      </div>
+      <span class="mf-badge mf-badge-info">1 MB = 1 MiB · 1 GB = 1 GiB</span>
+    </div>
+
+    <div class="mf-demo-form-grid">
+      <div class="mf-field">
+        <label for="calc-duration">Duration (seconds)</label>
+        <input id="calc-duration" class="mf-input" type="number" min="1" step="1" value="120" />
+      </div>
+
+      <div class="mf-field">
+        <label for="calc-size">Target File Size</label>
+        <div style="display: flex; gap: 0.5rem;">
+          <input id="calc-size" class="mf-input" type="number" min="1" step="0.5" value="25" />
+          <select id="calc-unit" class="mf-input" style="max-width: 90px;" aria-label="Target size unit">
+            <option value="MB">MB</option>
+            <option value="GB">GB</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mf-field">
+        <label for="calc-container">Container</label>
+        <select id="calc-container" class="mf-input">
+          <option value="mp4">MP4 (1.5% overhead)</option>
+          <option value="mov">MOV (1.5% overhead)</option>
+          <option value="mkv">MKV (1.0% overhead)</option>
+          <option value="webm">WebM (1.2% overhead)</option>
+        </select>
+      </div>
+
+      <div class="mf-field">
+        <label for="calc-codec">Video Encoder</label>
+        <select id="calc-codec" class="mf-input">
+          <option value="libx264">H.264 (libx264 · Software · 2-Pass)</option>
+          <option value="libx265">H.265 (libx265 · Software · 2-Pass)</option>
+          <option value="libvpx-vp9">VP9 (libvpx-vp9 · Software · 2-Pass)</option>
+          <option value="libaom-av1">AV1 (libaom-av1 · Software · 2-Pass)</option>
+          <option value="h264_nvenc">H.264 (NVIDIA NVENC · 1-Pass)</option>
+          <option value="hevc_nvenc">H.265 (NVIDIA NVENC · 1-Pass)</option>
+          <option value="h264_qsv">H.264 (Intel QSV · 1-Pass)</option>
+          <option value="h264_amf">H.264 (AMD AMF · 1-Pass)</option>
+        </select>
+      </div>
+
+      <div class="mf-field">
+        <label for="calc-audio-kbps">Audio Bitrate (kbps, 0 = no audio)</label>
+        <input id="calc-audio-kbps" class="mf-input" type="number" min="0" max="1536" step="16" value="128" />
+      </div>
+
+      <div class="mf-field" style="justify-content: flex-end;">
+        <label class="mf-checkbox" style="padding-bottom: 0.45rem;">
+          <input id="calc-twopass" type="checkbox" checked />
+          <span>Prefer 2-pass encoding (when supported)</span>
+        </label>
+      </div>
+    </div>
+
+    <div id="calc-live" aria-live="polite" style="margin-top: 1.25rem;">
+      <div id="calc-warnings" style="display: none;"></div>
+      <div class="mf-grid-3" id="calc-stats">
+        <div class="mf-stat-box">
+          <span class="mf-stat-label">Target Video Bitrate</span>
+          <strong class="mf-stat-value" id="stat-vbitrate">—</strong>
+        </div>
+        <div class="mf-stat-box">
+          <span class="mf-stat-label">Encoding Mode</span>
+          <strong class="mf-stat-value" id="stat-mode">—</strong>
+        </div>
+        <div class="mf-stat-box">
+          <span class="mf-stat-label">Estimated Output Size</span>
+          <strong class="mf-stat-value" id="stat-est">—</strong>
+        </div>
+      </div>
+      <p id="calc-breakdown" style="margin: 0.9rem 0 0; color: var(--mf-text-secondary); font-size: 0.88rem;"></p>
+    </div>
+  </section>
+</div>
+
+<style>
+  .mf-demo-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .mf-demo-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (max-width: 780px) {
+    .mf-demo-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .mf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .mf-field label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--mf-text-primary);
+  }
+
+  .mf-input {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    background-color: var(--mf-bg-app);
+    border: 1px solid var(--mf-border);
+    border-radius: var(--mf-radius-sm);
+    color: var(--mf-text-primary);
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+
+  .mf-input:focus-visible {
+    outline: 2px solid var(--mf-accent);
+    outline-offset: 1px;
+  }
+
+  .mf-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    color: var(--mf-text-secondary);
+    cursor: pointer;
+  }
+
+  .mf-stat-box {
+    background-color: var(--mf-bg-app);
+    border: 1px solid var(--mf-border);
+    border-radius: var(--mf-radius-md);
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .mf-stat-label {
+    font-size: 0.78rem;
+    color: var(--mf-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .mf-stat-value {
+    font-size: 1.25rem;
+    color: var(--mf-text-primary);
+    font-family: var(--mf-font-mono);
+  }
+</style>
+
+<script>
+  import {
+    buildDemoCommand,
+    type DemoOperationId,
+    type DemoShellSyntax,
+  } from '../demos/commandPreviewSim';
+  import {
+    calculateDemoBitrate,
+    type DemoContainer,
+    type DemoVideoCodec,
+  } from '../demos/bitrateCalculatorSim';
+
+  const opEl = document.getElementById('demo-op') as HTMLSelectElement | null;
+  const shellEl = document.getElementById('demo-shell') as HTMLSelectElement | null;
+  const inputEl = document.getElementById('demo-input-file') as HTMLInputElement | null;
+  const outputEl = document.getElementById('demo-output-file') as HTMLInputElement | null;
+  const collisionEl = document.getElementById('demo-collision') as HTMLInputElement | null;
+  const overwriteEl = document.getElementById('demo-overwrite') as HTMLInputElement | null;
+  const cmdOutputEl = document.getElementById('demo-cmd-output');
+  const outPathEl = document.getElementById('demo-output-path');
+  const cmdWarnEl = document.getElementById('demo-cmd-warning');
+  const flagRowsEl = document.getElementById('demo-flag-rows');
+  const copyBtn = document.getElementById('demo-copy-btn') as HTMLButtonElement | null;
+
+  function renderCommandDemo() {
+    if (!opEl || !shellEl || !inputEl || !cmdOutputEl || !outPathEl || !cmdWarnEl || !flagRowsEl) {
+      return;
+    }
+    const result = buildDemoCommand({
+      operation: opEl.value as DemoOperationId,
+      inputFile: inputEl.value,
+      outputFile: outputEl?.value,
+      shellSyntax: shellEl.value as DemoShellSyntax,
+      overwrite: Boolean(overwriteEl?.checked),
+      simulateCollision: Boolean(collisionEl?.checked),
+    });
+
+    cmdOutputEl.textContent = result.command;
+    outPathEl.textContent = result.outputPath;
+
+    if (result.warning) {
+      cmdWarnEl.style.display = 'block';
+      cmdWarnEl.textContent = result.warning;
+    } else {
+      cmdWarnEl.style.display = 'none';
+      cmdWarnEl.textContent = '';
+    }
+
+    flagRowsEl.innerHTML = '';
+    for (const item of result.explanations) {
+      const tr = document.createElement('tr');
+      const tdFlag = document.createElement('td');
+      const code = document.createElement('code');
+      code.textContent = item.flag;
+      tdFlag.appendChild(code);
+
+      const tdExp = document.createElement('td');
+      tdExp.textContent = item.explanation;
+
+      tr.appendChild(tdFlag);
+      tr.appendChild(tdExp);
+      flagRowsEl.appendChild(tr);
+    }
+  }
+
+  [opEl, shellEl, inputEl, outputEl, collisionEl, overwriteEl].forEach((el) => {
+    el?.addEventListener('input', renderCommandDemo);
+    el?.addEventListener('change', renderCommandDemo);
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    const text = cmdOutputEl?.textContent ?? '';
+    if (!text) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy Command';
+      }, 1600);
+    } catch {
+      copyBtn.textContent = 'Copy failed';
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy Command';
+      }, 1600);
+    }
+  });
+
+  // Bitrate Calculator
+  const durEl = document.getElementById('calc-duration') as HTMLInputElement | null;
+  const sizeEl = document.getElementById('calc-size') as HTMLInputElement | null;
+  const unitEl = document.getElementById('calc-unit') as HTMLSelectElement | null;
+  const containerEl = document.getElementById('calc-container') as HTMLSelectElement | null;
+  const codecEl = document.getElementById('calc-codec') as HTMLSelectElement | null;
+  const audioEl = document.getElementById('calc-audio-kbps') as HTMLInputElement | null;
+  const twoPassEl = document.getElementById('calc-twopass') as HTMLInputElement | null;
+  const warnBox = document.getElementById('calc-warnings');
+  const vBitrateEl = document.getElementById('stat-vbitrate');
+  const modeEl = document.getElementById('stat-mode');
+  const estEl = document.getElementById('stat-est');
+  const breakdownEl = document.getElementById('calc-breakdown');
+
+  function formatMb(bytes: number): string {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function renderBitrateCalc() {
+    if (!durEl || !sizeEl || !unitEl || !containerEl || !codecEl || !audioEl || !twoPassEl) return;
+    if (!warnBox || !vBitrateEl || !modeEl || !estEl || !breakdownEl) return;
+
+    const res = calculateDemoBitrate({
+      durationSec: Number(durEl.value),
+      targetSizeValue: Number(sizeEl.value),
+      targetSizeUnit: unitEl.value as 'MB' | 'GB',
+      container: containerEl.value as DemoContainer,
+      videoCodec: codecEl.value as DemoVideoCodec,
+      audioBitrateKbps: Number(audioEl.value),
+      twoPass: twoPassEl.checked,
+    });
+
+    if (res.warnings.length > 0) {
+      warnBox.style.display = 'block';
+      warnBox.className = 'mf-callout mf-callout-warning';
+      warnBox.textContent = res.warnings.join(' ');
+    } else {
+      warnBox.style.display = 'none';
+      warnBox.textContent = '';
+    }
+
+    if (!res.valid) {
+      vBitrateEl.textContent = 'Invalid';
+      modeEl.textContent = '—';
+      estEl.textContent = '—';
+      breakdownEl.textContent = res.errorMessage ?? 'Adjust inputs to compute a valid bitrate.';
+      return;
+    }
+
+    vBitrateEl.textContent = `${res.videoBitrateKbps} kbps`;
+    modeEl.textContent = res.twoPassEnabled ? '2-Pass' : '1-Pass';
+    estEl.textContent = formatMb(res.estimatedOutputBytes);
+    breakdownEl.textContent =
+      `Budget breakdown: Video ${formatMb(res.videoBytesBudget)} (${res.videoBitrateKbps} kbps) + ` +
+      `Audio ${formatMb(res.audioBytesBudget)} (${res.audioBitrateKbps} kbps) + ` +
+      `Container Overhead ${formatMb(res.containerOverheadBytes)} (${res.containerOverheadPercent}%).`;
+  }
+
+  [durEl, sizeEl, unitEl, containerEl, codecEl, audioEl, twoPassEl].forEach((el) => {
+    el?.addEventListener('input', renderBitrateCalc);
+    el?.addEventListener('change', renderBitrateCalc);
+  });
+
+  renderCommandDemo();
+  renderBitrateCalc();
+</script>

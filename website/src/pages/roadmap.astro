@@ -1,0 +1,82 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { renderInlineMarkdownHtml } from '../data/changelog';
+import { getRoadmapCatalog } from '../data/roadmap';
+
+const catalog = getRoadmapCatalog();
+
+function badgeClass(status: string): string {
+  if (status === 'published') return 'mf-badge-success';
+  if (status === 'in-development') return 'mf-badge-info';
+  return 'mf-badge-warning';
+}
+---
+
+<SiteLayout
+  title="Roadmap — MediaForge Studio"
+  description="MediaForge Studio product roadmap synced from ROADMAP.md, separating published v0.1.0 from in-development and planned milestones."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Roadmap</h1>
+      <p>
+        Published baseline, active v0.2.0 development milestones, and planned long-term direction.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <div class="mf-callout mf-callout-warning">
+      <strong>Published vs. Planned:</strong> Only <strong>v0.1.0</strong> is currently published as a downloadable release. Items marked <em>Merged on main</em> or <em>In development</em> are part of unreleased <code>v0.2.0</code> work.
+    </div>
+
+    <div class="mf-table-wrap" style="margin-top: 1.5rem;">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Milestone / Version</th>
+            <th>Focus</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>v0.1.0</strong></td>
+            <td>Initial public release: Media Inspector, 11 starter recipes, Operation Builder, Command Preview, Batch Queue, Windows NSIS &amp; portable</td>
+            <td><span class="mf-badge mf-badge-success">Published (2026-12-04)</span></td>
+          </tr>
+          {catalog.milestones
+            .filter((m) => m.milestone.toLowerCase() !== 'v0.1.0')
+            .map((item) => (
+              <tr>
+                <td><strong>{item.milestone}</strong></td>
+                <td set:html={renderInlineMarkdownHtml(item.focus)} />
+                <td>
+                  <span class:list={['mf-badge', badgeClass(item.statusBadge)]}>
+                    {item.statusLabel}
+                  </span>
+                </td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </div>
+
+    {catalog.baseline.length > 0 && (
+      <div style="margin-top: 2.25rem;">
+        <h2 class="mf-section-title">Current Release &amp; Baseline</h2>
+        <div class="mf-card">
+          <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
+            {catalog.baseline.map((entry) => (
+              <li style="margin-bottom: 0.45rem;" set:html={renderInlineMarkdownHtml(entry)} />
+            ))}
+          </ul>
+        </div>
+      </div>
+    )}
+
+    <p style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--mf-text-muted);">
+      Roadmap data source: <code>{catalog.source}</code>.
+    </p>
+  </section>
+</SiteLayout>

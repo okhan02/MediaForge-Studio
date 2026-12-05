@@ -1,0 +1,66 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getChangelogCatalog, renderInlineMarkdownHtml } from '../data/changelog';
+
+const catalog = getChangelogCatalog();
+---
+
+<SiteLayout
+  title="Changelog — MediaForge Studio"
+  description="Release history for MediaForge Studio, synced from CHANGELOG.md and distinguishing published v0.1.0 from unreleased main work."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Changelog</h1>
+      <p>
+        Notable changes to MediaForge Studio following Keep a Changelog and Semantic Versioning.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    {
+      catalog.releases.map((release) => (
+        <article class="mf-card" style="margin-bottom: 1.5rem;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
+            <h2 style="margin: 0; font-size: 1.3rem;">
+              [{release.version}]{release.date ? ` — ${release.date}` : ''}
+            </h2>
+            <span
+              class:list={[
+                'mf-badge',
+                release.status === 'published' ? 'mf-badge-success' : 'mf-badge-info',
+              ]}
+            >
+              {release.statusLabel}
+            </span>
+          </div>
+
+          {release.sections.map((section) => (
+            <div style="margin-top: 1rem;">
+              <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">{section.heading}</h3>
+              <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
+                {section.items.map((item) => (
+                  <li style="margin-bottom: 0.45rem;">
+                    <span set:html={renderInlineMarkdownHtml(item.text)} />
+                    {item.subitems.length > 0 && (
+                      <ul style="margin-top: 0.35rem; padding-left: 1.25rem;">
+                        {item.subitems.map((sub) => (
+                          <li style="margin-bottom: 0.3rem;" set:html={renderInlineMarkdownHtml(sub)} />
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </article>
+      ))
+    }
+
+    <p style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--mf-text-muted);">
+      Changelog data source: <code>{catalog.source}</code>.
+    </p>
+  </section>
+</SiteLayout>

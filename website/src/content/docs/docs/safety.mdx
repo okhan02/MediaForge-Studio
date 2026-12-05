@@ -1,0 +1,24 @@
+---
+title: Safety Guarantees
+description: Overwrite protection (-n), explicit execution gate, and sandboxed Electron IPC architecture in MediaForge Studio.
+---
+
+MediaForge Studio is built around strict safety invariants so you never lose source media or run unreviewed commands.
+
+## 1. Overwrite Protection by Default (`-n`)
+
+- Generated FFmpeg commands always include `-n` (refuse to overwrite) by default.
+- Output paths are derived to be distinct from the input path, with `_1`, `_2` collision suffixing when a target filename already exists.
+- Enabling overwrite (`-y`) requires an explicit user opt-in.
+
+## 2. Explicit Execution Gate
+
+- Selecting a recipe, inspecting a file with `ffprobe`, or editing options in the Operation Builder **never** spawns `ffmpeg` or `ffplay` automatically.
+- Execution starts only when you explicitly click **Preview in FFplay**, **Run Now**, or **Start Queue** (or **Resume Queue** for recovered jobs on `main`).
+
+## 3. Sandboxed Electron Architecture & IPC Validation
+
+- `BrowserWindow` runs with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
+- The renderer communicates with the main process solely through a narrow, typed `contextBridge` API (`electron/preload.ts`).
+- Commands are constructed from validated structured options and argument arrays in `electron/ffmpeg/commandBuilder.ts` rather than concatenating user-controlled strings into shell commands.
+- On `main` (v0.2.0 security hardening), `electron/security/ipcValidator.ts` validates sender frames and payloads across all 16 IPC handlers, and `electron/security/pathSafety.ts` enforces canonical path checks, reserved device name rejection, and pre-spawn revalidation.

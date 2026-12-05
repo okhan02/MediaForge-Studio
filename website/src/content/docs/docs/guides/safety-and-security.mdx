@@ -1,0 +1,26 @@
+---
+title: Safety & Security Model
+description: How MediaForge Studio protects source files and system boundaries with -n overwrite protection, path validation, IPC validation, and Electron sandboxing.
+---
+
+MediaForge Studio treats all media files, metadata, and renderer inputs as untrusted and enforces defense-in-depth across three layers.
+
+## 1. Overwrite Protection & Output Path Safety
+
+- **Default `-n` Flag**: `commandBuilder.ts` always emits `-n` (refuse to overwrite existing files) unless you explicitly enable overwrite (`-y`).
+- **Distinct Output Paths**: Output paths are automatically derived to differ from the input path, with `_1`, `_2` collision suffixing when a file already exists.
+- **Path Validation (`electron/security/pathSafety.ts`)**:
+  - Rejects empty paths, control characters, leading `-` (flag-like paths), URL/protocol prefixes (`http:`, `rtsp:`, `concat:`, etc.), Windows device namespaces (`\\.\`, `\\?\`), drive-relative paths, and Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`).
+  - Canonicalizes paths (`fs.realpathSync`) to catch symlink/junction cycles and input/output identity collisions.
+  - Re-validates input and output paths immediately before spawning `ffmpeg`.
+
+## 2. Explicit Execution Gate
+
+- Browsing files, inspecting metadata with `ffprobe`, choosing recipes, editing Operation Builder settings, and hydrating a persisted queue on startup **never** run `ffmpeg` or `ffplay`.
+- Process execution only begins on explicit user actions: **Preview in FFplay**, **Run Now**, **Start Queue**, or **Resume Queue**.
+
+## 3. Sandboxed Electron & Validated IPC
+
+- **Renderer Sandbox (`electron/main.ts`)**: `BrowserWindow` enforces `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`, with production Content Security Policy (CSP) and deny-all policies for `will-navigate`, `will-attach-webview`, `setWindowOpenHandler`, `setPermissionRequestHandler`, and `setPermissionCheckHandler`.
+- **Narrow Preload Bridge (`electron/preload.ts`)**: Exposes only a typed `window.mediaforge` API via `contextBridge.exposeInMainWorld`—no arbitrary filesystem, shell, or Node.js access.
+- **IPC Validation (`electron/security/ipcValidator.ts`)**: Every IPC channel validates sender frames and payloads against strict allowlists, string length bounds, and finite numeric ranges, returning sanitized error messages.

@@ -1,0 +1,30 @@
+---
+title: Batch Queue & Processing History
+description: Sequential batch execution, real-time progress telemetry, safe crash/close recovery, and JSON/TXT/CSV processing history export.
+---
+
+The **Batch Queue** executes single or multi-file jobs sequentially and keeps a verifiable record of every run.
+
+## Sequential Execution & Live Telemetry
+
+- Jobs run one at a time via `JobQueueManager` (`electron/ffmpeg/runner.ts`) using `spawn` with argument arrays (no shell).
+- FFmpeg emits structured progress over `-progress pipe:1`, surfacing **frame**, **FPS**, **bitrate**, **speed**, **percent**, **ETA**, and **Pass 1/2** / **Pass 2/2** status for 2-pass jobs.
+- A bounded live log viewer stores up to `500` lines (`512 KiB` cap) per job.
+- **Cancellation**: Clicking cancel sends `SIGINT` and falls back to `SIGKILL` if the process does not exit, cleaning up temporary 2-pass passlog directories.
+- **Post-Run `ffprobe` Verification**: Completed jobs are probed to record actual output duration, size, size reduction, and whether a target-size budget was achieved.
+
+## Persistent Queue & Safe Startup Recovery
+
+On `main` (`electron/queueStore.ts`), queue state is persisted atomically (`writeFileSync` to a temp file + `renameSync`) to `userData/queue.json` (bounded to `200` jobs / `4 MiB`):
+
+- **No Auto-Execution on Restart**: When the app starts, `loadPersistedJobs` hydrates the queue **without** starting FFmpeg.
+- **Interrupted Job Recovery**: Any job that was `running` when the app closed is recovered as `interrupted` with the message `"Interrupted when app closed; ready to retry"`.
+- **Explicit Controls**: Use **Resume Queue** to run `queued` jobs, per-job **Retry** to re-queue `failed`, `cancelled`, or `interrupted` jobs (preserving `-n` overwrite safety), and **Move Up / Move Down** to reorder `queued` jobs.
+
+## Processing History & Report Export
+
+`electron/historyStore.ts` persists terminal job outcomes (`completed`, `failed`, `cancelled`, `interrupted`) in `userData/history.json` (up to `500` entries / `4 MiB`):
+
+- View timestamps, codecs, duration, output size, target-achieved status, and error messages in the **Processing History** sub-tab.
+- Remove individual entries or clear history.
+- Export reports in **JSON**, **Text (`.txt`)**, or **CSV** format via `dialog.showSaveDialog` (`shared/historyReport.ts`).

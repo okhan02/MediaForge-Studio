@@ -1,0 +1,38 @@
+{
+  "source": "fallback",
+  "releases": [
+    {
+      "version": "Unreleased",
+      "status": "in-development",
+      "statusLabel": "In Development (on main)",
+      "sections": [
+        {
+          "heading": "Added",
+          "items": [
+            {
+              "text": "**v0.2.0-dev on main:** Persistent batch queue & interrupted-job recovery, processing history export, 33 categorized recipes, custom presets, Advanced Media Inspector, Target-Size Compression Assistant, and IPC/path security hardening.",
+              "subitems": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-04",
+      "status": "published",
+      "statusLabel": "Published Release",
+      "sections": [
+        {
+          "heading": "Added",
+          "items": [
+            {
+              "text": "Initial public release of **MediaForge Studio** (Electron + React + TypeScript + Vite) with Media Inspector (`ffprobe`), `ffplay` preview, 11 starter recipes, Visual Operation Builder, Live Command Preview, Batch Execution Queue, `-n` overwrite protection, and Windows NSIS/portable builds.",
+              "subitems": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

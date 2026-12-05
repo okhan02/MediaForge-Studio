@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-04T01:05:53Z",
+  "source": "fallback",
+  "repository": "okhan02/MediaForge-Studio",
+  "releases": [
+    {
+      "tagName": "v0.1.0",
+      "name": "MediaForge Studio v0.1.0",
+      "publishedAt": "2026-12-04T01:05:53Z",
+      "prerelease": false,
+      "url": "https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.1.0",
+      "assets": [
+        {
+          "name": "MediaForge.Studio.Setup.0.1.0.exe",
+          "kind": "nsis-installer",
+          "label": "Windows NSIS Installer",
+          "size": 88136913,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.1.0/MediaForge.Studio.Setup.0.1.0.exe"
+        },
+        {
+          "name": "MediaForge.Studio.0.1.0.exe",
+          "kind": "portable-exe",
+          "label": "Windows Portable Executable",
+          "size": 87970496,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.1.0/MediaForge.Studio.0.1.0.exe"
+        }
+      ]
+    }
+  ]
+}

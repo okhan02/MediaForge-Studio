@@ -1,0 +1,27 @@
+---
+title: MediaForge Studio Documentation
+description: Documentation for MediaForge Studio — an open-source, dark-mode desktop workbench for FFmpeg, FFprobe, and FFplay.
+---
+
+Welcome to the **MediaForge Studio** documentation.
+
+MediaForge Studio is an open-source desktop media workbench built with **Electron, React, TypeScript, and Vite**. It provides a safety-first visual interface for **FFmpeg**, **FFprobe**, and **FFplay** with live command explanations and default overwrite protection.
+
+## Where to Start
+
+- **[Getting Started](/MediaForge-Studio/docs/getting-started/)**: Prerequisites, Windows installation, and building or running from source.
+- **[Safety Guarantees](/MediaForge-Studio/docs/safety/)**: How `-n` overwrite protection, the explicit execution gate, and sandboxed Electron IPC protect your files.
+- **[Features & Architecture](/MediaForge-Studio/docs/features/)**: Overview of the Media Inspector, 33 curated recipes, Custom Presets, Operation Builder, Live Command Preview, and Batch Queue.
+
+## User Guides
+
+- **[Media Inspector & FFplay Preview](/MediaForge-Studio/docs/guides/media-inspector/)**: Stream metadata, HDR indicators, provenance, report export, and tracked playback (max 2 concurrent previews).
+- **[Recipe Library & Custom Presets](/MediaForge-Studio/docs/guides/recipes-and-presets/)**: 33 recipes across 8 categories, runtime compatibility checks, and JSON preset bundles.
+- **[Operation Builder & Target-Size Compression](/MediaForge-Studio/docs/guides/operation-builder/)**: Encoders, filters, 1-pass/2-pass MB/GB bitrate planning, and live PowerShell/Bash command previews.
+- **[Batch Queue & Processing History](/MediaForge-Studio/docs/guides/batch-queue-and-history/)**: `-progress pipe:1` telemetry, safe `interrupted` recovery on restart, and JSON/TXT/CSV history export.
+- **[Safety & Security Model](/MediaForge-Studio/docs/guides/safety-and-security/)**: `-n` overwrite protection, `pathSafety.ts`, `ipcValidator.ts`, and Electron sandbox hardening.
+
+## Release Status
+
+- **Published Release (`v0.1.0`)**: Available as a Windows NSIS installer (`MediaForge.Studio.Setup.0.1.0.exe`) and portable executable (`MediaForge.Studio.0.1.0.exe`).
+- **In Development (`v0.2.0` on `main`)**: Adds security hardening (R8/R9), Advanced Media Inspector & Target-Size Compression (R10-A), 33 recipes & custom presets (R10-B), and persistent batch queue & processing history (R10-C).

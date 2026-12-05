@@ -1,0 +1,28 @@
+{
+  "name": "mediaforge-studio-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync:releases": "node scripts/sync-releases.mjs",
+    "sync:docs": "node scripts/sync-docs.mjs",
+    "predev": "npm run sync:releases && npm run sync:docs",
+    "dev": "astro dev",
+    "prebuild": "npm run sync:releases && npm run sync:docs",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check:releases": "node scripts/check-releases.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check:demos": "node scripts/check-demos.mjs",
+    "check:a11y": "node scripts/check-a11y.mjs",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.34.3",
+    "astro": "^5.7.10",
+    "sharp": "^0.34.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}

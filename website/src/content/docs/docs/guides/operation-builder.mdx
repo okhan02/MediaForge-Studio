@@ -1,0 +1,36 @@
+---
+title: Operation Builder & Target-Size Compression
+description: Configure encoders, stream copy, filters, target MB/GB 1-pass/2-pass compression, and inspect live PowerShell or Bash FFmpeg commands.
+---
+
+The **Operation Builder** lets you configure every stage of an FFmpeg job visually while updating the **Live Command Preview** in real time.
+
+## Supported Video & Audio Options
+
+- **Video Codecs**: Stream Copy (`copy`), Software (`libx264`, `libx265`, `libvpx-vp9`, `libaom-av1`), NVIDIA NVENC (`h264_nvenc`, `hevc_nvenc`, `av1_nvenc`), Intel QSV (`h264_qsv`, `hevc_qsv`, `av1_qsv`), AMD AMF (`h264_amf`, `hevc_amf`, `av1_amf`), or Disable Video (`none`).
+- **Audio Codecs**: Stream Copy (`copy`), `aac`, `libmp3lame`, `libopus`, `flac`, or Disable Audio (`none`), plus EBU R128 loudness normalization (`loudnorm`).
+- **Output Containers**: `mp4`, `mkv`, `mov`, `webm`, `m4a`, `mp3`, `opus`, `flac`, `wav`.
+- **Transforms & Filters**:
+  - **Resolution Scaling**: `original`, `2160p`, `1080p`, `720p`, `480p`, or `custom` width/height.
+  - **Trimming**: Start (`-ss`) and end (`-to`) timestamps with fast keyframe seeking or frame-accurate re-encoding.
+  - **Speed Adjustment**: Video/audio speed multiplier.
+  - **Subtitles**: `keep`, `none`, `soft_mux`, or `burn_in` (with filter path escaping in `commandBuilder.ts`).
+  - **Stream Mapping & Web Optimization**: Map all streams (`-map 0`) and MP4/MOV `-movflags +faststart`.
+
+## Target-Size Compression Assistant
+
+For fitting a video under a specific **MB** or **GB** limit (`shared/compression.ts`, up to a `1 TB` safety bound):
+
+1. **Audio & Container Overhead Budgeting**: Reserves container overhead (`1.5%` for MP4/MOV, `1.0%` for MKV, `1.2%` for WebM) and subtracts encoded or copied audio stream bitrates from the target byte budget.
+2. **Deterministic Video Bitrate Calculation**: Computes the target video bitrate (`videoBitrateKbps`, enforcing a `50 kbps` minimum viable floor) and warns when compression is aggressive.
+3. **1-Pass & 2-Pass Encoding**: Software encoders (`libx264`, `libx265`, `libaom-av1`, `libvpx-vp9`) support sequential **2-pass** encoding with a per-job temporary passlog directory that is automatically cleaned up in `finally` (`electron/ffmpeg/runner.ts`). Hardware encoders (`NVENC`, `QSV`, `AMF`) run in **1-pass** mode.
+
+## Live PowerShell & Bash Command Preview
+
+The **Command Preview** panel shows the exact generated command (1-pass or 2-pass) formatted for **PowerShell** or **Bash**, with:
+
+- Flag-by-flag explanations.
+- Compatibility and overwrite warnings.
+- One-click copy to clipboard.
+
+Command generation is pure (`electron/ffmpeg/commandBuilder.ts` has no `fs` or `electron` imports) and never executes FFmpeg automatically.
