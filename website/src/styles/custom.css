@@ -8,9 +8,9 @@
   --mf-border-subtle: #21262d;
   --mf-text-primary: #e6edf3;
   --mf-text-secondary: #8b949e;
-  --mf-text-muted: #6e7681;
-  --mf-accent: #3b82f6;
-  --mf-accent-hover: #2563eb;
+  --mf-text-muted: #848d97;
+  --mf-accent: #2563eb;
+  --mf-accent-hover: #1d4ed8;
   --mf-accent-light: #60a5fa;
   --mf-accent-subtle: rgba(59, 130, 246, 0.14);
   --mf-success: #22c55e;
@@ -94,8 +94,37 @@ pre,
 }
 
 :focus-visible {
-  outline: 2px solid var(--mf-accent);
+  outline: 2px solid var(--mf-accent-light);
   outline-offset: 2px;
+}
+
+.mf-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  background-color: var(--mf-accent);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0 0 var(--mf-radius-sm) 0;
+}
+
+.mf-skip-link:focus {
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 /* Header & Responsive Navigation */

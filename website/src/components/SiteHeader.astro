@@ -79,10 +79,26 @@ function isActive(href: string, external?: boolean): boolean {
   const toggle = document.getElementById('mf-menu-toggle');
   const drawer = document.getElementById('mf-mobile-drawer');
   if (toggle && drawer) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      drawer.classList.toggle('open', open);
+    };
+
     toggle.addEventListener('click', () => {
       const expanded = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!expanded));
-      drawer.classList.toggle('open', !expanded);
+      const next = !expanded;
+      setOpen(next);
+      if (next) {
+        const firstLink = drawer.querySelector('a') as HTMLAnchorElement | null;
+        firstLink?.focus();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
     });
   }
 </script>

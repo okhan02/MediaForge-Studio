@@ -8,11 +8,11 @@
 
 | Field | Value |
 |---|---|
-| Active Milestone | **W5** — Interactive Demonstrations (following W1 `6b699a6`, W2 `6b8654e`, W3 `3809bac`, W4 `96a54a9` on PR #12) |
+| Active Milestone | **W6** — Community, Contributor Onboarding, SEO & Accessibility Polish (following W1–W5 on PR #12) |
 | Target URL | `https://okhan02.github.io/MediaForge-Studio/` |
 | Stack | Astro + Starlight + TypeScript (isolated in `website/`) |
-| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), W3 (`3809bac`), and W4 (`96a54a9`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W5 changes verified in working tree (uncommitted) |
-| Overall Status | **VERIFIED LOCALLY (W1–W5)** — Stopped for owner review (W5 not yet committed/pushed; PR #12 not merged) |
+| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), W3 (`3809bac`), W4 (`96a54a9`), and W5 (`6b9e8f0`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W6 changes verified in working tree (uncommitted) |
+| Overall Status | **VERIFIED LOCALLY (W1–W6)** — Stopped for owner review (W6 not yet committed/pushed; W7 launch requires owner approval to enable GitHub Pages & merge PR #12) |
 
 ---
 
@@ -61,10 +61,11 @@
 | Desktop production build | `npm run build` (repo root) | `PASS` | Exited 0 (`vite v6.4.6` built `dist/` in 2.50s; `scripts/build-electron.mjs` built `dist-electron/preload.cjs` 3.5kb & `dist-electron/main.cjs` 229.2kb) |
 | Isolation & safety | `git status --short` + `Test-Path website/.git` | `PASS` | Only `M .gitignore`, `?? .github/workflows/website.yml`, `?? WEBSITE_PLAN.md`, `?? WEBSITE_PROGRESS.md`, `?? website/`; no nested `.git`; desktop sources & `PROGRESS.md` untouched |
 
-## Handover Note (W1–W5)
+## Handover Note (W1–W6)
 
-- **W1** (`6b699a6`), **W2** (`6b8654e`), **W3** (`3809bac`), and **W4** (`96a54a9`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
-- **W5** (Interactive Demonstrations) is verified locally and stopped here for owner review (W5 changes are uncommitted in the working tree, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
+- **W1** (`6b699a6`), **W2** (`6b8654e`), **W3** (`3809bac`), **W4** (`96a54a9`), and **W5** (`6b9e8f0`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
+- **W6** (Community, Contributor Onboarding, SEO & Accessibility Polish) is verified locally and stopped here for owner review (W6 changes are uncommitted in the working tree).
+- **W7** (Production Launch) requires explicit owner approval to enable GitHub Pages in repository settings and merge PR #12 into `main`.
 
 ---
 
@@ -157,3 +158,25 @@
 | Static / no-network / no-eval scan | Scan `website/src/demos/*`, `InteractiveDemos.astro`, `website/dist/_astro/InteractiveDemos.*.js` | `PASS` | `UNSAFE_CALLS=0`, `BUILT_JS_UNSAFE=0` (zero `fetch`, `XMLHttpRequest`, `WebSocket`, `eval`, or `new Function`) |
 | Accessibility, nav & links | Scan 18 HTML files in `website/dist/` + dev server (`port 4333`) | `PASS` | `HTML_FILES=18`, `CHECKED_LINKS=565`, `BAD_BASE=0`, `BROKEN_LINKS=0`; `/MediaForge-Studio/demos/` HTTP 200 (`57745` bytes); 9 nav items intact; `aria-live`, labels, `:focus-visible`, `@media` verified |
 | Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests in 670ms), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; zero desktop/lockfile/toolkit changes |
+
+---
+
+## Milestone W6 Scope & Deliverables
+
+- **Contributor Onboarding (`website/src/content/docs/docs/contributing.mdx`, `website/src/pages/community.astro`, `website/astro.config.mjs`):**
+  - Added `/MediaForge-Studio/docs/contributing/` to the Starlight sidebar and expanded `community.astro` with GitHub blob links to `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/`, and `.github/PULL_REQUEST_TEMPLATE.md`, plus verified local desktop & website check commands.
+- **SEO & Metadata (`website/public/robots.txt`, `website/src/layouts/SiteLayout.astro`, `website/astro.config.mjs`):**
+  - Added `robots.txt` (`Sitemap: https://okhan02.github.io/MediaForge-Studio/sitemap-index.xml`), `<html lang="en">`, `rel="canonical"`, `theme-color` (`#0d1117`), OpenGraph, and Twitter Card (`summary_large_image`, `https://okhan02.github.io/MediaForge-Studio/banner.jpg`) across both custom and Starlight pages; zero tracking/analytics.
+- **Accessibility (WCAG 2.1 AA) & Checks (`website/src/styles/custom.css`, `website/src/components/SiteHeader.astro`, `website/scripts/check-a11y.mjs`, `.github/workflows/website.yml`):**
+  - Added `.mf-skip-link` + `<main id="main-content" tabindex="-1">`, `Escape`/focus-return handling in mobile drawer, `prefers-reduced-motion: reduce`, and tuned `--mf-text-muted` (`#848d97`) and `--mf-accent` (`#2563eb` / hover `#1d4ed8`) for `>= 4.5:1` contrast.
+  - Added `check:a11y` in `website/package.json` and wired it into `.github/workflows/website.yml`.
+
+## Verification (W6)
+
+| Check | Command / Method | Result | Notes / Evidence |
+|---|---|---|---|
+| Website build & all 4 check scripts | `astro build` + `check-releases`, `check-docs`, `check-demos`, `check-a11y` | `PASS` | Built **19 static pages** in 3.88s (Pagefind indexed 10 docs / 964 words); `check:a11y` verified **10 WCAG AA contrast pairs (`>= 4.5:1`)** across 19 built HTML pages |
+| Contributor docs & privacy | Inspect `community/index.html`, `docs/contributing/index.html`, repo blob targets | `PASS` | All linked repo files exist; `PRIVATE_HITS=0` (no `PROGRESS.md`, `worktree`, or `swarm`) |
+| SEO, `robots.txt` & no tracking | Inspect `website/dist/robots.txt`, custom & Starlight HTML, `*.html`/`*.js` | `PASS` | `robots.txt` sitemap valid; canonical, OG, Twitter, `theme-color`, `lang="en"` present; `TRACKING_HITS=0` |
+| Accessibility, nav & links | Inspect `.mf-skip-link`, `SiteHeader.astro`, scan 19 HTML files + dev server (`port 4334`) | `PASS` | `HTML_FILES=19`, `CHECKED_LINKS=613`, `BAD_BASE=0`, `BROKEN_LINKS=0`; 9 nav items intact; `/community/`, `/docs/contributing/`, `/robots.txt` HTTP 200; workflow `YAML_OK` |
+| Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests in 677ms), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; zero desktop/lockfile/toolkit changes |

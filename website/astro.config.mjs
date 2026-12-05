@@ -9,6 +9,25 @@ export default defineConfig({
       title: 'MediaForge Studio',
       description:
         'Open-source, dark-mode desktop media workbench for FFmpeg, FFprobe, and FFplay with overwrite protection and live command explanations.',
+      head: [
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0d1117' } },
+        { tag: 'meta', attrs: { property: 'og:site_name', content: 'MediaForge Studio' } },
+        {
+          tag: 'meta',
+          attrs: {
+            property: 'og:image',
+            content: 'https://okhan02.github.io/MediaForge-Studio/banner.jpg',
+          },
+        },
+        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+        {
+          tag: 'meta',
+          attrs: {
+            name: 'twitter:image',
+            content: 'https://okhan02.github.io/MediaForge-Studio/banner.jpg',
+          },
+        },
+      ],
       customCss: ['./src/styles/custom.css'],
       components: {
         Header: './src/components/StarlightHeader.astro',
@@ -28,6 +47,7 @@ export default defineConfig({
             { label: 'Getting Started', slug: 'docs/getting-started' },
             { label: 'Safety Guarantees', slug: 'docs/safety' },
             { label: 'Features & Architecture', slug: 'docs/features' },
+            { label: 'Contributing', slug: 'docs/contributing' },
           ],
         },
         {

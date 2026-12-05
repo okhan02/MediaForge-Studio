@@ -4,8 +4,8 @@ import { withBase } from '../data/navigation';
 ---
 
 <SiteLayout
-  title="Community — MediaForge Studio"
-  description="How to contribute, report issues, and report security vulnerabilities responsibly for MediaForge Studio."
+  title="Community & Contributing — MediaForge Studio"
+  description="How to contribute code, report bugs, follow our Code of Conduct, and report security vulnerabilities privately for MediaForge Studio."
 >
   <section class="mf-page-header">
     <div class="mf-page-header-inner">
@@ -19,53 +19,99 @@ import { withBase } from '../data/navigation';
   <section class="mf-container">
     <div class="mf-grid-3">
       <article class="mf-card">
-        <h3>Contribute Code &amp; Docs</h3>
+        <h3>Contributor Guide</h3>
         <p style="margin-bottom: 1rem;">
-          Read <code>CONTRIBUTING.md</code> and follow our core safety rules: preserve <code>-n</code> overwrite protection, keep <code>commandBuilder.ts</code> pure, and maintain Electron sandbox isolation.
+          Review our safety invariants: preserve <code>-n</code> overwrite protection, keep <code>commandBuilder.ts</code> pure, and maintain Electron sandbox isolation.
         </p>
-        <a
-          class="mf-btn mf-btn-secondary"
-          href="https://github.com/okhan02/MediaForge-Studio/blob/main/CONTRIBUTING.md"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          CONTRIBUTING.md
-        </a>
+        <div class="mf-actions">
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/contributing/')}>
+            Read Docs Guide
+          </a>
+          <a
+            class="mf-btn mf-btn-secondary"
+            href="https://github.com/okhan02/MediaForge-Studio/blob/main/CONTRIBUTING.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            CONTRIBUTING.md
+          </a>
+        </div>
       </article>
 
       <article class="mf-card">
-        <h3>Issues &amp; Discussions</h3>
+        <h3>Issues &amp; Pull Requests</h3>
         <p style="margin-bottom: 1rem;">
-          Found a bug or have a workflow idea? Open an issue on GitHub using the provided bug report or feature request templates.
+          Report bugs or propose workflows using our GitHub issue templates and pull request checklist.
         </p>
-        <a
-          class="mf-btn mf-btn-secondary"
-          href="https://github.com/okhan02/MediaForge-Studio/issues"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          GitHub Issues
-        </a>
+        <div class="mf-actions">
+          <a
+            class="mf-btn mf-btn-secondary"
+            href="https://github.com/okhan02/MediaForge-Studio/issues/new/choose"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open an Issue
+          </a>
+          <a
+            class="mf-btn mf-btn-secondary"
+            href="https://github.com/okhan02/MediaForge-Studio/blob/main/.github/PULL_REQUEST_TEMPLATE.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            PR Template
+          </a>
+        </div>
       </article>
 
       <article class="mf-card">
-        <h3>Security Reporting</h3>
+        <h3>Security &amp; Code of Conduct</h3>
         <p style="margin-bottom: 1rem;">
-          Please do not open public issues for security vulnerabilities (such as command injection, unsafe path handling, or sandbox bypasses). Report privately via GitHub Security Advisories.
+          Report security vulnerabilities privately via GitHub Security Advisories—never in public issues. Please also uphold our Code of Conduct.
         </p>
-        <a
-          class="mf-btn mf-btn-primary"
-          href="https://github.com/okhan02/MediaForge-Studio/security/advisories/new"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Report Vulnerability
-        </a>
+        <div class="mf-actions">
+          <a
+            class="mf-btn mf-btn-primary"
+            href="https://github.com/okhan02/MediaForge-Studio/security/advisories/new"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Security Advisory
+          </a>
+          <a
+            class="mf-btn mf-btn-secondary"
+            href="https://github.com/okhan02/MediaForge-Studio/blob/main/CODE_OF_CONDUCT.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Code of Conduct
+          </a>
+        </div>
       </article>
     </div>
 
-    <div class="mf-callout" style="margin-top: 2rem;">
-      <strong>Pull Request Checks:</strong> Before submitting changes to the desktop app, run <code>npm run typecheck</code>, <code>npm test</code>, and <code>npm run build</code> in the repository root. See <a href={withBase('/docs/getting-started/')}>Getting Started</a> for setup details.
+    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Local Verification Commands</h2>
+    <p class="mf-section-subtitle">
+      Run the desktop and website checks locally before opening a pull request.
+    </p>
+
+    <div class="mf-grid-2">
+      <div class="mf-card">
+        <h3 style="margin-bottom: 0.75rem;">Desktop App (Repository Root)</h3>
+        <pre class="mf-code-block" style="margin: 0;"><code>npm ci
+npm run typecheck
+npm test
+npm run build</code></pre>
+      </div>
+
+      <div class="mf-card">
+        <h3 style="margin-bottom: 0.75rem;">Website (<code>website/</code>)</h3>
+        <pre class="mf-code-block" style="margin: 0;"><code>npm --prefix website ci
+npm --prefix website run check:releases
+npm --prefix website run check:docs
+npm --prefix website run check:demos
+npm --prefix website run check:a11y
+npm --prefix website run build</code></pre>
+      </div>
     </div>
   </section>
 </SiteLayout>
