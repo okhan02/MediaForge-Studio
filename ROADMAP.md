@@ -9,6 +9,7 @@
 - **R8 — `v0.2.0` Phase A: Security Hardening & Regression Testing (Merged 2026-12-05, PR #1 `cedfa02`):** Completed threat model, runtime IPC/sender validation across all 16 IPC handlers (`ipcValidator.ts`), canonical filesystem/media path protection (`pathSafety.ts`), FFmpeg argument/filter hardening, Electron navigation/popup/permission/CSP hardening, bounded runner buffers, and 72 new security regression tests (`118/118` total).
 - **R9 — `v0.2.0` Phase B: Dependency Security, CI Maintenance & Release Reliability (Merged 2026-12-05, PR #2 `a0ee3e1`):** Upgraded `electron` (`45.6.1`), `electron-builder` (`26.18.0`), and `vitest` (`5.1.2`), resolved `npm audit` critical/high advisories (`0` prod vulnerabilities), added `.github/dependabot.yml`, CI `npm audit --omit=dev` gate, and `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + CycloneDX 1.5 `sbom.cdx.json`).
 - **R10-A — `v0.2.0` Phase C-A: Media Intelligence (Merged, PR #9):** Implemented `R10.1` Advanced Media Inspector (color primaries/transfer/space/range, pixel format, bit depth, confirmed vs. inferred HDR, dispositions, chapters, sanitized tags, provenance tracking, JSON/text report export) and `R10.2` Target-Size Compression Assistant (deterministic MB/GB bitrate planner, 1-pass/2-pass encoding, AV1 hardware encoders, `-n` overwrite protection, FFprobe verification).
+- **R10-B — `v0.2.0` Phase C-B: Reusable Operations (Merged, PR #10 `564a45d`):** Implemented `R10.3` Expanded Recipe Library & Capability Checks (33 curated recipes across 8 categories with `checkRecipeCompatibility` indicators) and `R10.4` Custom Saved Presets (save/apply/rename/delete presets, atomic JSON persistence, and validated JSON bundle import/export).
 
 ---
 
@@ -17,9 +18,9 @@
 | Milestone / Version | Focus | Status |
 |---|---|---|
 | **R10-A — `v0.2.0` Phase C-A** | Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | **Done** (PR #9) |
-| **R10-B — `v0.2.0` Phase C-B** | Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | **Verified Locally / Ready for PR** |
-| **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (persistent batch queue, interrupted-job recovery, retry/reorder, processing history/export, explicit resume, FFplay tracking/concurrency review) | **Next (Planned)** |
-| **R10-D — `v0.2.0` Phase C-D** | Usability and polish (offline FFmpeg error explanations, searchable recipes, ergonomics, a11y/keyboard nav, integrated regression testing & docs) | Planned |
+| **R10-B — `v0.2.0` Phase C-B** | Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | **Done** (PR #10) |
+| **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | **Verified Locally / Ready for PR** |
+| **R10-D — `v0.2.0` Phase C-D** | Usability and polish (offline FFmpeg error explanations, searchable recipes, ergonomics, a11y/keyboard nav, integrated regression testing & docs) | **Next (Planned)** |
 | **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and release preparation | Planned |
 | **`v0.3.0`** | Visual media editing (visual timelines, trim/cut/crop previews) | Planned |
 | **`v0.4.0`** | Performance optimization and parallel encoding | Planned |
@@ -29,19 +30,19 @@
 
 ---
 
-## Active Milestone: R10-B — `v0.2.0` Phase C-B: Reusable Operations (Verified Locally / Ready for PR)
+## Active Milestone: R10-C — `v0.2.0` Phase C-C: Workflow Productivity (Verified Locally / Ready for PR)
 
-**Goal:** Expand the curated recipe library with runtime compatibility awareness and let creators save, organize, and safely share reusable custom operation presets.
+**Goal:** Persist batch queue and processing history safely across app restarts without auto-executing FFmpeg, add explicit resume/retry/reorder controls, support report export, and bound concurrent `ffplay` previews.
 
-1. **R10.3 Expanded Recipe Library & Capability Checks:** Expand the recipe library to 33 curated recipes organized across 8 workflow categories (`remux-trim`, `convert`, `compression`, `editing`, `audio`, `subtitles`, `social-web`, `utilities`) with runtime FFmpeg/encoder and stream compatibility checks (`compatible` / `warning` / `incompatible`).
-2. **R10.4 Custom Saved Presets:** Support saving Operation Builder configurations as named custom presets, applying/renaming/deleting presets, atomic JSON persistence, and schema-validated JSON bundle import/export with prototype-pollution protection and allowlisted `OperationConfig` validation.
+1. **R10.5 Persistent Batch Queue, Safe Interrupted-Job Recovery, Retry & Reorder:** Atomic JSON queue persistence (`userData/queue.json`), startup hydration without auto-starting FFmpeg, recovering previously `running` jobs as `interrupted`, explicit **Resume Queue** and per-job **Retry** (preserving `-n` overwrite safety), and **Move Up / Move Down** reordering for `queued` jobs.
+2. **R10.6 Processing History & Report Export:** Bounded atomic JSON history persistence (`userData/history.json`), `Processing History` sub-tab in `BatchQueue.tsx`, per-entry remove/clear controls, and validated JSON/TXT/CSV report export via `dialog.showSaveDialog`.
+3. **FFplay Process Tracking & Concurrency Limits (`F-009`):** Tracked `PreviewProcessManager` (`detached: false`) enforcing a max of `2` concurrent `ffplay` previews, exit/error cleanup, and clean termination on `before-quit` / `will-quit`.
 
 ---
 
 ## Upcoming `v0.2.0` Phases & Long-Term Releases
 
-- **R10-C — `v0.2.0` Phase C-C (Workflow Productivity — Next):** Add a persistent batch queue with interrupted-job recovery, retry and reorder controls, processing history with export, explicit resume gates (never auto-running on startup), and FFplay process tracking/concurrency review.
-- **R10-D — `v0.2.0` Phase C-D (Usability & Polish):** Add offline FFmpeg error explanations, fast searchable recipes, UI ergonomics, accessibility and keyboard navigation improvements, and integrated regression testing & documentation updates.
+- **R10-D — `v0.2.0` Phase C-D (Usability & Polish — Next):** Add offline FFmpeg error explanations, fast searchable recipes, UI ergonomics, accessibility and keyboard navigation improvements, and integrated regression testing & documentation updates.
 - **R11 — `v0.2.0` Phase D (Integration, Verification & Release Preparation):** Full end-to-end verification, Windows installer/portable packaging checks with checksums/SBOM, `CHANGELOG.md` / `PROGRESS.md` finalization, and owner-approved `v0.2.0` release preparation.
 - **Later Milestones (`v0.3.0`–`v1.0.0`):** Progress through visual timelines and editing (`v0.3.0`), parallel encoding and performance optimization (`v0.4.0`), node-based workflows and watch folders (`v0.5.0`), toolkit knowledge center and optional AI integrations (`v0.6.0`), and a mature `v1.0.0` release.
 
