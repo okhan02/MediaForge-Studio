@@ -40,6 +40,41 @@ export interface FfmpegEnvironment {
   checkedAt: string;
 }
 
+export type MetadataProvenance =
+  | 'measured'
+  | 'reported'
+  | 'estimated'
+  | 'inferred'
+  | 'unavailable';
+
+export type HdrStatus = 'confirmed' | 'inferred' | 'sdr' | 'unknown';
+
+export interface HdrInfo {
+  status: HdrStatus;
+  format?: string;
+  reasons: string[];
+}
+
+export interface StreamDispositions {
+  default: boolean;
+  forced: boolean;
+  hearingImpaired: boolean;
+  visualImpaired: boolean;
+  captions: boolean;
+  dub: boolean;
+  original: boolean;
+  comment: boolean;
+  attachedPic: boolean;
+}
+
+export interface ProbeChapter {
+  id: number;
+  startSec: number;
+  endSec: number;
+  title?: string;
+  tags?: Record<string, string>;
+}
+
 export interface ProbeStream {
   index: number;
   codecType: 'video' | 'audio' | 'subtitle' | 'data' | 'attachment' | string;
@@ -48,7 +83,16 @@ export interface ProbeStream {
   profile?: string;
   width?: number;
   height?: number;
+  displayAspectRatio?: string;
+  sampleAspectRatio?: string;
   pixFmt?: string;
+  bitDepth?: number;
+  bitDepthSource?: MetadataProvenance;
+  colorPrimaries?: string;
+  colorTransfer?: string;
+  colorSpace?: string;
+  colorRange?: string;
+  hdr?: HdrInfo;
   rFrameRate?: string;
   avgFrameRate?: string;
   fps?: number;
@@ -60,6 +104,8 @@ export interface ProbeStream {
   language?: string;
   title?: string;
   isDefault: boolean;
+  dispositions?: StreamDispositions;
+  sideDataTypes?: string[];
   tags?: Record<string, string>;
 }
 
@@ -68,10 +114,23 @@ export interface ProbeFormat {
   formatName: string;
   formatLongName?: string;
   durationSec: number;
+  durationSource?: MetadataProvenance;
   sizeBytes: number;
   bitRate?: number;
+  bitRateSource?: MetadataProvenance;
+  estimatedBitRate?: number;
   nbStreams: number;
   tags?: Record<string, string>;
+}
+
+export interface MediaProbeSummary {
+  hasHdr: boolean;
+  hdrStatus: HdrStatus;
+  hdrFormat?: string;
+  totalVideoStreams: number;
+  totalAudioStreams: number;
+  totalSubtitleStreams: number;
+  totalChapters: number;
 }
 
 export interface MediaProbeResult {
@@ -83,6 +142,8 @@ export interface MediaProbeResult {
   videoStreams: ProbeStream[];
   audioStreams: ProbeStream[];
   subtitleStreams: ProbeStream[];
+  chapters: ProbeChapter[];
+  summary?: MediaProbeSummary;
   rawCommand: string;
   probedAt: string;
 }
@@ -99,6 +160,9 @@ export type VideoCodecOption =
   | 'hevc_amf'
   | 'libvpx-vp9'
   | 'libaom-av1'
+  | 'av1_nvenc'
+  | 'av1_qsv'
+  | 'av1_amf'
   | 'none';
 
 export type AudioCodecOption =
@@ -174,6 +238,8 @@ export interface OperationConfig {
     codec: VideoCodecOption;
     crf?: number;
     cq?: number;
+    targetBitrateKbps?: number;
+    twoPass?: boolean;
     preset?: EncodingPreset;
     pixelFormat?: 'yuv420p' | 'yuv420p10le' | 'auto';
     tag?: string;
@@ -193,6 +259,12 @@ export interface OperationConfig {
     subtitleFilePath?: string;
     language?: string;
   };
+  compression?: {
+    targetSizeValue: number;
+    targetSizeUnit: 'MB' | 'GB';
+    targetSizeBytes: number;
+    containerOverheadPercent?: number;
+  };
 }
 
 export interface CommandFlagExplanation {
@@ -207,6 +279,15 @@ export interface CommandBuildWarning {
   message: string;
 }
 
+export interface BuiltTwoPassPreview {
+  enabled: boolean;
+  pass1Args: string[];
+  pass1CommandLine: string;
+  pass2Args: string[];
+  pass2CommandLine: string;
+  combinedCommandLine: string;
+}
+
 export interface BuiltCommand {
   executable: string;
   args: string[];
@@ -219,6 +300,7 @@ export interface BuiltCommand {
   explanations: CommandFlagExplanation[];
   warnings: CommandBuildWarning[];
   valid: boolean;
+  twoPass?: BuiltTwoPassPreview;
 }
 
 export type RecipeCategory = 'remux-trim' | 'compression' | 'editing' | 'audio' | 'subtitles';
@@ -251,6 +333,8 @@ export interface ProgressUpdate {
   percent: number;
   etaSec?: number;
   state: 'continue' | 'end';
+  pass?: 1 | 2;
+  totalPasses?: 1 | 2;
 }
 
 export interface VerificationSummary {
@@ -267,6 +351,9 @@ export interface VerificationSummary {
   audioCodec?: string;
   resolution?: string;
   probeError?: string;
+  targetSizeBytes?: number;
+  targetAchieved?: boolean;
+  targetDeltaBytes?: number;
 }
 
 export interface QueueJob {

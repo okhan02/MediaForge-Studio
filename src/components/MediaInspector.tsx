@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FileVideo,
   Upload,
@@ -12,8 +12,26 @@ import {
   CheckCircle2,
   Terminal,
   Loader2,
+  Copy,
+  Check,
+  Download,
+  FileJson,
+  FileText,
+  Sparkles,
+  Tag,
+  Bookmark,
 } from 'lucide-react';
-import type { MediaProbeResult } from '../../shared/types';
+import type {
+  HdrInfo,
+  MediaProbeResult,
+  MetadataProvenance,
+  ProbeStream,
+  StreamDispositions,
+} from '../../shared/types';
+import {
+  formatMediaProbeJsonReport,
+  formatMediaProbeTextReport,
+} from '../../shared/mediaReport';
 
 export interface MediaInspectorProps {
   probeResult: MediaProbeResult | null;
@@ -57,6 +75,99 @@ export function formatBitrate(bps?: number): string {
   return `${Math.round(bps / 1000)} kbps`;
 }
 
+function ProvenancePill({ source }: { source?: MetadataProvenance }) {
+  if (!source) return null;
+  const badgeClass =
+    source === 'measured' || source === 'reported'
+      ? 'badge-accent'
+      : source === 'estimated' || source === 'inferred'
+      ? 'badge-warning'
+      : '';
+  return (
+    <span className={`badge provenance-pill ${badgeClass}`} title={`Metadata provenance: ${source}`}>
+      {source}
+    </span>
+  );
+}
+
+function HdrBadge({ hdr }: { hdr?: HdrInfo }) {
+  if (!hdr) return null;
+  if (hdr.status === 'confirmed') {
+    return (
+      <span className="badge badge-success" data-testid="hdr-badge-confirmed" title={hdr.reasons.join('; ')}>
+        <Sparkles size={11} />
+        HDR Confirmed{hdr.format ? ` (${hdr.format})` : ''}
+      </span>
+    );
+  }
+  if (hdr.status === 'inferred') {
+    return (
+      <span className="badge badge-warning" data-testid="hdr-badge-inferred" title={hdr.reasons.join('; ')}>
+        <Sparkles size={11} />
+        HDR Inferred{hdr.format ? ` (${hdr.format})` : ''}
+      </span>
+    );
+  }
+  if (hdr.status === 'sdr') {
+    return (
+      <span className="badge" data-testid="hdr-badge-sdr" title={hdr.reasons.join('; ')}>
+        SDR
+      </span>
+    );
+  }
+  return (
+    <span className="badge" data-testid="hdr-badge-unknown" title={hdr.reasons.join('; ') || 'Color metadata unavailable'}>
+      HDR Unknown
+    </span>
+  );
+}
+
+function getDispositionLabels(dispositions?: StreamDispositions): string[] {
+  if (!dispositions) return [];
+  const labels: string[] = [];
+  if (dispositions.forced) labels.push('Forced');
+  if (dispositions.hearingImpaired) labels.push('HI');
+  if (dispositions.visualImpaired) labels.push('VI');
+  if (dispositions.captions) labels.push('Captions');
+  if (dispositions.dub) labels.push('Dub');
+  if (dispositions.original) labels.push('Original');
+  if (dispositions.comment) labels.push('Commentary');
+  if (dispositions.attachedPic) labels.push('Attached Pic');
+  return labels;
+}
+
+async function copyTextToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+}
+
+function triggerDownload(filename: string, content: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function safeBaseName(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  return dot > 0 ? fileName.slice(0, dot) : fileName;
+}
+
 export const MediaInspector: React.FC<MediaInspectorProps> = ({
   probeResult,
   isProbing,
@@ -67,10 +178,20 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
   onBrowseRecipes,
 }) => {
   const [localDragActive, setLocalDragActive] = useState(false);
+  const [selectedStreamIndex, setSelectedStreamIndex] = useState<number | null>(null);
+  const [copiedInfo, setCopiedInfo] = useState(false);
   const [previewState, setPreviewState] = useState<{
     status: 'idle' | 'launching' | 'launched' | 'error';
     message?: string;
   }>({ status: 'idle' });
+
+  useEffect(() => {
+    if (probeResult && probeResult.streams.length > 0) {
+      setSelectedStreamIndex(probeResult.streams[0].index);
+    } else {
+      setSelectedStreamIndex(null);
+    }
+  }, [probeResult]);
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -101,13 +222,48 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
     }
   };
 
+  const handleCopyMediaInfo = async () => {
+    if (!probeResult) return;
+    const text = formatMediaProbeTextReport(probeResult);
+    await copyTextToClipboard(text);
+    setCopiedInfo(true);
+    setTimeout(() => setCopiedInfo(false), 1800);
+  };
+
+  const handleExportJson = () => {
+    if (!probeResult) return;
+    const json = formatMediaProbeJsonReport(probeResult);
+    triggerDownload(`${safeBaseName(probeResult.fileName)}_probe.json`, json, 'application/json');
+  };
+
+  const handleExportText = () => {
+    if (!probeResult) return;
+    const text = formatMediaProbeTextReport(probeResult);
+    triggerDownload(`${safeBaseName(probeResult.fileName)}_probe.txt`, text, 'text/plain;charset=utf-8');
+  };
+
+  const selectedStream: ProbeStream | undefined = probeResult?.streams.find(
+    (s) => s.index === selectedStreamIndex
+  );
+
+  const overallBitrate =
+    probeResult?.format.bitRate ?? probeResult?.format.estimatedBitRate;
+  const overallBitrateSource: MetadataProvenance = probeResult?.format.bitRate
+    ? probeResult.format.bitRateSource ?? 'reported'
+    : probeResult?.format.estimatedBitRate
+    ? 'estimated'
+    : 'unavailable';
+
+  const formatTagEntries = Object.entries(probeResult?.format.tags ?? {});
+  const chapters = probeResult?.chapters ?? [];
+
   return (
     <div className="stack-lg">
       <div className="workspace-header">
         <div>
           <h1 className="workspace-title">Media Inspector</h1>
           <p className="workspace-subtitle">
-            Drop or browse a media file to inspect streams, codecs, and metadata with FFprobe.
+            Drop or browse a media file to inspect streams, codecs, color/HDR metadata, chapters, and tags with FFprobe.
           </p>
         </div>
         <div className="workspace-actions">
@@ -132,6 +288,33 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
               >
                 <Play size={15} />
                 Preview in FFplay
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => void handleCopyMediaInfo()}
+                data-testid="btn-copy-media-info"
+              >
+                {copiedInfo ? <Check size={15} style={{ color: 'var(--success)' }} /> : <Copy size={15} />}
+                {copiedInfo ? 'Copied Info' : 'Copy Info'}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleExportJson}
+                data-testid="btn-export-json"
+              >
+                <FileJson size={15} />
+                Export JSON
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleExportText}
+                data-testid="btn-export-text"
+              >
+                <FileText size={15} />
+                Export Report
               </button>
               <button
                 type="button"
@@ -240,18 +423,36 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
           <div className="card" data-testid="inspector-format-card">
             <div className="card-header">
               <h2 className="card-title">Format Overview</h2>
-              <span className="badge badge-accent">{probeResult.format.formatName}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {probeResult.summary && (
+                  <HdrBadge
+                    hdr={{
+                      status: probeResult.summary.hdrStatus,
+                      format: probeResult.summary.hdrFormat,
+                      reasons: [],
+                    }}
+                  />
+                )}
+                <span className="badge badge-accent">{probeResult.format.formatName}</span>
+              </div>
             </div>
             <div className="grid-4">
               <div className="stat-tile">
                 <div className="stat-label">Container</div>
                 <div className="stat-value">
-                  {probeResult.format.formatLongName || probeResult.format.formatName}
+                  {probeResult.format.formatLongName || probeResult.format.formatName || 'Unknown'}
                 </div>
               </div>
               <div className="stat-tile">
-                <div className="stat-label">Duration</div>
-                <div className="stat-value mono">{formatDuration(probeResult.format.durationSec)}</div>
+                <div className="stat-label" style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                  <span>Duration</span>
+                  <ProvenancePill source={probeResult.format.durationSource} />
+                </div>
+                <div className="stat-value mono">
+                  {probeResult.format.durationSec > 0
+                    ? formatDuration(probeResult.format.durationSec)
+                    : 'Unavailable'}
+                </div>
               </div>
               <div className="stat-tile">
                 <div className="stat-label">File Size</div>
@@ -260,8 +461,13 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                 </div>
               </div>
               <div className="stat-tile">
-                <div className="stat-label">Overall Bitrate</div>
-                <div className="stat-value mono">{formatBitrate(probeResult.format.bitRate)}</div>
+                <div className="stat-label" style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                  <span>Overall Bitrate</span>
+                  <ProvenancePill source={overallBitrateSource} />
+                </div>
+                <div className="stat-value mono">
+                  {overallBitrate ? formatBitrate(overallBitrate) : 'Unavailable'}
+                </div>
               </div>
               <div className="stat-tile">
                 <div className="stat-label">Streams</div>
@@ -281,32 +487,83 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                     <Film size={15} />
                     Video Streams ({probeResult.videoStreams.length})
                   </h2>
+                  <span className="field-hint">Click a stream to inspect full details</span>
                 </div>
                 <div className="stack-sm">
-                  {probeResult.videoStreams.map((s) => (
-                    <div key={s.index} className="stream-card" data-testid={`video-stream-${s.index}`}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span className="badge badge-accent">Stream #{s.index}</span>
-                        <strong className="mono">{s.codecName}</strong>
-                        {s.profile && <span className="badge">{s.profile}</span>}
-                        {s.isDefault && <span className="badge badge-success">Default</span>}
+                  {probeResult.videoStreams.map((s) => {
+                    const isSelected = selectedStreamIndex === s.index;
+                    const dispLabels = getDispositionLabels(s.dispositions);
+                    return (
+                      <div
+                        key={s.index}
+                        className={`stream-card stream-selectable ${isSelected ? 'selected' : ''}`}
+                        data-testid={`video-stream-${s.index}`}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedStreamIndex(s.index)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedStreamIndex(s.index);
+                          }
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="badge badge-accent">Stream #{s.index}</span>
+                          <strong className="mono">{s.codecName}</strong>
+                          {s.profile && <span className="badge">{s.profile}</span>}
+                          {s.isDefault && <span className="badge badge-success">Default</span>}
+                          <HdrBadge hdr={s.hdr} />
+                          {dispLabels.map((lbl) => (
+                            <span key={lbl} className="badge">
+                              {lbl}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="stream-meta-grid">
+                          <span className="stream-meta-item">
+                            Resolution:{' '}
+                            <strong>{s.width && s.height ? `${s.width}×${s.height}` : 'Unavailable'}</strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            Aspect Ratio:{' '}
+                            <strong>{s.displayAspectRatio || s.sampleAspectRatio || 'Unavailable'}</strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            FPS: <strong>{s.fps ? `${s.fps}` : s.rFrameRate || 'Unavailable'}</strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            Pixel Format: <strong className="mono">{s.pixFmt || 'Unavailable'}</strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            Bit Depth:{' '}
+                            <strong>{s.bitDepth ? `${s.bitDepth}-bit` : 'Unknown'}</strong>
+                            {s.bitDepthSource && (
+                              <span style={{ marginLeft: 4 }}>
+                                <ProvenancePill source={s.bitDepthSource} />
+                              </span>
+                            )}
+                          </span>
+                          <span className="stream-meta-item">
+                            Bitrate: <strong>{s.bitRate ? formatBitrate(s.bitRate) : 'Unavailable'}</strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            Color Primaries:{' '}
+                            <strong className="mono">{s.colorPrimaries || 'Unknown'}</strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            Transfer:{' '}
+                            <strong className="mono">{s.colorTransfer || 'Unknown'}</strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            Color Space:{' '}
+                            <strong className="mono">{s.colorSpace || 'Unknown'}</strong>
+                          </span>
+                        </div>
                       </div>
-                      <div className="stream-meta-grid">
-                        <span className="stream-meta-item">
-                          Resolution: <strong>{s.width && s.height ? `${s.width}×${s.height}` : '—'}</strong>
-                        </span>
-                        <span className="stream-meta-item">
-                          FPS: <strong>{s.fps ? `${s.fps}` : s.rFrameRate || '—'}</strong>
-                        </span>
-                        <span className="stream-meta-item">
-                          Pixel Format: <strong className="mono">{s.pixFmt || '—'}</strong>
-                        </span>
-                        <span className="stream-meta-item">
-                          Bitrate: <strong>{formatBitrate(s.bitRate)}</strong>
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -320,35 +577,61 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                   </h2>
                 </div>
                 <div className="stack-sm">
-                  {probeResult.audioStreams.map((s) => (
-                    <div key={s.index} className="stream-card" data-testid={`audio-stream-${s.index}`}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span className="badge badge-accent">Stream #{s.index}</span>
-                        <strong className="mono">{s.codecName}</strong>
-                        {s.language && <span className="badge">{s.language}</span>}
-                        {s.isDefault && <span className="badge badge-success">Default</span>}
-                      </div>
-                      <div className="stream-meta-grid">
-                        <span className="stream-meta-item">
-                          Sample Rate: <strong>{s.sampleRate ? `${s.sampleRate} Hz` : '—'}</strong>
-                        </span>
-                        <span className="stream-meta-item">
-                          Channels:{' '}
-                          <strong>
-                            {s.channels ? `${s.channels}${s.channelLayout ? ` (${s.channelLayout})` : ''}` : '—'}
-                          </strong>
-                        </span>
-                        <span className="stream-meta-item">
-                          Bitrate: <strong>{formatBitrate(s.bitRate)}</strong>
-                        </span>
-                        {s.title && (
+                  {probeResult.audioStreams.map((s) => {
+                    const isSelected = selectedStreamIndex === s.index;
+                    const dispLabels = getDispositionLabels(s.dispositions);
+                    return (
+                      <div
+                        key={s.index}
+                        className={`stream-card stream-selectable ${isSelected ? 'selected' : ''}`}
+                        data-testid={`audio-stream-${s.index}`}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedStreamIndex(s.index)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedStreamIndex(s.index);
+                          }
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="badge badge-accent">Stream #{s.index}</span>
+                          <strong className="mono">{s.codecName}</strong>
+                          {s.language && <span className="badge">{s.language}</span>}
+                          {s.isDefault && <span className="badge badge-success">Default</span>}
+                          {dispLabels.map((lbl) => (
+                            <span key={lbl} className="badge">
+                              {lbl}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="stream-meta-grid">
                           <span className="stream-meta-item">
-                            Title: <strong>{s.title}</strong>
+                            Sample Rate:{' '}
+                            <strong>{s.sampleRate ? `${s.sampleRate} Hz` : 'Unavailable'}</strong>
                           </span>
-                        )}
+                          <span className="stream-meta-item">
+                            Channels:{' '}
+                            <strong>
+                              {s.channels
+                                ? `${s.channels}${s.channelLayout ? ` (${s.channelLayout})` : ''}`
+                                : 'Unavailable'}
+                            </strong>
+                          </span>
+                          <span className="stream-meta-item">
+                            Bitrate: <strong>{s.bitRate ? formatBitrate(s.bitRate) : 'Unavailable'}</strong>
+                          </span>
+                          {s.title && (
+                            <span className="stream-meta-item">
+                              Title: <strong>{s.title}</strong>
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -362,18 +645,154 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                   </h2>
                 </div>
                 <div className="stack-sm">
-                  {probeResult.subtitleStreams.map((s) => (
-                    <div key={s.index} className="stream-card" data-testid={`subtitle-stream-${s.index}`}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span className="badge badge-accent">Stream #{s.index}</span>
-                        <strong className="mono">{s.codecName}</strong>
-                        {s.language && <span className="badge">{s.language}</span>}
-                        {s.isDefault && <span className="badge badge-success">Default</span>}
-                        {s.title && <span style={{ color: 'var(--text-secondary)' }}>{s.title}</span>}
+                  {probeResult.subtitleStreams.map((s) => {
+                    const isSelected = selectedStreamIndex === s.index;
+                    const dispLabels = getDispositionLabels(s.dispositions);
+                    return (
+                      <div
+                        key={s.index}
+                        className={`stream-card stream-selectable ${isSelected ? 'selected' : ''}`}
+                        data-testid={`subtitle-stream-${s.index}`}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedStreamIndex(s.index)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedStreamIndex(s.index);
+                          }
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="badge badge-accent">Stream #{s.index}</span>
+                          <strong className="mono">{s.codecName}</strong>
+                          {s.language && <span className="badge">{s.language}</span>}
+                          {s.isDefault && <span className="badge badge-success">Default</span>}
+                          {dispLabels.map((lbl) => (
+                            <span key={lbl} className="badge">
+                              {lbl}
+                            </span>
+                          ))}
+                          {s.title && <span style={{ color: 'var(--text-secondary)' }}>{s.title}</span>}
+                        </div>
                       </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {selectedStream && (
+            <div className="card stack-sm" data-testid="selected-stream-details">
+              <div className="card-header" style={{ marginBottom: 0 }}>
+                <h2 className="card-title">
+                  Selected Stream Details — #{selectedStream.index} ({selectedStream.codecType})
+                </h2>
+                <span className="badge mono">{selectedStream.codecName}</span>
+              </div>
+              <div className="stream-meta-grid">
+                <span className="stream-meta-item">
+                  Codec Long Name: <strong>{selectedStream.codecLongName || 'Unavailable'}</strong>
+                </span>
+                <span className="stream-meta-item">
+                  Duration:{' '}
+                  <strong className="mono">
+                    {selectedStream.durationSec ? formatDuration(selectedStream.durationSec) : 'Unavailable'}
+                  </strong>
+                </span>
+                {selectedStream.colorRange && (
+                  <span className="stream-meta-item">
+                    Color Range: <strong className="mono">{selectedStream.colorRange}</strong>
+                  </span>
+                )}
+                {selectedStream.sampleAspectRatio && (
+                  <span className="stream-meta-item">
+                    SAR: <strong className="mono">{selectedStream.sampleAspectRatio}</strong>
+                  </span>
+                )}
+              </div>
+
+              {selectedStream.hdr && selectedStream.hdr.reasons.length > 0 && (
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <strong>HDR Assessment:</strong> {selectedStream.hdr.reasons.join(' • ')}
+                </div>
+              )}
+
+              {selectedStream.sideDataTypes && selectedStream.sideDataTypes.length > 0 && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span className="field-hint">Side Data:</span>
+                  {selectedStream.sideDataTypes.map((sd) => (
+                    <span key={sd} className="badge mono">
+                      {sd}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {selectedStream.tags && Object.keys(selectedStream.tags).length > 0 && (
+                <div className="metadata-kv-grid">
+                  {Object.entries(selectedStream.tags).map(([k, v]) => (
+                    <div key={k} className="metadata-kv-row">
+                      <span className="metadata-kv-key mono">{k}</span>
+                      <span className="metadata-kv-val mono">{v}</span>
                     </div>
                   ))}
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* Chapters */}
+          <div className="card stack-sm" data-testid="inspector-chapters">
+            <div className="card-header" style={{ marginBottom: 0 }}>
+              <h2 className="card-title">
+                <Bookmark size={15} />
+                Chapters ({chapters.length})
+              </h2>
+            </div>
+            {chapters.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                No chapters reported in this container.
+              </div>
+            ) : (
+              <div className="stack-sm">
+                {chapters.map((ch) => (
+                  <div key={ch.id} className="stream-card" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span className="badge">#{ch.id + 1}</span>
+                      <strong>{ch.title || 'Untitled Chapter'}</strong>
+                    </div>
+                    <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      {formatDuration(ch.startSec)} → {formatDuration(ch.endSec)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Container Metadata Tags */}
+          <div className="card stack-sm" data-testid="inspector-format-tags">
+            <div className="card-header" style={{ marginBottom: 0 }}>
+              <h2 className="card-title">
+                <Tag size={15} />
+                Container Metadata Tags ({formatTagEntries.length})
+              </h2>
+            </div>
+            {formatTagEntries.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                No container metadata tags reported.
+              </div>
+            ) : (
+              <div className="metadata-kv-grid">
+                {formatTagEntries.map(([k, v]) => (
+                  <div key={k} className="metadata-kv-row">
+                    <span className="metadata-kv-key mono">{k}</span>
+                    <span className="metadata-kv-val mono">{v}</span>
+                  </div>
+                ))}
               </div>
             )}
           </div>

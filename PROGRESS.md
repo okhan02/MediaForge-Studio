@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-05 02:50 (UTC+05:00) |
+| Last updated (local date/time and timezone) | 2026-12-05 22:57 (UTC+05:00) |
 | Current version / release candidate | `v0.1.0` (next planned feature release `v0.2.0`) |
-| Current branch and commit | `feat/r9-dependencies-release` (branched from `main` at `cedfa02`, uncommitted R9 changes) |
-| Working tree | R9 dependency upgrades, Dependabot, CI audit, checksum/SBOM script, and docs ready for commit/PR; untracked `MediaForge-Studio-report.md` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`), `feat/r9-dependencies-release` not yet pushed |
-| Latest CI state | `main` CI PASS (`cedfa02`); R9 branch not yet pushed to GitHub |
-| Active milestone | R9 — Dependency security, CI maintenance & release reliability (`v0.2.0` Phase B) |
-| Overall status | **VERIFIED LOCALLY** — `electron` 45.6.1, `electron-builder` 26.18.0, `vitest` 5.1.2, `tar` fix, `SHA256SUMS.txt`, `sbom.cdx.json`, `package:win`, and all tests PASS |
-| Next owner decision | Approve committing `feat/r9-dependencies-release`, pushing to GitHub, opening/merging PR to `main`, and starting R10 (product improvements) |
+| Current branch and commit | `feat/r10a-media-intelligence` (branched from `main` at `a0ee3e1`; docs workspace `swarm-docs-ecb438a3`) |
+| Working tree | R10-A implementation, verification, and documentation complete on `feat/r10a-media-intelligence`; untracked `MediaForge-Studio-report.md` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `a0ee3e1` (PR #1 `cedfa02` & PR #2 `a0ee3e1` merged); `feat/r10a-media-intelligence` local |
+| Latest CI state | `main` CI PASS (`a0ee3e1`, PR #2 merged, run `47433724686`; PR #1 `cedfa02` CI PASS) |
+| Active milestone | `R10-A` — Media Intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) |
+| Overall status | **VERIFIED LOCALLY** — R10-A `typecheck`, `test` (`135/135`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), real-FFmpeg 1-pass/2-pass compression, and security audit PASS |
+| Next owner decision | Review and approve committing/pushing `feat/r10a-media-intelligence`, opening PR to `main`, and proceeding to `R10-B` |
 
 ## Owner and agent responsibilities
 
@@ -35,8 +35,10 @@
 | Governance | Permanent `AGENTS.md`, `PROGRESS.md` migration, `ROADMAP.md`, `CHANGELOG.md`, agent pointers | DONE (2026-12-05) | Committed (`62521e9`) and pushed to `origin/main` | Complete |
 | R7 | Post-release verification and stabilization | DONE (2026-12-05) | `typecheck`, `test` (`46/46`), `build`, `test:e2e`, `npm audit --omit=dev`, FFmpeg scenarios, security audit, CI run `47417538486` (`ubuntu-latest` + `windows-latest`), and `main` branch protection all PASS | Complete |
 | R8 | `v0.2.0` Phase A: Security hardening & regression testing | DONE (2026-12-05) | Merged via PR #1 (`cedfa02`), CI `47429082565` PASS on Ubuntu & Windows, `118/118` tests | Complete |
-| R9 | `v0.2.0` Phase B: Dependency security, CI maintenance & release reliability | VERIFIED LOCALLY (2026-12-05) | Upgraded `electron` 45.6.1, `electron-builder` 26.18.0, `vitest` 5.1.2; `npm audit fix` (0 crit/0 high); added `.github/dependabot.yml`, CI `npm audit --omit=dev`, `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + `sbom.cdx.json`); `package:win` & `test:e2e` PASS | Commit, push `feat/r9-dependencies-release`, open PR & verify remote CI (with owner approval) |
-| R10–R11 | `v0.2.0` Phases C–D (product improvements & release) | NOT STARTED | Aligned in [ROADMAP.md](ROADMAP.md) | Begin R10 after R9 PR merges |
+| R9 | `v0.2.0` Phase B: Dependency security, CI maintenance & release reliability | DONE (2026-12-05) | Merged via PR #2 (`a0ee3e1`); upgraded `electron` 45.6.1, `electron-builder` 26.18.0, `vitest` 5.1.2; added `.github/dependabot.yml`, CI `npm audit --omit=dev`, `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + `sbom.cdx.json`); `package:win`, `test:e2e`, and `118/118` tests PASS | Complete |
+| R10-A | `v0.2.0` Phase C-A: Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | VERIFIED LOCALLY (2026-12-05) | `typecheck`, `test` (`135/135`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), real-FFmpeg 1-pass & 2-pass target-size compression, and diff security audit PASS | Open PR from `feat/r10a-media-intelligence` & verify remote CI (with owner approval) |
+| R10-B – R10-D | `v0.2.0` Phases C-B to C-D: Reusable operations, workflow productivity, usability & polish | PLANNED | Aligned in [ROADMAP.md](ROADMAP.md) | Proceed sequentially after R10-A |
+| R11 | `v0.2.0` Phase D: Integration, verification & release preparation | PLANNED | Aligned in [ROADMAP.md](ROADMAP.md) | Begin after R10-A–R10-D |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -57,18 +59,18 @@
 
 | Area | Exact command / method | Result | Date | Evidence / limitations |
 |---|---|---|---|---|
-| Git working tree and branch | `git status -sb; git rev-parse --short HEAD` | PASS | 2026-12-05 | On `main` at `f269e47`, synced with `origin/main`; untracked `MediaForge-Studio-report.md` preserved |
-| Remote, tags, commit synchronization | `git remote -v; git log -n 10 --oneline; gh repo view` | PASS | 2026-12-05 | `origin` is `https://github.com/okhan02/MediaForge-Studio.git` (public, Apache-2.0); `f269e47` is HEAD |
+| Git working tree and branch | `git status -sb; git log -n 5 --oneline` | PASS | 2026-12-05 | `main` at `a0ee3e1` (PR #1 `cedfa02` & PR #2 `a0ee3e1` merged); working on `feat/r10a-media-intelligence`; untracked `MediaForge-Studio-report.md` preserved |
+| Remote, tags, commit synchronization | `git remote -v; git log -n 5 --oneline` | PASS | 2026-12-05 | `origin` is `https://github.com/okhan02/MediaForge-Studio.git`; `a0ee3e1` merged on `main` |
 | Type checking | `npm run typecheck` | PASS | 2026-12-05 | Exit 0 (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) |
-| Unit tests | `npm test` | PASS (46/46) | 2026-12-05 | Exit 0 (`recipes.test.ts` 4, `commandBuilder.test.ts` 30, `runner.test.ts` 12); includes new cross-platform path & `SIGKILL` fallback tests |
-| E2E / UI checks | `npm run test:e2e` | PASS | 2026-12-05 | Exit 0; 6/6 assertions & 6/6 DOM checks passed against Electron 35 + FFmpeg 9.0.2 |
-| Production build | `npm run build` | PASS | 2026-12-05 | Exit 0 (`dist/` + `dist-electron/main.cjs` 88.1kb + `dist-electron/preload.cjs` 2.5kb) |
-| Windows packaging and launch | `npm run package:win` + `npm run release:artifacts` | PASS | 2026-12-05 | Rebuilt with `electron-builder` 26.18.1 + `electron` 45.6.1 (`Setup 0.1.0.exe` 124.0 MB, `0.1.0.exe` 112.1 MB); `SHA256SUMS.txt` & `sbom.cdx.json` generated (unsigned — no cert configured) |
-| CI and release status | `gh run list`, `gh run view 47247755113`, `gh release view v0.1.0` | INSPECTED (CI FAIL prior to R7 fix) | 2026-12-05 | Release `v0.1.0` exists with 2 `.exe` assets; CI workflow updated to `checkout@v5` / `setup-node@v6`, pending push |
-| Electron boundary and typed IPC review | Code audit of `main.ts`, `preload.ts`, `shared/types.ts`, `settings.ts` | PASS WITH FINDINGS | 2026-12-05 | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, narrow `contextBridge` verified; IPC validation & `webContents` guards queued for `v0.2.0` |
-| FFmpeg behavior and overwrite protection | Code audit of `commandBuilder.ts`, `runner.ts`, `prober.ts`, `detector.ts` | PASS WITH FINDINGS | 2026-12-05 | `-n` default, argument arrays (`shell: false`), and collision checks verified; fixed `SIGKILL` fallback & `prober.ts` basename bug; option/filter hardening queued for `v0.2.0` |
-| Real-media scenarios | Synthetic FFmpeg/FFprobe 9.0.2 scenarios | PASS | 2026-12-05 | Verified spaced + Unicode filenames (`ffprobe` + `ffmpeg -n`), pre-existing output `-n` skip (`sentinelPreserved: true`), and corrupt input non-zero exit without output |
-| Dependency/security review | `npm audit` / `npm audit --omit=dev` | PASS (prod) / FINDINGS (dev) | 2026-12-05 | `npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 21 devDependency advisories (`electron`, `electron-builder`, `vitest`) |
+| Unit tests | `npm test` | PASS (135/135) | 2026-12-05 | Exit 0 (`9` files, `135/135` tests in `722ms` on Vitest 5.1.2, including `prober`, `compression`, and `twoPassAndTargetSize`) |
+| E2E / UI checks | `npm run test:e2e` | PASS | 2026-12-05 | Exit 0; all assertions & DOM checks passed (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`) |
+| Production build | `npm run build` | PASS | 2026-12-05 | Exit 0 (`dist/` + `dist-electron/preload.cjs` 2.5kb + `dist-electron/main.cjs` 155.7kb) |
+| Windows packaging and launch | `npm run package:win` + `npm run release:artifacts` | PASS (R9 baseline) | 2026-12-05 | Rebuilt in R9 (`a0ee3e1`) with `electron-builder` 26.18.0 + `electron` 45.6.1; `SHA256SUMS.txt` & `sbom.cdx.json` generated (unsigned — no cert configured); R10-A repackaging scheduled for R11 |
+| CI and release status | `gh run list`, PR #1 (`cedfa02`), PR #2 (`a0ee3e1`), Dependabot PRs #3–#8 | PASS (`main`) | 2026-12-05 | Release `v0.1.0` published; R8 (`cedfa02`) & R9 (`a0ee3e1`, run `47433724686`) merged; Dependabot PRs #3 (`actions/checkout` 5->7), #4 (`esbuild` 0.25.12->0.28.2), #6 (`wait-on` 8.0.5->9.5.1), #7 (`lucide-react` 0.475.0->1.85.0) PASS; #5 (`typescript` 5.9.3->7.0.2) & #8 (`@vitejs/plugin-react` 4.7.0->6.3.0) FAIL |
+| Electron boundary and typed IPC review | Code audit of `main.ts`, `preload.ts`, `ipcValidator.ts`, `shared/types.ts`, `settings.ts` | PASS (R10-A) | 2026-12-05 | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; `ipcValidator.ts` validates `targetBitrateKbps` (50..500000), `twoPass`, `compression`, and AV1 hardware codecs; no `dangerouslySetInnerHTML`/`eval`/`shell: true` |
+| FFmpeg behavior and overwrite protection | Code audit of `commandBuilder.ts`, `runner.ts`, `prober.ts`, `detector.ts`, `pathSafety.ts` | PASS (R10-A) | 2026-12-05 | `-n` default, `shell: false`, canonical path/collision checks, `os.tmpdir()` per-job passlog dir cleaned in `finally`, `SIGKILL` fallback |
+| Real-media scenarios | Synthetic FFmpeg/FFprobe 9.0.2 scenarios | PASS (R10-A) | 2026-12-05 | 4s `640x360` H.264/AAC (`634443` B): 1-pass (`libx264`, 0.5 MB target -> `485052` B, `targetAchieved: true`), 2-pass (`libx264`, 0.4 MB target -> `392715` B, `targetAchieved: true`, `passLogClean: true`), `-n` overwrite refused & sentinel preserved |
+| Dependency/security review | `npm audit` / `npm audit --omit=dev` | PASS (prod) / 12 dev | 2026-12-05 | `npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 12 dev-only advisories (11 moderate, 1 high: `glob`/`minimatch`/`tar` via `electron-builder`) |
 
 ## Findings and decisions
 
@@ -99,26 +101,39 @@
 | Required CI checks | PASSING | `.github/workflows/ci.yml` (`47417538486`) passed on `ubuntu-latest` (21s) & `windows-latest` (1m34s) |
 | Issues / PR templates and contribution policy | PRESENT | `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` |
 | Security reporting route | PRESENT | `SECURITY.md` points to GitHub Security Advisories; `isSecurityPolicyEnabled: true` |
-| Dependency update / vulnerability process | NOT CONFIGURED | No Dependabot config yet; plan in maintenance workflow (`ROADMAP.md` / R7) |
+| Dependency update / vulnerability process | CONFIGURED | `.github/dependabot.yml` (weekly npm + GitHub Actions updates) and CI `npm audit --omit=dev` gate merged in R9 (`a0ee3e1`); open PRs #3, #4, #6, #7 passing, #5 & #8 failing |
 
 ## Risks, blockers, and limitations
 
 | Item | Impact | What is needed | Owner action, if any |
 |---|---|---|---|
-| `ubuntu-latest` CI failure blocks requiring all CI checks for branch protection | Cannot enforce green CI on `main` until `tests/runner.test.ts` passes on Linux | Fix path assertion / normalization in R7 | Approve R7 stabilization work |
 | Cloud-drive sync artifacts in workspace (`.tmp.drive*`, `desktop.ini` git refs) | Git prints `ignoring broken ref .../desktop.ini` warnings | Be mindful when running Git operations | None required unless sync causes lock conflicts |
+| Untracked `MediaForge-Studio-report.md` in workspace | Local-only report file must not be accidentally committed or discarded | Keep untracked and preserved across branches | None |
 
 ## Next actions
 
-1. Begin **R7 — Post-release verification and stabilization**:
-   - Run `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, and `npm run package` locally and record exact outputs.
-   - Fix the `tests/runner.test.ts:204:29` failure on Linux (`ubuntu-latest`) so CI is green across both Windows and Ubuntu.
-   - Audit Electron security boundaries (`main.ts`, `preload.ts`, `shared/types.ts`) and FFmpeg safety invariants (`commandBuilder.ts`, `runner.ts`, `prober.ts`, `detector.ts`).
-   - Run `npm audit` and review dependencies.
-2. With owner approval, configure GitHub branch protection on `main` and Dependabot.
-3. Draft `v0.2.0` scope in [ROADMAP.md](ROADMAP.md) once R7 baseline is verified.
+1. Review and approve **R10-A — Media Intelligence** PR from `feat/r10a-media-intelligence` to `main`, plus green Dependabot PRs (#3, #4, #6, #7).
+2. Begin **R10-B — Reusable Operations** (25–35 curated recipes, workflow categories, runtime capability checks, custom saved presets with validated import/export).
+3. Proceed sequentially through **R10-C** (workflow productivity), **R10-D** (usability & polish), and **R11** (`v0.2.0` release preparation) per [ROADMAP.md](ROADMAP.md).
 
 ## Handover log
+
+### 2026-12-05 — R10-A Media Intelligence (`v0.2.0` Phase C-A)
+
+- **Outcome:** Implemented and verified **R10.1 Advanced Media Inspector** (extended `ffprobe` extraction for color primaries/transfer/space/range, pixel format, bit depth, confirmed vs inferred HDR status, stream dispositions, chapters, sanitized container/stream tags, metadata provenance `measured`/`reported`/`estimated`/`inferred`/`unavailable`, JSON & human-readable text report export via `shared/mediaReport.ts`, and interactive stream selection in `MediaInspector.tsx`) and **R10.2 Target-Size Compression Assistant** (deterministic target-size MB/GB bitrate calculator in `shared/compression.ts`, `compress-target-size` recipe, H.264/H.265/AV1 codec selection gated by detected encoders including `av1_nvenc`/`av1_qsv`/`av1_amf`, optional resolution reduction, PowerShell & Bash 1-pass/2-pass previews, sequential 2-pass execution with unique per-job temp passlog dirs cleaned in `finally`, `-n` overwrite protection, and FFprobe target-achieved verification).
+- **Files changed:** `shared/{types.ts,recipes.ts,compression.ts,mediaReport.ts}`, `electron/ffmpeg/{prober.ts,commandBuilder.ts,runner.ts}`, `electron/security/ipcValidator.ts`, `src/App.tsx`, `src/styles/index.css`, `src/components/{MediaInspector,OperationBuilder,RecipeLibrary,CommandPreview,BatchQueue}.tsx`, `tests/{prober.test.ts,compression.test.ts,twoPassAndTargetSize.test.ts,recipes.test.ts}`, `PROGRESS.md`, `ROADMAP.md`, `CHANGELOG.md`, `README.md`.
+- **Checks run and results:**
+  - `npm run typecheck`: PASS (exit 0)
+  - `npm test`: PASS (`9` files, `135/135` tests passed in `722ms`)
+  - `npm run build`: PASS (`dist/` + `dist-electron/preload.cjs` 2.5kb + `dist-electron/main.cjs` 155.7kb)
+  - `npm run test:e2e`: PASS (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`)
+  - `npm audit --omit=dev`: PASS (`0` vulnerabilities); `npm audit`: 12 dev-only advisories (11 mod, 1 high in `electron-builder` chain)
+  - `git diff --check`: PASS (exit 0)
+  - Real-FFmpeg scenarios (4s `640x360` H.264/AAC `634443` B): 1-pass `libx264` 0.5 MB target -> `485052` B (`targetAchieved: true`); 2-pass `libx264` 0.4 MB target -> `392715` B (`targetAchieved: true`, `sawPass1: true`, `sawPass2: true`, `passLogClean: true`); `-n` overwrite refused & sentinel preserved.
+  - Security & diff audit (`git diff a0ee3e1..HEAD`): `toolkit/` unmodified; `ipcValidator.ts` validates all new fields; `shell: false`, `-n` default, and no `dangerouslySetInnerHTML`/`eval`.
+- **Git/publication state:** On branch `feat/r10a-media-intelligence` (from `main` `a0ee3e1`), local only; untracked `MediaForge-Studio-report.md` preserved.
+- **Blockers or owner decision:** Approve pushing `feat/r10a-media-intelligence`, opening/merging PR to `main`, and optionally merging passing Dependabot PRs (#3, #4, #6, #7).
+- **Next step:** Merge R10-A PR after green CI, then begin **R10-B** (Reusable Operations).
 
 ### 2026-12-05 — R9 Dependency Security, CI Maintenance & Release Reliability (`v0.2.0` Phase B)
 
