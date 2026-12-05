@@ -1,0 +1,71 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { withBase } from '../data/navigation';
+---
+
+<SiteLayout
+  title="Community — MediaForge Studio"
+  description="How to contribute, report issues, and report security vulnerabilities responsibly for MediaForge Studio."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Community &amp; Contributing</h1>
+      <p>
+        MediaForge Studio is open source under the Apache License, Version 2.0.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <div class="mf-grid-3">
+      <article class="mf-card">
+        <h3>Contribute Code &amp; Docs</h3>
+        <p style="margin-bottom: 1rem;">
+          Read <code>CONTRIBUTING.md</code> and follow our core safety rules: preserve <code>-n</code> overwrite protection, keep <code>commandBuilder.ts</code> pure, and maintain Electron sandbox isolation.
+        </p>
+        <a
+          class="mf-btn mf-btn-secondary"
+          href="https://github.com/okhan02/MediaForge-Studio/blob/main/CONTRIBUTING.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          CONTRIBUTING.md
+        </a>
+      </article>
+
+      <article class="mf-card">
+        <h3>Issues &amp; Discussions</h3>
+        <p style="margin-bottom: 1rem;">
+          Found a bug or have a workflow idea? Open an issue on GitHub using the provided bug report or feature request templates.
+        </p>
+        <a
+          class="mf-btn mf-btn-secondary"
+          href="https://github.com/okhan02/MediaForge-Studio/issues"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub Issues
+        </a>
+      </article>
+
+      <article class="mf-card">
+        <h3>Security Reporting</h3>
+        <p style="margin-bottom: 1rem;">
+          Please do not open public issues for security vulnerabilities (such as command injection, unsafe path handling, or sandbox bypasses). Report privately via GitHub Security Advisories.
+        </p>
+        <a
+          class="mf-btn mf-btn-primary"
+          href="https://github.com/okhan02/MediaForge-Studio/security/advisories/new"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Report Vulnerability
+        </a>
+      </article>
+    </div>
+
+    <div class="mf-callout" style="margin-top: 2rem;">
+      <strong>Pull Request Checks:</strong> Before submitting changes to the desktop app, run <code>npm run typecheck</code>, <code>npm test</code>, and <code>npm run build</code> in the repository root. See <a href={withBase('/docs/getting-started/')}>Getting Started</a> for setup details.
+    </div>
+  </section>
+</SiteLayout>

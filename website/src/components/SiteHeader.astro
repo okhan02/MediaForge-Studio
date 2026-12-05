@@ -1,0 +1,88 @@
+---
+import { NAV_ITEMS, withBase } from '../data/navigation';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = Astro.url.pathname } = Astro.props;
+
+function isActive(href: string, external?: boolean): boolean {
+  if (external) return false;
+  const target = withBase(href);
+  if (href === '/') {
+    return currentPath === target || currentPath === target.slice(0, -1);
+  }
+  return currentPath.startsWith(target);
+}
+---
+
+<header class="mf-header">
+  <div class="mf-header-inner">
+    <a class="mf-brand" href={withBase('/')}>
+      <span class="mf-brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="6 3 20 12 6 21 6 3"></polygon>
+        </svg>
+      </span>
+      <span>MediaForge Studio</span>
+    </a>
+
+    <nav class="mf-nav-desktop" aria-label="Primary navigation">
+      {
+        NAV_ITEMS.map((item) => (
+          <a
+            href={withBase(item.href)}
+            class:list={['mf-nav-link', { active: isActive(item.href, item.external) }]}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <button
+      type="button"
+      class="mf-menu-toggle"
+      aria-expanded="false"
+      aria-controls="mf-mobile-drawer"
+      aria-label="Toggle navigation menu"
+      id="mf-menu-toggle"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <nav id="mf-mobile-drawer" class="mf-mobile-drawer" aria-label="Mobile navigation">
+    {
+      NAV_ITEMS.map((item) => (
+        <a
+          href={withBase(item.href)}
+          class:list={['mf-nav-link', { active: isActive(item.href, item.external) }]}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener noreferrer' : undefined}
+        >
+          {item.label}
+        </a>
+      ))
+    }
+  </nav>
+</header>
+
+<script>
+  const toggle = document.getElementById('mf-menu-toggle');
+  const drawer = document.getElementById('mf-mobile-drawer');
+  if (toggle && drawer) {
+    toggle.addEventListener('click', () => {
+      const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!expanded));
+      drawer.classList.toggle('open', !expanded);
+    });
+  }
+</script>

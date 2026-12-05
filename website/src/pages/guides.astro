@@ -1,0 +1,46 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { withBase } from '../data/navigation';
+---
+
+<SiteLayout
+  title="Guides — MediaForge Studio"
+  description="Practical workflow guides for MediaForge Studio: installation, safety-first FFmpeg execution, recipes, and batch processing."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Guides</h1>
+      <p>
+        Step-by-step walkthroughs for inspecting media, choosing recipes, and running safe batch conversions.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <div class="mf-grid-3">
+      <article class="mf-card">
+        <h3>1. Getting Started &amp; FFmpeg Setup</h3>
+        <p style="margin-bottom: 1rem;">
+          Install prerequisites, point MediaForge Studio to <code>ffmpeg</code>, <code>ffprobe</code>, and <code>ffplay</code>, and verify hardware encoder detection.
+        </p>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Read Guide</a>
+      </article>
+
+      <article class="mf-card">
+        <h3>2. Safety-First Workflows</h3>
+        <p style="margin-bottom: 1rem;">
+          Learn how default <code>-n</code> overwrite protection, collision suffixing, and the explicit execution gate protect source media.
+        </p>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/safety/')}>Read Guide</a>
+      </article>
+
+      <article class="mf-card">
+        <h3>3. Features &amp; Operation Builder</h3>
+        <p style="margin-bottom: 1rem;">
+          Understand stream copy vs. re-encoding, target-size compression, PowerShell/Bash command previews, and batch queue recovery.
+        </p>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/features/')}>Read Guide</a>
+      </article>
+    </div>
+  </section>
+</SiteLayout>

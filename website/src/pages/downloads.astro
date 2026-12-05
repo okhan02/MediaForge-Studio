@@ -1,0 +1,74 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { withBase } from '../data/navigation';
+---
+
+<SiteLayout
+  title="Downloads — MediaForge Studio"
+  description="Download MediaForge Studio v0.1.0 for Windows (NSIS installer and portable executable) and review FFmpeg prerequisites."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Downloads</h1>
+      <p>
+        Official Windows desktop builds and source instructions for MediaForge Studio.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <div class="mf-callout mf-callout-warning">
+      <strong>Release Clarity:</strong> <strong>v0.1.0</strong> (published 2026-12-04) is the current public release. <strong>v0.2.0</strong> is currently in development on <code>main</code> and has not yet been packaged or released.
+    </div>
+
+    <div class="mf-grid-2" style="margin-top: 1.5rem;">
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">Latest Release · v0.1.0</span></div>
+        <h3>Windows NSIS Installer</h3>
+        <p style="margin-bottom: 1rem;">
+          Standard Windows installer (<code>MediaForge.Studio.Setup.0.1.0.exe</code>) published on GitHub Releases.
+        </p>
+        <a
+          class="mf-btn mf-btn-primary"
+          href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.1.0"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Get v0.1.0 on GitHub Releases
+        </a>
+      </article>
+
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">Latest Release · v0.1.0</span></div>
+        <h3>Windows Portable Executable</h3>
+        <p style="margin-bottom: 1rem;">
+          Standalone portable executable (<code>MediaForge.Studio.0.1.0.exe</code>) requiring no installation.
+        </p>
+        <a
+          class="mf-btn mf-btn-secondary"
+          href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.1.0"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View Release Assets
+        </a>
+      </article>
+    </div>
+
+    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Prerequisites</h2>
+    <p class="mf-section-subtitle">
+      MediaForge Studio orchestrates your local FFmpeg toolchain rather than bundling proprietary codecs.
+    </p>
+    <div class="mf-card">
+      <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
+        <li><strong>FFmpeg, FFprobe, and FFplay</strong> installed on your system <code>PATH</code>, in <code>C:\ffmpeg\bin</code> (Windows), or configured inside the app's Settings modal.</li>
+        <li><strong>For building from source:</strong> Node.js <code>20+</code> and <code>npm</code>.</li>
+      </ul>
+    </div>
+
+    <div style="margin-top: 1.75rem;" class="mf-actions">
+      <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Installation &amp; Build Guide</a>
+      <a class="mf-btn mf-btn-secondary" href={withBase('/changelog/')}>View Changelog</a>
+    </div>
+  </section>
+</SiteLayout>

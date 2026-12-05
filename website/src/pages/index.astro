@@ -1,0 +1,95 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { withBase } from '../data/navigation';
+---
+
+<SiteLayout title="MediaForge Studio — Safety-First FFmpeg Desktop Workbench">
+  <section class="mf-hero">
+    <div class="mf-hero-grid">
+      <div>
+        <div class="mf-eyebrow">Open Source · Apache-2.0 · v0.1.0 Released</div>
+        <h1>A safety-first desktop workbench for FFmpeg, FFprobe &amp; FFplay.</h1>
+        <p class="mf-lead">
+          Inspect media streams, build transcode and compression pipelines visually, preview exact PowerShell or Bash commands before running, and execute batch jobs with default <code>-n</code> overwrite protection.
+        </p>
+        <div class="mf-actions">
+          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.1.0</a>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Getting Started</a>
+          <a
+            class="mf-btn mf-btn-secondary"
+            href="https://github.com/okhan02/MediaForge-Studio"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on GitHub
+          </a>
+        </div>
+      </div>
+
+      <div class="mf-banner-card">
+        <img src={withBase('/banner.jpg')} alt="MediaForge Studio dark-mode desktop workbench" />
+        <div class="mf-banner-caption">
+          <span>Electron · React · TypeScript · Vite</span>
+          <span>Windows NSIS &amp; Portable</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <h2 class="mf-section-title">Core Capabilities</h2>
+    <p class="mf-section-subtitle">
+      Designed around transparent FFmpeg workflows so you always know what will run before a single frame is processed.
+    </p>
+
+    <div class="mf-grid-3">
+      <article class="mf-card">
+        <h3>Media Inspector (<code>ffprobe</code>)</h3>
+        <p>
+          Inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries, HDR indicators, chapters, and exportable reports, plus tracked <code>ffplay</code> preview.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <h3>Recipe Library &amp; Presets</h3>
+        <p>
+          Start from curated workflows (11 starter recipes in v0.1.0; expanded to 33 recipes across 8 categories with compatibility checks and custom JSON presets on <code>main</code>).
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <h3>Visual Operation Builder</h3>
+        <p>
+          Configure stream copy or CPU/GPU encoders (<code>libx264</code>, <code>libx265</code>, <code>libvpx-vp9</code>, <code>libaom-av1</code>, NVENC, QSV, AMF), scaling, trimming, speed, loudnorm, and subtitles.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <h3>Live Command Preview</h3>
+        <p>
+          Review the exact generated FFmpeg command formatted for PowerShell or Bash with flag-by-flag explanations and compatibility warnings before execution.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <h3>Batch Execution Queue</h3>
+        <p>
+          Run single jobs or multi-file batches sequentially with real-time <code>-progress pipe:1</code> telemetry, cancellation, live logs, and post-run <code>ffprobe</code> verification.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <h3>Safety Guarantees</h3>
+        <p>
+          Default <code>-n</code> no-overwrite flag, distinct output path collision suffixing, explicit execution gate, and sandboxed Electron IPC (<code>contextIsolation: true</code>, <code>sandbox: true</code>).
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="mf-container" style="padding-top: 0;">
+    <div class="mf-callout">
+      <strong>Release Status:</strong> Published release <span class="mf-badge mf-badge-success">v0.1.0</span> is available for Windows on the <a href={withBase('/downloads/')}>Downloads</a> page. <span class="mf-badge mf-badge-info">v0.2.0</span> features (security hardening, target-size compression, 33 recipes, custom presets, persistent queue &amp; history) are currently in active development on <code>main</code>.
+    </div>
+  </section>
+</SiteLayout>

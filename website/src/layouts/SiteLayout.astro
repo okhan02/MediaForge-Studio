@@ -1,0 +1,32 @@
+---
+import '../styles/custom.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Open-source, dark-mode desktop media workbench for FFmpeg, FFprobe, and FFplay with overwrite protection and live command explanations.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body class="mf-body">
+    <SiteHeader />
+    <main class="mf-main">
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

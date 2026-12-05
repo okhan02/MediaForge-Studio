@@ -1,0 +1,68 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+
+<SiteLayout
+  title="Roadmap — MediaForge Studio"
+  description="MediaForge Studio product roadmap from v0.1.0 through v0.2.0 and long-term milestones."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Roadmap</h1>
+      <p>
+        Current release baseline, active v0.2.0 milestones, and planned long-term direction.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <div class="mf-table-wrap">
+      <table class="mf-table">
+        <thead>
+          <tr>
+            <th>Milestone / Version</th>
+            <th>Focus</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>v0.1.0</strong></td>
+            <td>Initial public release: Media Inspector, 11 starter recipes, Operation Builder, Command Preview, Batch Queue, Windows NSIS &amp; portable</td>
+            <td><span class="mf-badge mf-badge-success">Published (2026-12-04)</span></td>
+          </tr>
+          <tr>
+            <td><strong>R7–R9 (v0.2.0 Phases A–B)</strong></td>
+            <td>Post-release stabilization, IPC &amp; path security hardening (16 handlers), Dependabot, audit gate, SHA256SUMS + CycloneDX SBOM</td>
+            <td><span class="mf-badge mf-badge-success">Merged on main</span></td>
+          </tr>
+          <tr>
+            <td><strong>R10-A (v0.2.0 Phase C-A)</strong></td>
+            <td>Advanced Media Inspector (HDR, color metadata, provenance, report export) &amp; Target-Size Compression Assistant (1-pass/2-pass, AV1)</td>
+            <td><span class="mf-badge mf-badge-success">Merged on main</span></td>
+          </tr>
+          <tr>
+            <td><strong>R10-B (v0.2.0 Phase C-B)</strong></td>
+            <td>33 categorized recipes with compatibility checks &amp; Custom Saved Presets with JSON import/export</td>
+            <td><span class="mf-badge mf-badge-success">Merged on main</span></td>
+          </tr>
+          <tr>
+            <td><strong>R10-C (v0.2.0 Phase C-C)</strong></td>
+            <td>Persistent batch queue &amp; interrupted-job recovery, Processing History &amp; export, tracked FFplay concurrency limit</td>
+            <td><span class="mf-badge mf-badge-info">In Development</span></td>
+          </tr>
+          <tr>
+            <td><strong>R10-D &amp; R11 (v0.2.0)</strong></td>
+            <td>Usability &amp; polish (offline FFmpeg error explanations, keyboard nav/a11y) followed by integration, verification &amp; Windows packaging</td>
+            <td><span class="mf-badge mf-badge-warning">Planned</span></td>
+          </tr>
+          <tr>
+            <td><strong>v0.3.0 – v1.0.0</strong></td>
+            <td>Visual timelines &amp; editing (v0.3.0), parallel encoding (v0.4.0), node-based workflows &amp; watch folders (v0.5.0), toolkit knowledge center (v0.6.0), mature v1.0.0</td>
+            <td><span class="mf-badge mf-badge-warning">Planned</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</SiteLayout>

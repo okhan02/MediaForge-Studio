@@ -5,6 +5,9 @@ dist-electron/
 release/
 coverage/
 .vitest/
+website/node_modules/
+website/dist/
+website/.astro/
 
 # Media and subtitle files
 *.mp4

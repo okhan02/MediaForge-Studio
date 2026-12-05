@@ -1,0 +1,45 @@
+---
+title: Features & Architecture Overview
+description: Detailed overview of MediaForge Studio's Inspector, Recipe Library, Custom Presets, Operation Builder, Command Preview, and Batch Queue.
+---
+
+## Media Inspector (`ffprobe` & `ffplay`)
+
+Drag-and-drop or browse any media file to inspect container metadata and selectable video, audio, and subtitle streams:
+
+- Pixel format, bit depth, color primaries/transfer/space/range, and confirmed vs. inferred HDR indicators (`v0.2.0-dev` on `main`).
+- Stream dispositions, chapters, sanitized container/stream tags, and provenance tracking (`measured` / `reported` / `estimated` / `inferred`).
+- Copyable JSON/text reports and tracked playback via `ffplay` (capped at 2 concurrent previews with clean termination on app quit).
+
+## Recipe Library & Compatibility Checks
+
+- **v0.1.0:** Includes 11 starter FFmpeg recipes.
+- **v0.2.0-dev (`main`):** Expanded to **33 curated recipes** across **8 workflow categories**:
+  - `Remux & Trim`
+  - `Convert`
+  - `Compression`
+  - `Editing`
+  - `Audio`
+  - `Subtitles`
+  - `Social & Web`
+  - `Utilities`
+- Runtime compatibility checks (`checkRecipeCompatibility`) surface `Compatible`, `Warning`, and `Incompatible` badges based on detected encoders and inspected media streams.
+
+## Custom Saved Presets (`v0.2.0-dev`)
+
+Save Operation Builder configurations as named custom presets with descriptions, apply/rename/delete them, and export or import preset bundles as schema-validated JSON files.
+
+## Operation Builder & Target-Size Compression
+
+Configure stream copy vs. re-encoding across CPU (`libx264`, `libx265`, `libvpx-vp9`, `libaom-av1`) and hardware (`NVENC`, `QSV`, `AMF`) encoders, resolution scaling, trimming, speed adjustment, audio loudness normalization (`loudnorm`), and soft/burned-in subtitles.
+
+On `main`, the **Target-Size Compression Assistant** calculates deterministic 1-pass/2-pass bitrates for a target MB/GB output size, accounting for audio and container overhead.
+
+## Live PowerShell & Bash Command Preview
+
+Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for **PowerShell** or **Bash**, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
+
+## Batch Queue & Processing History
+
+- Execute single jobs or multi-file batches sequentially with real-time `-progress pipe:1` telemetry (including `Pass 1/2` and `Pass 2/2`), speed/FPS/ETA, cancellation (`SIGINT` + `SIGKILL` fallback), live logs, and post-run `ffprobe` verification.
+- On `main`, queued jobs persist safely across restarts without auto-executing FFmpeg—previously running jobs recover as `interrupted` with explicit **Resume Queue**, **Retry**, and **Move Up / Move Down** controls, alongside a **Processing History** sub-tab with JSON/Text/CSV export.

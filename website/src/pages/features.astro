@@ -1,0 +1,75 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { withBase } from '../data/navigation';
+---
+
+<SiteLayout
+  title="Features — MediaForge Studio"
+  description="Explore MediaForge Studio's Media Inspector, 33 recipes across 8 categories, Target-Size Compression, Live Command Preview, Batch Queue, and Safety Guarantees."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Features</h1>
+      <p>
+        Every tool in MediaForge Studio pairs visual configuration with transparent, validated FFmpeg commands.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <div class="mf-grid-2">
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0 + v0.2.0-dev</span></div>
+        <h3>Advanced Media Inspector (<code>ffprobe</code>)</h3>
+        <p>
+          Drag-and-drop or browse media files to inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space, confirmed vs. inferred HDR indicators, chapters, tags, provenance tracking, JSON/text report export, and tracked playback via <code>ffplay</code>.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-info">v0.2.0-dev on main</span></div>
+        <h3>33 Curated Recipes Across 8 Categories</h3>
+        <p>
+          Search and filter across <strong>Remux &amp; Trim</strong>, <strong>Convert</strong>, <strong>Compression</strong>, <strong>Editing</strong>, <strong>Audio</strong>, <strong>Subtitles</strong>, <strong>Social &amp; Web</strong>, and <strong>Utilities</strong>—with runtime compatibility badges (<code>Compatible</code>, <code>Warning</code>, <code>Incompatible</code>). (v0.1.0 includes 11 starter recipes.)
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-info">v0.2.0-dev on main</span></div>
+        <h3>Custom Saved Presets</h3>
+        <p>
+          Save Operation Builder configurations as named custom presets with descriptions, apply/rename/delete saved presets, and export or import preset bundles as schema-validated JSON files.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0 + v0.2.0-dev</span></div>
+        <h3>Operation Builder &amp; Target-Size Compression</h3>
+        <p>
+          Configure stream copy vs. re-encoding across CPU (<code>libx264</code>, <code>libx265</code>, <code>libvpx-vp9</code>, <code>libaom-av1</code>) and hardware (NVENC, QSV, AMF) encoders, scaling, trimming, speed adjustment, <code>loudnorm</code>, subtitles, plus deterministic 1-pass/2-pass target output file size (MB/GB) planning on <code>main</code>.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0</span></div>
+        <h3>Live PowerShell &amp; Bash Command Preview</h3>
+        <p>
+          Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for PowerShell or Bash, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
+        </p>
+      </article>
+
+      <article class="mf-card">
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0 + v0.2.0-dev</span></div>
+        <h3>Batch Queue &amp; Processing History</h3>
+        <p>
+          Run multi-file batches sequentially with real-time <code>-progress pipe:1</code> telemetry, cancellation, live logs, and post-run <code>ffprobe</code> verification. On <code>main</code>, queued jobs persist safely across restarts without auto-executing FFmpeg, and Processing History exports JSON/Text/CSV reports.
+        </p>
+      </article>
+    </div>
+
+    <div style="margin-top: 2rem;" class="mf-actions">
+      <a class="mf-btn mf-btn-primary" href={withBase('/docs/features/')}>Read Full Architecture Docs</a>
+      <a class="mf-btn mf-btn-secondary" href={withBase('/docs/safety/')}>Review Safety Guarantees</a>
+    </div>
+  </section>
+</SiteLayout>

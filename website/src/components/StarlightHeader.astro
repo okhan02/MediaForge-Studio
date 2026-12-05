@@ -1,0 +1,38 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro';
+import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
+import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
+import { NAV_ITEMS, withBase } from '../data/navigation';
+---
+
+<div class="mf-sl-header">
+  <div class="title-wrapper sl-flex">
+    <SiteTitle />
+  </div>
+
+  <nav class="mf-sl-nav" aria-label="Site navigation">
+    {
+      NAV_ITEMS.filter((item) => item.label !== 'GitHub').map((item) => (
+        <a href={withBase(item.href)}>{item.label}</a>
+      ))
+    }
+  </nav>
+
+  <div class="sl-flex right-group">
+    <Search />
+    <div class="sl-hidden md:sl-flex social-icons">
+      <SocialIcons />
+    </div>
+  </div>
+</div>
+
+<style>
+  .right-group {
+    gap: 0.75rem;
+    align-items: center;
+  }
+  .social-icons {
+    gap: 0.75rem;
+    align-items: center;
+  }
+</style>
