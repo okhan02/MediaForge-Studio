@@ -8,11 +8,11 @@
 
 | Field | Value |
 |---|---|
-| Active Milestone | **W6** — Community, Contributor Onboarding, SEO & Accessibility Polish (following W1–W5 on PR #12) |
+| Active Milestone | **W7** — Production Launch Readiness & Maintenance (following W1–W6 on PR #12) |
 | Target URL | `https://okhan02.github.io/MediaForge-Studio/` |
 | Stack | Astro + Starlight + TypeScript (isolated in `website/`) |
-| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), W3 (`3809bac`), W4 (`96a54a9`), and W5 (`6b9e8f0`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W6 changes verified in working tree (uncommitted) |
-| Overall Status | **VERIFIED LOCALLY (W1–W6)** — Stopped for owner review (W6 not yet committed/pushed; W7 launch requires owner approval to enable GitHub Pages & merge PR #12) |
+| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), W3 (`3809bac`), W4 (`96a54a9`), W5 (`6b9e8f0`), and W6 (`88ad058`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review) |
+| Overall Status | **VERIFIED LOCALLY (W1–W6) / W7 READY FOR OWNER LAUNCH APPROVAL** — GitHub Pages not yet enabled (`404 Not Found`); PR #12 unmerged |
 
 ---
 
@@ -61,11 +61,10 @@
 | Desktop production build | `npm run build` (repo root) | `PASS` | Exited 0 (`vite v6.4.6` built `dist/` in 2.50s; `scripts/build-electron.mjs` built `dist-electron/preload.cjs` 3.5kb & `dist-electron/main.cjs` 229.2kb) |
 | Isolation & safety | `git status --short` + `Test-Path website/.git` | `PASS` | Only `M .gitignore`, `?? .github/workflows/website.yml`, `?? WEBSITE_PLAN.md`, `?? WEBSITE_PROGRESS.md`, `?? website/`; no nested `.git`; desktop sources & `PROGRESS.md` untouched |
 
-## Handover Note (W1–W6)
+## Handover Note (W1–W7)
 
-- **W1** (`6b699a6`), **W2** (`6b8654e`), **W3** (`3809bac`), **W4** (`96a54a9`), and **W5** (`6b9e8f0`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
-- **W6** (Community, Contributor Onboarding, SEO & Accessibility Polish) is verified locally and stopped here for owner review (W6 changes are uncommitted in the working tree).
-- **W7** (Production Launch) requires explicit owner approval to enable GitHub Pages in repository settings and merge PR #12 into `main`.
+- **W1** (`6b699a6`), **W2** (`6b8654e`), **W3** (`3809bac`), **W4** (`96a54a9`), **W5** (`6b9e8f0`), and **W6** (`88ad058`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
+- **W7** (Production Launch Readiness) is prepared and awaiting explicit owner action/approval to enable GitHub Pages and merge PR #12 into `main`.
 
 ---
 
@@ -180,3 +179,22 @@
 | SEO, `robots.txt` & no tracking | Inspect `website/dist/robots.txt`, custom & Starlight HTML, `*.html`/`*.js` | `PASS` | `robots.txt` sitemap valid; canonical, OG, Twitter, `theme-color`, `lang="en"` present; `TRACKING_HITS=0` |
 | Accessibility, nav & links | Inspect `.mf-skip-link`, `SiteHeader.astro`, scan 19 HTML files + dev server (`port 4334`) | `PASS` | `HTML_FILES=19`, `CHECKED_LINKS=613`, `BAD_BASE=0`, `BROKEN_LINKS=0`; 9 nav items intact; `/community/`, `/docs/contributing/`, `/robots.txt` HTTP 200; workflow `YAML_OK` |
 | Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests in 677ms), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; zero desktop/lockfile/toolkit changes |
+
+---
+
+## Milestone W7 — Launch Readiness & Ongoing Maintenance
+
+### Launch Readiness & Owner Actions Required
+
+- **GitHub Pages Status:** `gh api repos/okhan02/MediaForge-Studio/pages` currently returns `404 Not Found` (GitHub Pages is not yet enabled on the repository).
+- **Required Owner Actions:**
+  1. Enable GitHub Pages in repository **Settings -> Pages** with source set to **GitHub Actions**.
+  2. Review and approve merging **PR #12** (`origin/feat/website-foundation` -> `main`) so `.github/workflows/website.yml` builds and deploys the site to `https://okhan02.github.io/MediaForge-Studio/`.
+
+### Ongoing Release Maintenance Checklist (`v0.2.0`+)
+
+Before and after each desktop release:
+- [ ] Verify `CHANGELOG.md` and `ROADMAP.md` are updated on `main` (truthful release status, no internal/private notes).
+- [ ] Confirm `.github/workflows/website.yml` passes all checks (`check:releases`, `check:docs`, `check:demos`, `check:a11y`, `npm run build`) and deploys to GitHub Pages.
+- [ ] Periodically refresh committed fallback snapshots (`website/src/data/releases.fallback.json`, `website/src/data/changelog.fallback.json`, `website/src/data/roadmap.fallback.json`) so offline/isolated builds stay current.
+- [ ] Verify live site routes (`/MediaForge-Studio/`, `/docs/`, `/downloads/`, `/demos/`), Downloads asset links/sizes, and PowerShell `Get-FileHash` SHA-256 verification instructions after deployment.

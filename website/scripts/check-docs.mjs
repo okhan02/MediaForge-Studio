@@ -44,12 +44,41 @@ if (fs.existsSync(changelogPath)) {
   const first = parseChangelog(rawChangelog);
   const second = parseChangelog(rawChangelog);
   assert.deepEqual(first, second, 'parseChangelog must be deterministic');
-  assert.ok(first.releases.length >= 2, 'Expected Unreleased and 0.1.0 releases');
-  assert.equal(first.releases[0].status, 'in-development');
-  assert.equal(first.releases[1].version, '0.1.0');
-  assert.equal(first.releases[1].status, 'published');
+  assert.ok(first.releases.length >= 2, 'Expected at least 2 releases in CHANGELOG.md');
+  const unreleased = first.releases.find((r) => r.version.toLowerCase() === 'unreleased');
+  if (unreleased) {
+    assert.equal(unreleased.status, 'in-development');
+  }
+  assert.ok(
+    first.releases.some((r) => r.version === '0.1.0' && r.status === 'published'),
+    'Expected published 0.1.0 release in CHANGELOG.md'
+  );
   assertSanitizedJson('live-changelog', first);
 }
+
+// 2b. Validate synthetic 0.2.0 + Unreleased changelog parsing
+const syntheticChangelog = parseChangelog(`
+## [Unreleased]
+
+### Added
+- Future item
+
+## [0.2.0] - 2026-12-06
+
+### Added
+- Released v0.2.0 item
+
+## [0.1.0] - 2026-12-04
+
+### Added
+- Initial release
+`);
+assert.equal(syntheticChangelog.releases.length, 3);
+assert.equal(syntheticChangelog.releases[0].status, 'in-development');
+assert.equal(syntheticChangelog.releases[1].version, '0.2.0');
+assert.equal(syntheticChangelog.releases[1].status, 'published');
+assert.equal(syntheticChangelog.releases[2].version, '0.1.0');
+assert.equal(syntheticChangelog.releases[2].status, 'published');
 
 if (fs.existsSync(roadmapPath)) {
   const rawRoadmap = fs.readFileSync(roadmapPath, 'utf8');
