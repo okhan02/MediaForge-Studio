@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
 ### Added
 - **R10-D Usability and Polish (`R10.7` Offline FFmpeg Error Explanations & `R10.8` Searchable Recipes, Keyboard Navigation & Accessibility):**
   - **Offline FFmpeg Error Explanations (`R10.7`):** Added pure diagnostic module `explainFfmpegError(errorMessage?, stderrTail?)` in `shared/errorExplainer.ts` with `FfmpegErrorSeverity` and `FfmpegErrorExplanation` exported from `shared/types.ts` (and re-exported from `shared/errorExplainer.ts`). Recognizes `-n` overwrite refusal (`OUTPUT_EXISTS_NO_OVERWRITE`), missing binaries (`BINARY_NOT_FOUND`), missing/unavailable encoders (`ENCODER_UNAVAILABLE`), corrupt/invalid input (`INVALID_INPUT_MEDIA`), container/codec mismatches (`CONTAINER_CODEC_MISMATCH`), permission errors (`PERMISSION_DENIED`), invalid trim/target ranges (`INVALID_PROCESSING_RANGE`), interrupted/cancelled jobs (`JOB_INTERRUPTED`, `JOB_CANCELLED`), and stack-trace-sanitized `FFMPEG_GENERIC_ERROR` fallback.
