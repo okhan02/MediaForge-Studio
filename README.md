@@ -6,11 +6,11 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 
 ## Key Features
 
-- **Media Inspector (`ffprobe`)**: Drag-and-drop or browse any media file to inspect container metadata, video/audio/subtitle streams, codecs, bitrates, frame rates, and launch instant playback via `ffplay`.
-- **Starter Recipe Library**: 11 curated recipes ported from [`toolkit/recipes/common-recipes.md`](toolkit/recipes/common-recipes.md), searchable and filterable by category (`Remux & Trim`, `Compression`, `Editing`, `Audio`, `Subtitles`) with hardware availability indicators.
-- **Visual Operation Builder**: Configure stream copy vs. re-encoding across CPU (`libx264`, `libx265`, `libvpx-vp9`, `libaom-av1`) and hardware (`NVENC`, `QSV`, `AMF`) encoders, resolution scaling, trimming, speed adjustment, audio loudness normalization (`loudnorm`), and soft/burned-in subtitles with real-time validation.
-- **Live Command Preview**: Inspect the exact generated FFmpeg command formatted for **PowerShell** or **Bash**, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
-- **Batch Execution Queue**: Run single jobs or multi-file batches sequentially with real-time `-progress pipe:1` progress, speed/FPS/ETA telemetry, cancellation (`SIGINT` + `SIGKILL` fallback), rolling live log viewer, and post-run `ffprobe` Verification Summary.
+- **Advanced Media Inspector (`ffprobe`)**: Drag-and-drop or browse any media file to inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space, confirmed vs. inferred HDR indicators, chapters, tags, provenance (`measured` / `reported` / `estimated` / `inferred`), copyable JSON/text reports, and instant playback via `ffplay`.
+- **Starter Recipe Library**: 12 curated recipes (including Target-Size Compression) ported from [`toolkit/recipes/common-recipes.md`](toolkit/recipes/common-recipes.md), searchable and filterable by category (`Remux & Trim`, `Compression`, `Editing`, `Audio`, `Subtitles`) with hardware availability indicators.
+- **Visual Operation Builder & Target-Size Compression Assistant**: Configure stream copy vs. re-encoding across CPU (`libx264`, `libx265`, `libvpx-vp9`, `libaom-av1`) and hardware (`NVENC`, `QSV`, `AMF`) encoders, target output file size (MB/GB) with deterministic 1-pass/2-pass bitrate planning and audio/container overhead budgeting, resolution scaling, trimming, speed adjustment, audio loudness normalization (`loudnorm`), and soft/burned-in subtitles with real-time validation.
+- **Live Command Preview**: Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for **PowerShell** or **Bash**, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
+- **Batch Execution Queue**: Run single jobs or multi-file batches sequentially with real-time `-progress pipe:1` progress (including `Pass 1/2` and `Pass 2/2`), speed/FPS/ETA telemetry, cancellation (`SIGINT` + `SIGKILL` fallback with temp passlog cleanup), rolling live log viewer, and post-run `ffprobe` Verification Summary (including actual output size vs. target).
 - **Environment & Path Settings**: Auto-detects `ffmpeg`, `ffprobe`, and `ffplay` from configured paths, `PATH`, or `C:\ffmpeg\bin` (Windows), plus available hardware encoders.
 
 ## Safety Guarantees

@@ -35,7 +35,16 @@ const VIDEO_CODECS = new Set([
   'hevc_amf',
   'libvpx-vp9',
   'libaom-av1',
+  'av1_nvenc',
+  'av1_qsv',
+  'av1_amf',
   'none',
+]);
+const TWO_PASS_VIDEO_CODECS = new Set([
+  'libx264',
+  'libx265',
+  'libvpx-vp9',
+  'libaom-av1',
 ]);
 const AUDIO_CODECS = new Set(['copy', 'aac', 'libmp3lame', 'libopus', 'flac', 'none']);
 const AUDIO_CHANNELS = new Set([1, 2, 6, 8]);
@@ -285,13 +294,13 @@ function deriveSmartSuffix(
   }
   if (config.video.codec === 'libx264') return '_h264';
   if (config.video.codec === 'libx265') return '_h265';
-  if (config.video.codec === 'h264_nvenc' || config.video.codec === 'hevc_nvenc') {
+  if (config.video.codec === 'h264_nvenc' || config.video.codec === 'hevc_nvenc' || config.video.codec === 'av1_nvenc') {
     return '_nvenc';
   }
-  if (config.video.codec === 'h264_qsv' || config.video.codec === 'hevc_qsv') {
+  if (config.video.codec === 'h264_qsv' || config.video.codec === 'hevc_qsv' || config.video.codec === 'av1_qsv') {
     return '_qsv';
   }
-  if (config.video.codec === 'h264_amf' || config.video.codec === 'hevc_amf') {
+  if (config.video.codec === 'h264_amf' || config.video.codec === 'hevc_amf' || config.video.codec === 'av1_amf') {
     return '_amf';
   }
   if (config.video.codec === 'libvpx-vp9') return '_vp9';
@@ -770,8 +779,40 @@ export function buildFfmpegCommand(
     if (config.video.codec !== 'copy' && VIDEO_CODECS.has(config.video.codec)) {
       const vc = config.video.codec;
       const preset = config.video.preset;
+      const hasTargetBitrate = config.video.targetBitrateKbps !== undefined;
 
-      if (vc === 'h264_nvenc' || vc === 'hevc_nvenc') {
+      if (hasTargetBitrate) {
+        if (!isFiniteInRange(config.video.targetBitrateKbps, 50, 500_000)) {
+          addError(
+            'INVALID_TARGET_BITRATE',
+            'Video targetBitrateKbps must be a finite number between 50 and 500000.'
+          );
+        } else {
+          const targetBr = `${Math.round(config.video.targetBitrateKbps)}k`;
+          args.push('-b:v', targetBr);
+          explanations.push({
+            flag: `-b:v ${targetBr}`,
+            description: `Target average video bitrate of ${targetBr} for target-size compression.`,
+            category: 'video',
+          });
+        }
+      }
+
+      if (config.video.twoPass === true) {
+        if (!hasTargetBitrate) {
+          addError(
+            'TWO_PASS_REQUIRES_BITRATE',
+            'Two-pass encoding requires a target video bitrate (targetBitrateKbps).'
+          );
+        } else if (!TWO_PASS_VIDEO_CODECS.has(vc)) {
+          addError(
+            'TWO_PASS_UNSUPPORTED_CODEC',
+            `Two-pass encoding is not supported for encoder "${vc}".`
+          );
+        }
+      }
+
+      if (vc === 'h264_nvenc' || vc === 'hevc_nvenc' || vc === 'av1_nvenc') {
         if (preset !== undefined) {
           if (!NVENC_PRESETS.has(preset)) {
             addError('INVALID_VIDEO_PRESET', `Invalid NVENC preset "${String(preset)}".`);
@@ -784,7 +825,7 @@ export function buildFfmpegCommand(
             });
           }
         }
-        if (config.video.cq !== undefined) {
+        if (!hasTargetBitrate && config.video.cq !== undefined) {
           if (!isFiniteInRange(config.video.cq, 0, 51)) {
             addError('INVALID_CQ', 'NVENC CQ must be a finite number between 0 and 51.');
           } else {
@@ -796,7 +837,7 @@ export function buildFfmpegCommand(
             });
           }
         }
-      } else if (vc === 'h264_qsv' || vc === 'hevc_qsv') {
+      } else if (vc === 'h264_qsv' || vc === 'hevc_qsv' || vc === 'av1_qsv') {
         if (preset !== undefined) {
           if (!QSV_PRESETS.has(preset)) {
             addError('INVALID_VIDEO_PRESET', `Invalid QSV preset "${String(preset)}".`);
@@ -809,7 +850,7 @@ export function buildFfmpegCommand(
             });
           }
         }
-        if (config.video.cq !== undefined) {
+        if (!hasTargetBitrate && config.video.cq !== undefined) {
           if (!isFiniteInRange(config.video.cq, 0, 51)) {
             addError('INVALID_CQ', 'QSV global_quality must be a finite number between 0 and 51.');
           } else {
@@ -821,7 +862,7 @@ export function buildFfmpegCommand(
             });
           }
         }
-      } else if (vc === 'h264_amf' || vc === 'hevc_amf') {
+      } else if (vc === 'h264_amf' || vc === 'hevc_amf' || vc === 'av1_amf') {
         if (preset !== undefined) {
           if (!AMF_PRESETS.has(preset)) {
             addError('INVALID_VIDEO_PRESET', `Invalid AMF quality preset "${String(preset)}".`);
@@ -834,7 +875,7 @@ export function buildFfmpegCommand(
             });
           }
         }
-        if (config.video.cq !== undefined) {
+        if (!hasTargetBitrate && config.video.cq !== undefined) {
           if (!isFiniteInRange(config.video.cq, 0, 51)) {
             addError('INVALID_CQ', 'AMF QP must be a finite number between 0 and 51.');
           } else {
@@ -848,7 +889,7 @@ export function buildFfmpegCommand(
           }
         }
       } else if (vc === 'libx264' || vc === 'libx265') {
-        if (config.video.crf !== undefined) {
+        if (!hasTargetBitrate && config.video.crf !== undefined) {
           if (!isFiniteInRange(config.video.crf, 0, 51)) {
             addError('INVALID_CRF', 'CRF must be a finite number between 0 and 51.');
           } else {
@@ -873,7 +914,7 @@ export function buildFfmpegCommand(
           }
         }
       } else if (vc === 'libvpx-vp9' || vc === 'libaom-av1') {
-        if (config.video.crf !== undefined) {
+        if (!hasTargetBitrate && config.video.crf !== undefined) {
           if (!isFiniteInRange(config.video.crf, 0, 63)) {
             addError('INVALID_CRF', 'VP9/AV1 CRF must be a finite number between 0 and 63.');
           } else {
@@ -1108,11 +1149,51 @@ export function buildFfmpegCommand(
     });
   }
 
+  if (config.video.targetBitrateKbps !== undefined && config.video.codec === 'copy') {
+    addError(
+      'TARGET_BITRATE_WITH_COPY',
+      'Target video bitrate requires re-encoding and cannot be used with -c:v copy.'
+    );
+  }
+
   const requiresReencode =
     (config.video.codec !== 'copy' && config.video.codec !== 'none') ||
     (config.audio.codec !== 'copy' && config.audio.codec !== 'none') ||
     vfFilters.length > 0 ||
     afFilters.length > 0;
+
+  let twoPass: BuiltCommand['twoPass'];
+  if (
+    valid &&
+    config.video.twoPass === true &&
+    config.video.targetBitrateKbps !== undefined &&
+    TWO_PASS_VIDEO_CODECS.has(config.video.codec) &&
+    outputPath
+  ) {
+    const previewLogPrefix = 'ffmpeg2pass';
+    const pass1 = buildTwoPassArgsFromSinglePass(args, {
+      executable,
+      shellSyntax,
+      pass: 1,
+      passLogPrefix: previewLogPrefix,
+      nullSink: shellSyntax === 'powershell' ? 'NUL' : '/dev/null',
+    });
+    const pass2 = buildTwoPassArgsFromSinglePass(args, {
+      executable,
+      shellSyntax,
+      pass: 2,
+      passLogPrefix: previewLogPrefix,
+    });
+    const separator = shellSyntax === 'powershell' ? '; ' : ' && ';
+    twoPass = {
+      enabled: true,
+      pass1Args: pass1.args,
+      pass1CommandLine: pass1.commandLine,
+      pass2Args: pass2.args,
+      pass2CommandLine: pass2.commandLine,
+      combinedCommandLine: `${pass1.commandLine}${separator}${pass2.commandLine}`,
+    };
+  }
 
   return {
     executable,
@@ -1126,5 +1207,66 @@ export function buildFfmpegCommand(
     explanations,
     warnings,
     valid,
+    ...(twoPass ? { twoPass } : {}),
+  };
+}
+
+export function buildTwoPassArgsFromSinglePass(
+  baseArgs: string[],
+  options: {
+    executable?: string;
+    shellSyntax?: ShellSyntax;
+    pass: 1 | 2;
+    passLogPrefix: string;
+    nullSink?: string;
+  }
+): { args: string[]; commandLine: string } {
+  const executable = options.executable?.trim() || 'ffmpeg';
+  const shellSyntax = options.shellSyntax ?? 'powershell';
+
+  if (options.pass === 2) {
+    const pass2Args = [...baseArgs];
+    const insertIdx = Math.max(0, pass2Args.length - 1);
+    pass2Args.splice(insertIdx, 0, '-pass', '2', '-passlogfile', options.passLogPrefix);
+    return {
+      args: pass2Args,
+      commandLine: formatCommandLine(executable, pass2Args, shellSyntax),
+    };
+  }
+
+  // Pass 1: preserve -i, trim, -vf, -c:v, -b:v, -preset, -pix_fmt, -tag:v; strip audio/subtitles/faststart/output
+  const pass1Args: string[] = ['-y'];
+  for (let i = 0; i < baseArgs.length - 1; i += 1) {
+    const token = baseArgs[i];
+    if (token === '-n' || token === '-y') continue;
+
+    // Skip audio, subtitle, and container muxing flags in Pass 1
+    if (token === '-an' || token === '-sn') continue;
+    if (
+      token === '-c:a' ||
+      token === '-b:a' ||
+      token === '-ac' ||
+      token === '-ar' ||
+      token === '-af' ||
+      token === '-c:s' ||
+      token === '-movflags'
+    ) {
+      i += 1;
+      continue;
+    }
+    if (token.startsWith('-metadata:s:s:')) {
+      i += 1;
+      continue;
+    }
+
+    pass1Args.push(token);
+  }
+
+  const nullSink = options.nullSink ?? (process.platform === 'win32' ? 'NUL' : '/dev/null');
+  pass1Args.push('-pass', '1', '-passlogfile', options.passLogPrefix, '-an', '-sn', '-f', 'null', nullSink);
+
+  return {
+    args: pass1Args,
+    commandLine: formatCommandLine(executable, pass1Args, shellSyntax),
   };
 }

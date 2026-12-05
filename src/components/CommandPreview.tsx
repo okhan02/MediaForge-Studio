@@ -34,16 +34,21 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
   const [showExplanations, setShowExplanations] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const displayedCommand =
+    builtCommand?.twoPass?.enabled && builtCommand.twoPass.combinedCommandLine
+      ? builtCommand.twoPass.combinedCommandLine
+      : builtCommand?.commandLine || '';
+
   const handleCopy = async () => {
-    if (!builtCommand?.commandLine) return;
+    if (!displayedCommand) return;
     try {
-      await navigator.clipboard.writeText(builtCommand.commandLine);
+      await navigator.clipboard.writeText(displayedCommand);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Fallback copy via textarea if clipboard permission is restricted
       const ta = document.createElement('textarea');
-      ta.value = builtCommand.commandLine;
+      ta.value = displayedCommand;
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
@@ -127,6 +132,12 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
               {builtCommand.valid ? 'Ready' : 'Incomplete / Invalid'}
             </span>
           )}
+
+          {builtCommand?.twoPass?.enabled && (
+            <span className="badge badge-accent" data-testid="command-twopass-badge">
+              2-Pass
+            </span>
+          )}
         </div>
 
         <div className="command-dock-actions">
@@ -146,7 +157,7 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
             type="button"
             className="btn btn-sm"
             onClick={handleCopy}
-            disabled={!builtCommand?.commandLine}
+            disabled={!displayedCommand}
             data-testid="copy-command-btn"
           >
             {copied ? <Check size={14} style={{ color: 'var(--success)' }} /> : <Copy size={14} />}
@@ -178,7 +189,7 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
       </div>
 
       <pre className="command-code-box" data-testid="command-preview-code">
-        {builtCommand?.commandLine || 'Select an input file to generate the FFmpeg command…'}
+        {displayedCommand || 'Select an input file to generate the FFmpeg command…'}
       </pre>
 
       {builtCommand && builtCommand.outputPath && (
