@@ -6,44 +6,44 @@
 
 - **`v0.1.0` (Published 2026-12-04):** Initial public release featuring Media Inspector (`ffprobe`), `ffplay` preview, 11 starter recipes, Visual Operation Builder, live PowerShell/Bash command preview, sequential Batch Queue with `-progress pipe:1` telemetry, `-n` overwrite protection by default, sandboxed Electron architecture, and Windows NSIS installer + portable `.exe` artifacts.
 - **R7 — Post-Release Verification & Stabilization (Completed 2026-12-05):** Verified `npm run typecheck`, `npm test` (46/46), `npm run build`, `npm run test:e2e`, `npm audit --omit=dev`, realistic FFmpeg scenarios, cross-platform CI (`ubuntu-latest` + `windows-latest`), and `main` branch protection. Resolved `prober.ts` basename handling on Linux, `runner.ts` `SIGKILL` fallback (`hasChildExited`), and GitHub Actions Node.js 20 deprecation warnings.
+- **R8 — `v0.2.0` Phase A: Security Hardening & Regression Testing (Merged 2026-12-05, PR #1 `cedfa02`):** Completed threat model, runtime IPC/sender validation across all 16 IPC handlers (`ipcValidator.ts`), canonical filesystem/media path protection (`pathSafety.ts`), FFmpeg argument/filter hardening, Electron navigation/popup/permission/CSP hardening, bounded runner buffers, and 72 new security regression tests (`118/118` total).
+- **R9 — `v0.2.0` Phase B: Dependency Security, CI Maintenance & Release Reliability (Merged 2026-12-05, PR #2 `a0ee3e1`):** Upgraded `electron` (`45.6.1`), `electron-builder` (`26.18.0`), and `vitest` (`5.1.2`), resolved `npm audit` critical/high advisories (`0` prod vulnerabilities), added `.github/dependabot.yml`, CI `npm audit --omit=dev` gate, and `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + CycloneDX 1.5 `sbom.cdx.json`).
 
 ---
 
-## Owner-Approved Roadmap (`R8`–`v1.0.0`)
+## Owner-Approved Roadmap (`R10`–`v1.0.0`)
 
 | Milestone / Version | Focus | Status |
 |---|---|---|
-| **R8 — `v0.2.0` Phase A** | Security hardening and regression testing | **Active** |
-| **R9 — `v0.2.0` Phase B** | Dependency security, CI maintenance and release reliability | Planned |
-| **R10 — `v0.2.0` Phase C** | Enhanced media workbench and product improvements | Planned |
-| **R11 — `v0.2.0` Phase D** | Integration, verification and release preparation | Planned |
-| **`v0.3.0`** | Visual media editing | Planned |
-| **`v0.4.0`** | Performance optimization and media analysis | Planned |
-| **`v0.5.0`** | Visual FFmpeg workflow engine | Planned |
-| **`v0.6.0`** | Toolkit knowledge center and optional intelligent media assistant | Planned |
+| **R10-A — `v0.2.0` Phase C-A** | Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | **Active** |
+| **R10-B — `v0.2.0` Phase C-B** | Reusable operations (25–35 recipes, workflow categories, capability checks, custom saved presets with validated import/export) | Planned |
+| **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (persistent batch queue, interrupted-job recovery, retry/reorder, processing history/export, explicit resume, FFplay tracking/concurrency review) | Planned |
+| **R10-D — `v0.2.0` Phase C-D** | Usability and polish (offline FFmpeg error explanations, searchable recipes, ergonomics, a11y/keyboard nav, integrated regression testing & docs) | Planned |
+| **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and release preparation | Planned |
+| **`v0.3.0`** | Visual media editing (visual timelines, trim/cut/crop previews) | Planned |
+| **`v0.4.0`** | Performance optimization and parallel encoding | Planned |
+| **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | Planned |
+| **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | Planned |
 | **`v1.0.0`** | Mature production-ready release | Planned |
 
 ---
 
-## Active Milestone: R8 — `v0.2.0` Phase A: Security Hardening & Regression Testing
+## Active Milestone: R10-A — `v0.2.0` Phase C-A: Media Intelligence
 
-**Goal:** Harden Electron, IPC, filesystem/media path handling, FFmpeg command construction, and process resource boundaries, backed by targeted security regression tests.
+**Goal:** Give creators deeper visibility into their media files and deterministic, safety-first guidance for hitting target output file sizes without guesswork.
 
-1. **R8.1 Threat Model & Baseline Verification:** Document trust boundaries, IPC/media/FFmpeg/Electron/process/dependency risks, and verify baseline build, E2E, `npm audit`, and CI status.
-2. **R8.2 Runtime IPC Validation:** Validate sender frame origins and all privileged IPC payloads (enums, codecs, `Number.isFinite` & ranges, string bounds) with structured, stack-free errors.
-3. **R8.3 Filesystem & Media Path Protection:** Validate local input files, canonicalize paths to prevent input/output identity collisions (including symlinks/junctions and Windows case-insensitivity), guard output directories/filenames, and revalidate before spawn.
-4. **R8.4 FFmpeg Argument & Filter Hardening:** Enforce codec/preset/audio allowlists, numeric bounds, hardened `escapeFilterPath` escaping, `outputFileName` traversal/reserved-name guards, and leading-dash/protocol rejection while preserving `-n` default overwrite protection.
-5. **R8.5 Electron Security Hardening:** Preserve `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`; add `will-navigate`, `setWindowOpenHandler`, permission deny-all handlers, external URL blocking, and production CSP.
-6. **R8.6 Process Execution & Resource Safety:** Enforce `shell: false` argument arrays, bounded stderr/progress log buffering, safe cleanup without deleting pre-existing files, clear missing-binary errors, and `SIGKILL` fallback cancellation.
+1. **R10.1 Advanced Media Inspector:** Expand `ffprobe` inspection with richer container/stream diagnostics (color space/primaries/HDR metadata, pixel format, GOP/keyframe & bitrate breakdown, audio channel layout/sample format, subtitle/attachment metadata, and copy-friendly technical summary).
+2. **R10.2 Target-Size Compression Assistant:** Add a deterministic target-size calculator and compression assistant (target MB/GB input, duration-aware video/audio bitrate budget, 1-pass/2-pass planning, codec/container compatibility guidance, and minimum-quality/feasibility warnings) integrated with the Operation Builder while preserving `-n` overwrite protection and explicit execution.
 
 ---
 
 ## Upcoming `v0.2.0` Phases & Long-Term Releases
 
-- **R9 — `v0.2.0` Phase B (Dependency Security, CI Maintenance & Release Reliability):** Address `devDependencies` audit advisories, configure Dependabot, and add automated release artifact checksums and packaging/CI reliability improvements.
-- **R10 — `v0.2.0` Phase C (Enhanced Media Workbench & Product Improvements):** Expanded media workflow polish, presets, and UI ergonomics guided by owner priorities.
-- **R11 — `v0.2.0` Phase D (Integration, Verification & Release Preparation):** End-to-end verification, Windows installer/portable packaging checks, `CHANGELOG.md` / `PROGRESS.md` updates, and owner-approved `v0.2.0` release preparation.
-- **`v0.3.0`–`v1.0.0`:** Progress through visual media editing (`v0.3.0`), performance optimization and media analysis (`v0.4.0`), a visual FFmpeg workflow engine (`v0.5.0`), a toolkit knowledge center and optional intelligent media assistant (`v0.6.0`), and a mature production-ready `v1.0.0` release.
+- **R10-B — `v0.2.0` Phase C-B (Reusable Operations):** Expand the recipe library to 25–35 curated recipes organized by workflow categories, add runtime FFmpeg/encoder capability checks per recipe, and support custom saved presets with schema-validated import/export.
+- **R10-C — `v0.2.0` Phase C-C (Workflow Productivity):** Add a persistent batch queue with interrupted-job recovery, retry and reorder controls, processing history with export, explicit resume gates (never auto-running on startup), and FFplay process tracking/concurrency review.
+- **R10-D — `v0.2.0` Phase C-D (Usability & Polish):** Add offline FFmpeg error explanations, fast searchable recipes, UI ergonomics, accessibility and keyboard navigation improvements, and integrated regression testing & documentation updates.
+- **R11 — `v0.2.0` Phase D (Integration, Verification & Release Preparation):** Full end-to-end verification, Windows installer/portable packaging checks with checksums/SBOM, `CHANGELOG.md` / `PROGRESS.md` finalization, and owner-approved `v0.2.0` release preparation.
+- **Later Milestones (`v0.3.0`–`v1.0.0`):** Progress through visual timelines and editing (`v0.3.0`), parallel encoding and performance optimization (`v0.4.0`), node-based workflows and watch folders (`v0.5.0`), toolkit knowledge center and optional AI integrations (`v0.6.0`), and a mature `v1.0.0` release.
 
 ---
 

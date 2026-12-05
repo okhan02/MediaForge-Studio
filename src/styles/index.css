@@ -1035,3 +1035,54 @@ textarea {
 .spin {
   animation: spin 1s linear infinite;
 }
+
+/* R10-A Inspector Provenance, Stream Selection, and Metadata KV Grid */
+.provenance-pill {
+  font-size: 10px;
+  padding: 1px 6px;
+  text-transform: lowercase;
+}
+
+.stream-selectable {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.stream-selectable:hover {
+  border-color: #484f58;
+  background-color: var(--bg-elevated);
+}
+
+.stream-selectable.selected {
+  border-color: var(--accent);
+  background-color: rgba(59, 130, 246, 0.08);
+}
+
+.metadata-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.metadata-kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.metadata-kv-key {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.metadata-kv-val {
+  color: var(--text-primary);
+  text-align: right;
+  word-break: break-all;
+}
