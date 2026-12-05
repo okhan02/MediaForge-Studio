@@ -1,10 +1,13 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { getChangelogCatalog, renderInlineMarkdownHtml } from '../data/changelog';
+
+const catalog = getChangelogCatalog();
 ---
 
 <SiteLayout
   title="Changelog — MediaForge Studio"
-  description="Release history for MediaForge Studio, distinguishing published v0.1.0 from v0.2.0 work in progress on main."
+  description="Release history for MediaForge Studio, synced from CHANGELOG.md and distinguishing published v0.1.0 from unreleased main work."
 >
   <section class="mf-page-header">
     <div class="mf-page-header-inner">
@@ -16,38 +19,48 @@ import SiteLayout from '../layouts/SiteLayout.astro';
   </section>
 
   <section class="mf-container">
-    <article class="mf-card" style="margin-bottom: 1.5rem;">
-      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
-        <h2 style="margin: 0; font-size: 1.3rem;">[Unreleased] — v0.2.0 in development on <code>main</code></h2>
-        <span class="mf-badge mf-badge-info">In Development</span>
-      </div>
-      <p style="margin-bottom: 0.85rem;">
-        These changes are implemented on <code>main</code> and are not yet part of a published GitHub Release:
-      </p>
-      <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
-        <li><strong>R10-C Workflow Productivity:</strong> Persistent batch queue (<code>queue.json</code>, bounded to 200 entries) with safe startup hydration (recovering previously running jobs as <code>interrupted</code> without auto-starting FFmpeg), explicit Resume Queue, Retry, Move Up/Down reorder, Processing History with JSON/Text/CSV export, and tracked <code>ffplay</code> previews (max 2 concurrent).</li>
-        <li><strong>R10-B Reusable Operations:</strong> Expanded Recipe Library to 33 curated recipes across 8 categories with runtime compatibility checks, plus Custom Saved Presets with schema-validated JSON bundle import/export.</li>
-        <li><strong>R10-A Media Intelligence:</strong> Advanced Media Inspector (pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR, chapters, sanitized tags, provenance, JSON/text report export) and Target-Size Compression Assistant (1-pass/2-pass MB/GB bitrate planner, AV1 hardware encoders).</li>
-        <li><strong>R9 Release Reliability:</strong> Dependabot configuration, CI <code>npm audit --omit=dev</code> gate, and <code>release:artifacts</code> script generating <code>SHA256SUMS.txt</code> and CycloneDX 1.5 SBOM.</li>
-        <li><strong>R8 Security Hardening:</strong> Runtime IPC sender/frame and payload validation across all 16 IPC handlers, canonical path safety, CSP, navigation/permission deny-all policies, and FFmpeg argument/filter hardening.</li>
-      </ul>
-    </article>
+    {
+      catalog.releases.map((release) => (
+        <article class="mf-card" style="margin-bottom: 1.5rem;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
+            <h2 style="margin: 0; font-size: 1.3rem;">
+              [{release.version}]{release.date ? ` — ${release.date}` : ''}
+            </h2>
+            <span
+              class:list={[
+                'mf-badge',
+                release.status === 'published' ? 'mf-badge-success' : 'mf-badge-info',
+              ]}
+            >
+              {release.statusLabel}
+            </span>
+          </div>
 
-    <article class="mf-card">
-      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
-        <h2 style="margin: 0; font-size: 1.3rem;">[0.1.0] — 2026-12-04</h2>
-        <span class="mf-badge mf-badge-success">Published Release</span>
-      </div>
-      <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
-        <li>Initial public release of MediaForge Studio (Electron + React + TypeScript + Vite).</li>
-        <li>Media Inspector (<code>ffprobe</code>) and instant playback launch via <code>ffplay</code>.</li>
-        <li>Starter Recipe Library with 11 curated FFmpeg recipes.</li>
-        <li>Visual Operation Builder supporting stream copy, CPU/hardware encoders (<code>libx264</code>, <code>libx265</code>, <code>libvpx-vp9</code>, <code>libaom-av1</code>, NVENC, QSV, AMF), scaling, trimming, speed adjustment, <code>loudnorm</code>, and soft/burned-in subtitles.</li>
-        <li>Live Command Preview for PowerShell and Bash with flag-by-flag explanations.</li>
-        <li>Batch Execution Queue with <code>-progress pipe:1</code> telemetry, cancellation, live log viewer, and post-run <code>ffprobe</code> verification.</li>
-        <li>Default <code>-n</code> overwrite protection, distinct output paths with collision suffixing, explicit execution gate, and sandboxed Electron <code>BrowserWindow</code>.</li>
-        <li>Windows NSIS installer (<code>MediaForge.Studio.Setup.0.1.0.exe</code>) and portable executable (<code>MediaForge.Studio.0.1.0.exe</code>) published via GitHub Releases.</li>
-      </ul>
-    </article>
+          {release.sections.map((section) => (
+            <div style="margin-top: 1rem;">
+              <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">{section.heading}</h3>
+              <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
+                {section.items.map((item) => (
+                  <li style="margin-bottom: 0.45rem;">
+                    <span set:html={renderInlineMarkdownHtml(item.text)} />
+                    {item.subitems.length > 0 && (
+                      <ul style="margin-top: 0.35rem; padding-left: 1.25rem;">
+                        {item.subitems.map((sub) => (
+                          <li style="margin-bottom: 0.3rem;" set:html={renderInlineMarkdownHtml(sub)} />
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </article>
+      ))
+    }
+
+    <p style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--mf-text-muted);">
+      Changelog data source: <code>{catalog.source}</code>.
+    </p>
   </section>
 </SiteLayout>

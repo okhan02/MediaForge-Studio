@@ -8,11 +8,11 @@
 
 | Field | Value |
 |---|---|
-| Active Milestone | **W3** — Downloads & Release Synchronization (following W1 `6b699a6` & W2 `6b8654e` on PR #12) |
+| Active Milestone | **W4** — Automated Changelog & Roadmap Sync (following W1 `6b699a6`, W2 `6b8654e`, W3 `3809bac` on PR #12) |
 | Target URL | `https://okhan02.github.io/MediaForge-Studio/` |
 | Stack | Astro + Starlight + TypeScript (isolated in `website/`) |
-| Git / PR State | W1 (`6b699a6`) and W2 (`6b8654e`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W3 changes verified in working tree (uncommitted) |
-| Overall Status | **VERIFIED LOCALLY (W1–W3)** — Stopped for owner review (W3 not yet committed/pushed; PR #12 not merged) |
+| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), and W3 (`3809bac`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W4 changes verified in working tree (uncommitted) |
+| Overall Status | **VERIFIED LOCALLY (W1–W4)** — Stopped for owner review (W4 not yet committed/pushed; PR #12 not merged) |
 
 ---
 
@@ -61,10 +61,10 @@
 | Desktop production build | `npm run build` (repo root) | `PASS` | Exited 0 (`vite v6.4.6` built `dist/` in 2.50s; `scripts/build-electron.mjs` built `dist-electron/preload.cjs` 3.5kb & `dist-electron/main.cjs` 229.2kb) |
 | Isolation & safety | `git status --short` + `Test-Path website/.git` | `PASS` | Only `M .gitignore`, `?? .github/workflows/website.yml`, `?? WEBSITE_PLAN.md`, `?? WEBSITE_PROGRESS.md`, `?? website/`; no nested `.git`; desktop sources & `PROGRESS.md` untouched |
 
-## Handover Note (W1–W3)
+## Handover Note (W1–W4)
 
-- **W1** (`6b699a6`) and **W2** (`6b8654e`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
-- **W3** (Downloads & Release Synchronization) is verified locally and stopped here for owner review (W3 changes are uncommitted in the working tree, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
+- **W1** (`6b699a6`), **W2** (`6b8654e`), and **W3** (`3809bac`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
+- **W4** (Automated Changelog & Roadmap Sync) is verified locally and stopped here for owner review (W4 changes are uncommitted in the working tree, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
 
 ---
 
@@ -113,3 +113,27 @@
 | Dev server `/downloads/` probe | `node website/node_modules/astro/astro.js dev --root website --port 4331 --host 127.0.0.1` | `PASS` | HTTP 200 on `/MediaForge-Studio/downloads/` (`39678` bytes); stopped cleanly |
 | Secret scan | Scan `releases.generated.json` & `website/dist/` (`*.html,*.js,*.json`) | `PASS` | 0 token/secret matches (`SECRET_HITS_IN_DIST=0`) |
 | Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; `releases.generated.json` gitignored; zero desktop/lockfile/toolkit changes |
+
+---
+
+## Milestone W4 Scope & Deliverables
+
+- **Automated Changelog & Roadmap Sync (`website/scripts/sync-docs.mjs`, `website/scripts/check-docs.mjs`, `website/src/data/{changelog,roadmap}.{ts,fallback.json}`):**
+  - Build-time parser reads root `../CHANGELOG.md` and `../ROADMAP.md` deterministically into gitignored `changelog.generated.json` and `roadmap.generated.json` (with committed `*.fallback.json` snapshots when root files are absent).
+  - Sanitizes output: rewrites relative repo links to `https://github.com/okhan02/MediaForge-Studio/blob/main/...`, excludes internal-only lines (`PROGRESS.md`, `AGENTS.md`, `CLAUDE.md`, `copilot-instructions.md`, `swarm`, `worktree`, `agent`), strips drive paths and commit SHAs, and normalizes roadmap statuses (`Published` vs. `Merged on main (unreleased v0.2.0)` / `In development on main (unreleased v0.2.0)` / `Planned`).
+  - Wired `sync:docs` into `predev` and `prebuild` in `website/package.json` and added `check:docs`.
+- **Pages & CI Workflow (`website/src/pages/{changelog,roadmap}.astro`, `.github/workflows/website.yml`):**
+  - Updated `changelog.astro` and `roadmap.astro` to render from typed synced loaders.
+  - Expanded `.github/workflows/website.yml` `push` and `pull_request` `paths` to include `CHANGELOG.md` and `ROADMAP.md`, running `check:releases`, `check:docs`, and `npm run build` on PRs while gating artifact upload and GitHub Pages deploy to non-PR events (`if: github.event_name != 'pull_request'`).
+
+## Verification (W4)
+
+| Check | Command / Method | Result | Notes / Evidence |
+|---|---|---|---|
+| Docs & release checks | `node website/scripts/check-docs.mjs` & `check-releases.mjs` & `sync-docs.mjs` | `PASS` | Exited 0; parsed `CHANGELOG.md` (`2` releases) and `ROADMAP.md` (`10` milestones); determinism & sanitization verified |
+| Website build & Pagefind | `node website/node_modules/astro/astro.js build --root website` | `PASS` | Exited 0; **17 static pages** built in 3.60s; Pagefind indexed 9 pages / 902 words |
+| Sanitization & source parity | Inspect `changelog.generated.json`, `roadmap.generated.json`, `dist/{changelog,roadmap}/index.html` | `PASS` | `SANITIZE_HITS=0`, `SHA_CANDIDATES=0`, `REL_MD_LINKS=0`; `Unreleased(3s)` & `0.1.0(1s)` + all 10 roadmap milestones rendered with truthful statuses |
+| Missing-file fallback test | Stub `fs.existsSync` for `CHANGELOG.md`/`ROADMAP.md` + `syncDocs()` | `PASS` | Used `changelog.fallback.json` & `roadmap.fallback.json`; restored live sync cleanly |
+| Workflow YAML & PR guard | Python `yaml` parse of `.github/workflows/website.yml` | `PASS` | `YAML_OK jobs=['build', 'deploy'] deploy_if=github.event_name != 'pull_request'`; `Upload Pages artifact` also gated; `paths` includes `CHANGELOG.md` & `ROADMAP.md` |
+| Base-path, links & dev probe | Scan all 17 HTML files + dev server (`port 4332`) | `PASS` | `CHECKED_LINKS=537`, `BAD_BASE=0`, `BROKEN_LINKS=0`; `/MediaForge-Studio/changelog/` & `/roadmap/` HTTP 200; stopped cleanly |
+| Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests in 744ms), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; generated JSONs gitignored; zero desktop/lockfile/toolkit changes |

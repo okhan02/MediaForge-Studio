@@ -1,22 +1,36 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import { renderInlineMarkdownHtml } from '../data/changelog';
+import { getRoadmapCatalog } from '../data/roadmap';
+
+const catalog = getRoadmapCatalog();
+
+function badgeClass(status: string): string {
+  if (status === 'published') return 'mf-badge-success';
+  if (status === 'in-development') return 'mf-badge-info';
+  return 'mf-badge-warning';
+}
 ---
 
 <SiteLayout
   title="Roadmap — MediaForge Studio"
-  description="MediaForge Studio product roadmap from v0.1.0 through v0.2.0 and long-term milestones."
+  description="MediaForge Studio product roadmap synced from ROADMAP.md, separating published v0.1.0 from in-development and planned milestones."
 >
   <section class="mf-page-header">
     <div class="mf-page-header-inner">
       <h1>Roadmap</h1>
       <p>
-        Current release baseline, active v0.2.0 milestones, and planned long-term direction.
+        Published baseline, active v0.2.0 development milestones, and planned long-term direction.
       </p>
     </div>
   </section>
 
   <section class="mf-container">
-    <div class="mf-table-wrap">
+    <div class="mf-callout mf-callout-warning">
+      <strong>Published vs. Planned:</strong> Only <strong>v0.1.0</strong> is currently published as a downloadable release. Items marked <em>Merged on main</em> or <em>In development</em> are part of unreleased <code>v0.2.0</code> work.
+    </div>
+
+    <div class="mf-table-wrap" style="margin-top: 1.5rem;">
       <table class="mf-table">
         <thead>
           <tr>
@@ -31,38 +45,38 @@ import SiteLayout from '../layouts/SiteLayout.astro';
             <td>Initial public release: Media Inspector, 11 starter recipes, Operation Builder, Command Preview, Batch Queue, Windows NSIS &amp; portable</td>
             <td><span class="mf-badge mf-badge-success">Published (2026-12-04)</span></td>
           </tr>
-          <tr>
-            <td><strong>R7–R9 (v0.2.0 Phases A–B)</strong></td>
-            <td>Post-release stabilization, IPC &amp; path security hardening (16 handlers), Dependabot, audit gate, SHA256SUMS + CycloneDX SBOM</td>
-            <td><span class="mf-badge mf-badge-success">Merged on main</span></td>
-          </tr>
-          <tr>
-            <td><strong>R10-A (v0.2.0 Phase C-A)</strong></td>
-            <td>Advanced Media Inspector (HDR, color metadata, provenance, report export) &amp; Target-Size Compression Assistant (1-pass/2-pass, AV1)</td>
-            <td><span class="mf-badge mf-badge-success">Merged on main</span></td>
-          </tr>
-          <tr>
-            <td><strong>R10-B (v0.2.0 Phase C-B)</strong></td>
-            <td>33 categorized recipes with compatibility checks &amp; Custom Saved Presets with JSON import/export</td>
-            <td><span class="mf-badge mf-badge-success">Merged on main</span></td>
-          </tr>
-          <tr>
-            <td><strong>R10-C (v0.2.0 Phase C-C)</strong></td>
-            <td>Persistent batch queue &amp; interrupted-job recovery, Processing History &amp; export, tracked FFplay concurrency limit</td>
-            <td><span class="mf-badge mf-badge-info">In Development</span></td>
-          </tr>
-          <tr>
-            <td><strong>R10-D &amp; R11 (v0.2.0)</strong></td>
-            <td>Usability &amp; polish (offline FFmpeg error explanations, keyboard nav/a11y) followed by integration, verification &amp; Windows packaging</td>
-            <td><span class="mf-badge mf-badge-warning">Planned</span></td>
-          </tr>
-          <tr>
-            <td><strong>v0.3.0 – v1.0.0</strong></td>
-            <td>Visual timelines &amp; editing (v0.3.0), parallel encoding (v0.4.0), node-based workflows &amp; watch folders (v0.5.0), toolkit knowledge center (v0.6.0), mature v1.0.0</td>
-            <td><span class="mf-badge mf-badge-warning">Planned</span></td>
-          </tr>
+          {catalog.milestones
+            .filter((m) => m.milestone.toLowerCase() !== 'v0.1.0')
+            .map((item) => (
+              <tr>
+                <td><strong>{item.milestone}</strong></td>
+                <td set:html={renderInlineMarkdownHtml(item.focus)} />
+                <td>
+                  <span class:list={['mf-badge', badgeClass(item.statusBadge)]}>
+                    {item.statusLabel}
+                  </span>
+                </td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>
+
+    {catalog.baseline.length > 0 && (
+      <div style="margin-top: 2.25rem;">
+        <h2 class="mf-section-title">Current Release &amp; Baseline</h2>
+        <div class="mf-card">
+          <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
+            {catalog.baseline.map((entry) => (
+              <li style="margin-bottom: 0.45rem;" set:html={renderInlineMarkdownHtml(entry)} />
+            ))}
+          </ul>
+        </div>
+      </div>
+    )}
+
+    <p style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--mf-text-muted);">
+      Roadmap data source: <code>{catalog.source}</code>.
+    </p>
   </section>
 </SiteLayout>

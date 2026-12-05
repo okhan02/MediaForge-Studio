@@ -1,0 +1,26 @@
+{
+  "source": "fallback",
+  "baseline": [
+    "**`v0.1.0` (Published 2026-12-04):** Initial public release featuring Media Inspector (`ffprobe`), `ffplay` preview, 11 starter recipes, Visual Operation Builder, live PowerShell/Bash command preview, sequential Batch Queue with `-progress pipe:1` telemetry, `-n` overwrite protection by default, sandboxed Electron architecture, and Windows NSIS installer + portable `.exe` artifacts."
+  ],
+  "milestones": [
+    {
+      "milestone": "v0.1.0",
+      "focus": "Initial public release (Media Inspector, 11 starter recipes, Operation Builder, Batch Queue, Windows NSIS & portable)",
+      "statusBadge": "published",
+      "statusLabel": "Published (2026-12-04)"
+    },
+    {
+      "milestone": "v0.2.0",
+      "focus": "Security hardening, Media Intelligence, 33 recipes & custom presets, persistent batch queue & history, usability polish",
+      "statusBadge": "in-development",
+      "statusLabel": "In development on main (unreleased)"
+    },
+    {
+      "milestone": "v0.3.0 – v1.0.0",
+      "focus": "Visual media editing, parallel encoding, node-based workflows, toolkit knowledge center, mature v1.0.0",
+      "statusBadge": "planned",
+      "statusLabel": "Planned"
+    }
+  ]
+}

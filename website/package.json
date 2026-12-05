@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "sync:releases": "node scripts/sync-releases.mjs",
-    "predev": "npm run sync:releases",
+    "sync:docs": "node scripts/sync-docs.mjs",
+    "predev": "npm run sync:releases && npm run sync:docs",
     "dev": "astro dev",
-    "prebuild": "npm run sync:releases",
+    "prebuild": "npm run sync:releases && npm run sync:docs",
     "build": "astro build",
     "preview": "astro preview",
     "check:releases": "node scripts/check-releases.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "astro": "astro"
   },
   "dependencies": {
