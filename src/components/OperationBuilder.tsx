@@ -140,6 +140,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
     setIsSavePresetOpen(true);
   };
 
+  useEffect(() => {
+    if (!isSavePresetOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSavingPreset) {
+        e.preventDefault();
+        setIsSavePresetOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSavePresetOpen, isSavingPreset]);
+
   const handleSavePresetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!onSavePreset) return;

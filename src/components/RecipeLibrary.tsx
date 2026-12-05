@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   Sparkles,
@@ -94,6 +94,55 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
   const [importResult, setImportResult] = useState<PresetImportResult | null>(null);
   const [isTransferring, setIsTransferring] = useState(false);
 
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const categoryTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // '/' focuses recipe search when on the Recipes tab and not typing in an input or modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleCategoryTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    currentIdx: number
+  ) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (currentIdx + 1) % CATEGORY_TABS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (currentIdx - 1 + CATEGORY_TABS.length) % CATEGORY_TABS.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = CATEGORY_TABS.length - 1;
+    }
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const nextCat = CATEGORY_TABS[nextIdx].id;
+      setSelectedCategory(nextCat);
+      categoryTabRefs.current[nextCat]?.focus();
+    }
+  };
+
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: STARTER_RECIPES.length };
     for (const recipe of STARTER_RECIPES) {
@@ -109,11 +158,17 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
         return false;
       }
       if (!q) return true;
+      const categoryLabel =
+        RECIPE_CATEGORIES.find((c) => c.id === preset.category)?.label.toLowerCase() ?? '';
       return (
         preset.name.toLowerCase().includes(q) ||
         preset.description.toLowerCase().includes(q) ||
         preset.category.toLowerCase().includes(q) ||
-        preset.defaultSuffix.toLowerCase().includes(q)
+        categoryLabel.includes(q) ||
+        preset.defaultSuffix.toLowerCase().includes(q) ||
+        (preset.configPatch.outputContainer?.toLowerCase().includes(q) ?? false) ||
+        (preset.configPatch.video?.codec?.toLowerCase().includes(q) ?? false) ||
+        (preset.configPatch.audio?.codec?.toLowerCase().includes(q) ?? false)
       );
     });
   }, [customPresets, searchQuery, selectedCategory]);
@@ -125,12 +180,19 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
         return false;
       }
       if (!q) return true;
+      const categoryLabel =
+        RECIPE_CATEGORIES.find((c) => c.id === recipe.category)?.label.toLowerCase() ?? '';
       return (
         recipe.title.toLowerCase().includes(q) ||
         recipe.summary.toLowerCase().includes(q) ||
         recipe.badge.toLowerCase().includes(q) ||
         recipe.id.toLowerCase().includes(q) ||
         recipe.category.toLowerCase().includes(q) ||
+        categoryLabel.includes(q) ||
+        recipe.defaultSuffix.toLowerCase().includes(q) ||
+        (recipe.configPatch.outputContainer?.toLowerCase().includes(q) ?? false) ||
+        (recipe.configPatch.video?.codec?.toLowerCase().includes(q) ?? false) ||
+        (recipe.configPatch.audio?.codec?.toLowerCase().includes(q) ?? false) ||
         (recipe.caveat && recipe.caveat.toLowerCase().includes(q))
       );
     });
@@ -236,7 +298,7 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
 
       <div className="stack-md">
         <div className="input-row">
-          <div style={{ position: 'relative', flex: 1 }}>
+          <div className="search-input-wrap">
             <Search
               size={15}
               style={{
@@ -249,29 +311,58 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
               }}
             />
             <input
+              ref={searchInputRef}
               type="text"
               className="input"
-              style={{ paddingLeft: 34 }}
-              placeholder="Search recipes and custom presets (e.g. h264, nvenc, social, loudnorm, subtitles)…"
+              style={{ paddingLeft: 34, paddingRight: searchQuery ? 36 : 10 }}
+              placeholder="Search recipes and custom presets (press / to focus, Esc to clear)…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && searchQuery) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSearchQuery('');
+                }
+              }}
               data-testid="recipe-search-input"
               aria-label="Search recipes and custom presets"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => {
+                  setSearchQuery('');
+                  searchInputRef.current?.focus();
+                }}
+                aria-label="Clear recipe search"
+                title="Clear search (Esc)"
+                data-testid="recipe-search-clear"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </div>
 
         <div className="filter-tabs" role="tablist" aria-label="Recipe categories">
-          {CATEGORY_TABS.map((cat) => {
+          {CATEGORY_TABS.map((cat, idx) => {
             const count = categoryCounts[cat.id] ?? 0;
+            const isSelected = selectedCategory === cat.id;
             return (
               <button
                 key={cat.id}
+                ref={(el) => {
+                  categoryTabRefs.current[cat.id] = el;
+                }}
                 type="button"
                 role="tab"
-                aria-selected={selectedCategory === cat.id}
-                className={`filter-tab ${selectedCategory === cat.id ? 'active' : ''}`}
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                className={`filter-tab ${isSelected ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat.id)}
+                onKeyDown={(e) => handleCategoryTabKeyDown(e, idx)}
                 data-testid={`recipe-category-${cat.id}`}
               >
                 {cat.label}
@@ -638,8 +729,30 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
         </div>
 
         {filteredRecipes.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: 32, color: 'var(--text-secondary)' }}>
-            No recipes matched "{searchQuery}". Try clearing the search filter or switching category.
+          <div
+            className="card stack-sm"
+            style={{ textAlign: 'center', padding: 32, color: 'var(--text-secondary)', alignItems: 'center' }}
+            data-testid="recipe-empty-state"
+          >
+            <div>
+              {searchQuery
+                ? `No recipes matched "${searchQuery}". Try clearing the search filter or switching category.`
+                : 'No recipes found in this category.'}
+            </div>
+            {(searchQuery || selectedCategory !== 'all') && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                  searchInputRef.current?.focus();
+                }}
+                data-testid="recipe-reset-filters-btn"
+              >
+                Reset Search &amp; Category
+              </button>
+            )}
           </div>
         ) : (
           <div className="recipe-grid" data-testid="recipe-grid">
