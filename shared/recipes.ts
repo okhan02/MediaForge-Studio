@@ -149,6 +149,36 @@ export const STARTER_RECIPES: RecipeDefinition[] = [
     },
   },
   {
+    id: 'compress-target-size',
+    title: 'Target-Size Compression Assistant',
+    category: 'compression',
+    summary:
+      'Compress video to an approximate target file size (MB/GB) using calculated bitrate, container overhead allowance, and two-pass encoding where supported.',
+    badge: 'Target Size',
+    caveat:
+      'Output size is an estimate based on calculated video/audio bitrates and container overhead. Two-pass encoding improves size accuracy for libx264, libx265, and libaom-av1.',
+    defaultSuffix: '_compressed',
+    configPatch: {
+      outputContainer: 'mp4',
+      fastStart: true,
+      video: {
+        codec: 'libx264',
+        targetBitrateKbps: 1500,
+        twoPass: true,
+        preset: 'medium',
+        pixelFormat: 'yuv420p',
+        resolution: 'original',
+      },
+      audio: {
+        codec: 'aac',
+        bitrateKbps: 128,
+      },
+      subtitles: {
+        mode: 'keep',
+      },
+    },
+  },
+  {
     id: 'nvenc-h264',
     title: 'NVIDIA NVENC H.264',
     category: 'compression',
@@ -362,6 +392,7 @@ export function applyRecipeToConfig(
     video: {
       ...base.video,
       ...(patch.video ?? {}),
+      ...(patch.video?.targetBitrateKbps !== undefined ? { crf: undefined } : {}),
     },
     audio: {
       ...base.audio,
@@ -374,5 +405,6 @@ export function applyRecipeToConfig(
         ? current.subtitles?.subtitleFilePath
         : undefined,
     },
+    compression: patch.compression ? { ...patch.compression } : undefined,
   };
 }

@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   AppSettings,
@@ -12,6 +13,7 @@ import type {
 } from '../../shared/types';
 import {
   buildFfmpegCommand,
+  buildTwoPassArgsFromSinglePass,
   parseTimestampToSec,
   selectPathImpl,
 } from './commandBuilder';
@@ -564,8 +566,135 @@ export class JobQueueManager {
       return;
     }
 
+    const isTwoPass =
+      job.config.video.twoPass === true &&
+      job.config.video.targetBitrateKbps !== undefined;
+
+    if (!isTwoPass) {
+      const result = await this.runFfmpegPass(
+        job,
+        env.ffmpeg.path!,
+        job.args,
+        expectedOutputDurationSec,
+        () => cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn)
+      );
+
+      if (result.ok) {
+        job.verification = await this.verifyOutput(
+          env.ffprobe.available ? env.ffprobe.path : null,
+          job.outputPath,
+          inputSizeBytes,
+          inputDurationSec,
+          expectedOutputDurationSec,
+          job.config.compression?.targetSizeBytes
+        );
+        if (job.progress && job.progress.state !== 'end') {
+          job.progress = {
+            ...job.progress,
+            percent: 100,
+            state: 'end',
+            etaSec: undefined,
+          };
+          this.deps.onJobProgress(job.progress);
+        }
+        job.status = 'completed';
+        this.emitQueueUpdated();
+      }
+      return;
+    }
+
+    let passLogDir: string | null = null;
+    try {
+      passLogDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mediaforge-passlog-'));
+      const passLogPrefix = path.join(passLogDir, 'ffmpeg2pass');
+
+      this.appendLog(job, '[MediaForge] Starting Pass 1 of 2 (video analysis)...');
+      const pass1 = buildTwoPassArgsFromSinglePass(job.args, {
+        executable: env.ffmpeg.path!,
+        pass: 1,
+        passLogPrefix,
+      });
+
+      const pass1Result = await this.runFfmpegPass(
+        job,
+        env.ffmpeg.path!,
+        pass1.args,
+        expectedOutputDurationSec,
+        () => {},
+        { pass: 1, totalPasses: 2, allowNoOutputFile: true }
+      );
+
+      if (!pass1Result.ok || (job.status as string) === 'cancelled') {
+        return;
+      }
+
+      this.appendLog(job, '[MediaForge] Starting Pass 2 of 2 (final encode)...');
+      const pass2 = buildTwoPassArgsFromSinglePass(job.args, {
+        executable: env.ffmpeg.path!,
+        pass: 2,
+        passLogPrefix,
+      });
+
+      const pass2Result = await this.runFfmpegPass(
+        job,
+        env.ffmpeg.path!,
+        pass2.args,
+        expectedOutputDurationSec,
+        () => cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn),
+        { pass: 2, totalPasses: 2 }
+      );
+
+      if (pass2Result.ok) {
+        job.verification = await this.verifyOutput(
+          env.ffprobe.available ? env.ffprobe.path : null,
+          job.outputPath,
+          inputSizeBytes,
+          inputDurationSec,
+          expectedOutputDurationSec,
+          job.config.compression?.targetSizeBytes
+        );
+        if (job.progress && job.progress.state !== 'end') {
+          job.progress = {
+            ...job.progress,
+            percent: 100,
+            state: 'end',
+            pass: 2,
+            totalPasses: 2,
+            etaSec: undefined,
+          };
+          this.deps.onJobProgress(job.progress);
+        }
+        job.status = 'completed';
+        this.emitQueueUpdated();
+      }
+    } catch (err) {
+      cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn);
+      job.status = 'failed';
+      job.error = `Two-pass setup failed: ${err instanceof Error ? err.message : String(err)}`;
+      job.finishedAt = new Date().toISOString();
+      this.appendLog(job, `[MediaForge] ${job.error}`);
+      this.emitQueueUpdated();
+    } finally {
+      if (passLogDir) {
+        try {
+          fs.rmSync(passLogDir, { recursive: true, force: true });
+        } catch {
+          // Best-effort cleanup of job-scoped passlog directory
+        }
+      }
+    }
+  }
+
+  private runFfmpegPass(
+    job: QueueJob,
+    ffmpegPath: string,
+    baseArgs: string[],
+    expectedOutputDurationSec: number | undefined,
+    onCleanupOutput: () => void,
+    passOptions?: { pass: 1 | 2; totalPasses: 2; allowNoOutputFile?: boolean }
+  ): Promise<{ ok: boolean }> {
     // Inject -progress pipe:1 and -nostdin right after -n / -y
-    const spawnArgs = [...job.args];
+    const spawnArgs = [...baseArgs];
     const insertIdx =
       spawnArgs[0] === '-n' || spawnArgs[0] === '-y' ? 1 : 0;
     spawnArgs.splice(insertIdx, 0, '-progress', 'pipe:1', '-nostdin');
@@ -575,8 +704,23 @@ export class JobQueueManager {
       expectedOutputDurationSec
     );
 
-    await new Promise<void>((resolve) => {
-      const child = spawn(env.ffmpeg.path!, spawnArgs, {
+    const scaleProgress = (update: ProgressUpdate): ProgressUpdate => {
+      if (!passOptions) return update;
+      const scaledPercent =
+        passOptions.pass === 1
+          ? Math.round((update.percent * 0.5) * 10) / 10
+          : Math.round((50 + update.percent * 0.5) * 10) / 10;
+      return {
+        ...update,
+        percent: passOptions.pass === 1 && update.state === 'end' ? 50 : scaledPercent,
+        state: passOptions.pass === 1 && update.state === 'end' ? 'continue' : update.state,
+        pass: passOptions.pass,
+        totalPasses: passOptions.totalPasses,
+      };
+    };
+
+    return new Promise<{ ok: boolean }>((resolve) => {
+      const child = spawn(ffmpegPath, spawnArgs, {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
         shell: false,
@@ -586,7 +730,7 @@ export class JobQueueManager {
       let stderrRemainder = '';
       let settled = false;
 
-      const finish = (): void => {
+      const finish = (ok: boolean): void => {
         if (settled) return;
         settled = true;
         if (this.killTimer) {
@@ -594,14 +738,17 @@ export class JobQueueManager {
           this.killTimer = null;
         }
         this.activeChild = null;
-        this.runningJobId = null;
-        resolve();
+        if (!ok || !passOptions || passOptions.pass === 2) {
+          this.runningJobId = null;
+        }
+        resolve({ ok });
       };
 
       child.stdout?.setEncoding('utf8');
       child.stdout?.on('data', (chunk: string) => {
         const updates = progressParser.pushChunk(chunk);
-        for (const update of updates) {
+        for (const rawUpdate of updates) {
+          const update = scaleProgress(rawUpdate);
           job.progress = update;
           this.deps.onJobProgress(update);
         }
@@ -627,85 +774,74 @@ export class JobQueueManager {
         const errCode = (err as NodeJS.ErrnoException).code;
         const detail =
           errCode === 'ENOENT'
-            ? `FFmpeg executable not found at "${env.ffmpeg.path}". Check Settings -> FFmpeg Path.`
+            ? `FFmpeg executable not found at "${ffmpegPath}". Check Settings -> FFmpeg Path.`
             : errCode === 'EACCES'
-              ? `FFmpeg executable at "${env.ffmpeg.path}" is not executable (permission denied).`
+              ? `FFmpeg executable at "${ffmpegPath}" is not executable (permission denied).`
               : `Failed to spawn ffmpeg: ${err.message}`;
-        cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn);
+        onCleanupOutput();
         job.status = 'failed';
         job.error = detail;
         job.finishedAt = new Date().toISOString();
         this.appendLog(job, `[MediaForge] Process error: ${detail}`);
         this.emitQueueUpdated();
-        finish();
+        finish(false);
       });
 
-      child.on('close', async (code) => {
+      child.on('close', (code) => {
         if (stderrRemainder.trim().length > 0) {
           this.appendLog(job, stderrRemainder.trim());
           stderrRemainder = '';
         }
         const remainingUpdates = progressParser.flush();
-        for (const update of remainingUpdates) {
+        for (const rawUpdate of remainingUpdates) {
+          const update = scaleProgress(rawUpdate);
           job.progress = update;
           this.deps.onJobProgress(update);
         }
 
         job.exitCode = code;
-        job.finishedAt = new Date().toISOString();
 
         if ((job.status as string) === 'cancelled') {
-          cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn);
+          onCleanupOutput();
+          job.finishedAt = new Date().toISOString();
           this.appendLog(job, '[MediaForge] Job cancelled by user.');
           this.emitQueueUpdated();
-          finish();
+          finish(false);
           return;
         }
 
         // FFmpeg -n exits with code 0 after logging "File '...' already exists. Exiting."
         if (
+          !passOptions?.allowNoOutputFile &&
           !job.config.overwrite &&
           job.logs.some((line) => /already exists\.\s*Exiting/i.test(line))
         ) {
           job.status = 'failed';
           job.error = 'FFmpeg refused to overwrite existing output file (-n).';
+          job.finishedAt = new Date().toISOString();
           this.emitQueueUpdated();
-          finish();
+          finish(false);
           return;
         }
 
         if (code === 0) {
-          job.verification = await this.verifyOutput(
-            env.ffprobe.available ? env.ffprobe.path : null,
-            job.outputPath,
-            inputSizeBytes,
-            inputDurationSec,
-            expectedOutputDurationSec
-          );
-          if (job.progress && job.progress.state !== 'end') {
-            job.progress = {
-              ...job.progress,
-              percent: 100,
-              state: 'end',
-              etaSec: undefined,
-            };
-            this.deps.onJobProgress(job.progress);
+          if (!passOptions || passOptions.pass === 2) {
+            job.finishedAt = new Date().toISOString();
           }
-          job.status = 'completed';
-          this.emitQueueUpdated();
-          finish();
+          finish(true);
           return;
         }
 
-        cleanupPartialOutput(job.outputPath, job.inputPath, outputExistedBeforeSpawn);
+        onCleanupOutput();
         job.status = 'failed';
+        job.finishedAt = new Date().toISOString();
         const lastErrorLine = [...job.logs]
           .reverse()
           .find((l) => l.trim().length > 0);
         job.error =
           lastErrorLine ?? `FFmpeg exited with code ${code ?? 'unknown'}.`;
         this.emitQueueUpdated();
-        finish();
+        finish(false);
       });
     });
   }
@@ -715,7 +851,8 @@ export class JobQueueManager {
     outputPath: string,
     inputSizeBytes: number | undefined,
     inputDurationSec: number | undefined,
-    expectedOutputDurationSec: number | undefined
+    expectedOutputDurationSec: number | undefined,
+    targetSizeBytes?: number
   ): Promise<VerificationSummary> {
     const outputExists = fs.existsSync(outputPath);
     let outputSizeBytes = 0;
@@ -773,6 +910,17 @@ export class JobQueueManager {
       !probeError &&
       durationValid;
 
+    const hasTargetSize =
+      targetSizeBytes !== undefined &&
+      Number.isFinite(targetSizeBytes) &&
+      targetSizeBytes > 0;
+    const targetDeltaBytes = hasTargetSize
+      ? outputSizeBytes - targetSizeBytes!
+      : undefined;
+    const targetAchieved = hasTargetSize
+      ? outputExists && outputSizeBytes > 0 && outputSizeBytes <= targetSizeBytes!
+      : undefined;
+
     return {
       verified,
       outputExists,
@@ -787,6 +935,13 @@ export class JobQueueManager {
       audioCodec,
       resolution,
       probeError,
+      ...(hasTargetSize
+        ? {
+            targetSizeBytes,
+            targetAchieved,
+            targetDeltaBytes,
+          }
+        : {}),
     };
   }
 

@@ -175,6 +175,11 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                         {job.status === 'queued' && <Clock size={11} />}
                         {job.status.toUpperCase()}
                       </span>
+                      {job.progress?.totalPasses === 2 && job.progress?.pass && (
+                        <span className="badge badge-accent" data-testid="job-pass-badge">
+                          Pass {job.progress.pass} / {job.progress.totalPasses}
+                        </span>
+                      )}
                       <strong style={{ fontSize: 14 }}>{job.label}</strong>
                     </div>
 
@@ -294,13 +299,31 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                 {v && (
                   <div className="verification-box" data-testid="verification-summary">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                      <span
-                        className={`badge ${v.verified ? 'badge-success' : 'badge-warning'}`}
-                        data-testid="verification-badge"
-                      >
-                        {v.verified ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
-                        {v.verified ? 'FFprobe Verified Output' : 'Verification Warning'}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span
+                          className={`badge ${v.verified ? 'badge-success' : 'badge-warning'}`}
+                          data-testid="verification-badge"
+                        >
+                          {v.verified ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
+                          {v.verified ? 'FFprobe Verified Output' : 'Verification Warning'}
+                        </span>
+
+                        {v.targetSizeBytes !== undefined && (
+                          <span
+                            className={`badge ${v.targetAchieved ? 'badge-success' : 'badge-warning'}`}
+                            data-testid="verification-target-badge"
+                          >
+                            {v.targetAchieved ? <CheckCircle2 size={11} /> : <AlertCircle size={11} />}
+                            {v.targetAchieved ? 'Target Achieved' : 'Over Target'}
+                            {v.targetDeltaBytes !== undefined && (
+                              <span className="mono">
+                                ({v.targetDeltaBytes <= 0 ? '-' : '+'}
+                                {formatBytes(Math.abs(v.targetDeltaBytes))})
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
 
                       {v.sizeReductionPercent !== undefined && (
                         <span className="mono" style={{ fontSize: 12, color: 'var(--text-primary)' }}>
@@ -321,6 +344,11 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                       <span className="stream-meta-item">
                         Output Size: <strong className="mono">{formatBytes(v.outputSizeBytes)}</strong>
                       </span>
+                      {v.targetSizeBytes !== undefined && (
+                        <span className="stream-meta-item">
+                          Target Size: <strong className="mono">{formatBytes(v.targetSizeBytes)}</strong>
+                        </span>
+                      )}
                       <span className="stream-meta-item">
                         Output Duration:{' '}
                         <strong className="mono">{formatDuration(v.outputDurationSec)}</strong>
