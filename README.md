@@ -42,10 +42,12 @@ npm run dev
 |---|---|
 | `npm run dev` | Build Electron bundles and launch Vite + Electron in development mode |
 | `npm run typecheck` | Run TypeScript type-checking for renderer, Electron, shared, and tests |
-| `npm test` | Run Vitest unit tests (`commandBuilder`, `runner`, `recipes`) |
+| `npm test` | Run Vitest unit and integration test suites |
 | `npm run build` | Build production renderer (`dist/`) and Electron (`dist-electron/`) bundles |
 | `npm run test:e2e` | Run dependency-free synthetic `lavfi` end-to-end verification |
 | `npm run package` | Build and package an unpacked desktop distribution (`release/`) |
+| `npm run package:win` | Build Windows NSIS installer and portable `.exe` (`release/`) |
+| `npm run release:artifacts` | Generate `release/SHA256SUMS.txt` and CycloneDX `release/sbom.cdx.json` |
 
 ## Project Structure
 
