@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-06 00:53 (UTC+05:00) |
-| Current version / release candidate | `v0.1.0` (next planned feature release `v0.2.0`) |
-| Current branch and commit | `feat/r10c-workflow-productivity` (branched from `main` at `564a45d`; docs workspace `swarm-docs-r10c-7e1a543b`) |
-| Working tree | R10-C implementation, verification, and documentation complete on `feat/r10c-workflow-productivity`; untracked `MediaForge-Studio-report.md` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `564a45d` (PR #10 R10-B merged); `feat/r10c-workflow-productivity` local |
-| Latest CI state | `main` CI PASS (`564a45d`, PR #10 R10-B merged) |
-| Active milestone | `R10-C` — Workflow Productivity (`R10.5` Persistent Batch Queue, Safe Interrupted-Job Recovery, Retry & Reorder; `R10.6` Processing History & Export; `F-009` FFplay Process Tracking & Concurrency Limits) |
-| Overall status | **VERIFIED LOCALLY** — R10-C `typecheck`, `test` (`155/155`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), and security/diff audit PASS |
-| Next owner decision | Review and approve pushing `feat/r10c-workflow-productivity`, opening PR to `main`, and proceeding to `R10-D` |
+| Last updated (local date/time and timezone) | 2026-12-06 03:07 (UTC+05:00) |
+| Current version / release candidate | `v0.2.0` (release candidate; `package.json` & `package-lock.json` bumped to `0.2.0`) |
+| Current branch and commit | `feat/r11-release-v0.2.0` (branched from `main` at `bb0709e`, base commit `1ce6d0d`; docs workspace `swarm-docs-r11-0871f204`) |
+| Working tree | R11 (`v0.2.0` release candidate) verification, Windows packaging, release artifacts, and documentation complete on `feat/r11-release-v0.2.0`; untracked `MediaForge-Studio-report.md` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `bb0709e` (PR #13 R10-D merged); `feat/r11-release-v0.2.0` local |
+| Latest CI state | `main` CI PASS (`bb0709e`, PR #13 R10-D merged) |
+| Active milestone | `R11` — `v0.2.0` Phase D: Integration, Verification & Release Preparation |
+| Overall status | **VERIFIED LOCALLY / READY FOR `v0.2.0` RELEASE APPROVAL** — R11 `typecheck`, `test` (`164/164`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), `package:win` (NSIS + portable `.exe`), and `release:artifacts` (`SHA256SUMS.txt` + `sbom.cdx.json`) PASS |
+| Next owner decision | Review and approve pushing `feat/r11-release-v0.2.0`, merging PR to `main`, tagging `v0.2.0`, and publishing the `v0.2.0` GitHub Release (cleaning prior `0.1.0` `.exe` files from `release/` before asset upload) |
 
 ## Owner and agent responsibilities
 
@@ -38,9 +38,9 @@
 | R9 | `v0.2.0` Phase B: Dependency security, CI maintenance & release reliability | DONE (2026-12-05) | Merged via PR #2 (`a0ee3e1`); upgraded `electron` 45.6.1, `electron-builder` 26.18.0, `vitest` 5.1.2; added `.github/dependabot.yml`, CI `npm audit --omit=dev`, `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + `sbom.cdx.json`); `package:win`, `test:e2e`, and `118/118` tests PASS | Complete |
 | R10-A | `v0.2.0` Phase C-A: Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | DONE (2026-12-05) | Merged via PR #9 into `main` (`c7cf16c`); `135/135` tests, `test:e2e`, real-FFmpeg 1-pass/2-pass compression PASS | Complete |
 | R10-B | `v0.2.0` Phase C-B: Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | DONE (2026-12-06) | Merged via PR #10 into `main` (`564a45d`); `146/146` tests, `test:e2e` PASS | Complete |
-| R10-C | `v0.2.0` Phase C-C: Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | VERIFIED LOCALLY (2026-12-06) | `typecheck`, `test` (`155/155`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), and security/diff audit PASS | Open PR from `feat/r10c-workflow-productivity` & verify remote CI (with owner approval) |
-| R10-D | `v0.2.0` Phase C-D: Usability and polish | PLANNED | Aligned in [ROADMAP.md](ROADMAP.md) | Proceed sequentially (`R10-D` next) |
-| R11 | `v0.2.0` Phase D: Integration, verification & release preparation | PLANNED | Aligned in [ROADMAP.md](ROADMAP.md) | Begin after R10-A–R10-D |
+| R10-C | `v0.2.0` Phase C-C: Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | DONE (2026-12-06) | Merged via PR #11 into `main` (`6e3dd5f`); `155/155` tests, `test:e2e` PASS | Complete |
+| R10-D | `v0.2.0` Phase C-D: Usability and polish (`R10.7` offline FFmpeg error explanations; `R10.8` searchable recipes, keyboard navigation & accessibility) | DONE (2026-12-06) | Merged via PR #13 into `main` (`bb0709e`); `164/164` tests, `test:e2e` PASS | Complete |
+| R11 | `v0.2.0` Phase D: Integration, verification & release preparation | VERIFIED LOCALLY (2026-12-06) | `typecheck`, `164/164` tests, `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), `package:win` (`MediaForge Studio Setup 0.2.0.exe` + `MediaForge Studio 0.2.0.exe`), `release:artifacts` (`SHA256SUMS.txt` + `sbom.cdx.json`) PASS | Owner approval to push/merge PR, tag `v0.2.0`, clean `release/` of `0.1.0` `.exe`s, and publish GitHub Release |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -61,15 +61,15 @@
 
 | Area | Exact command / method | Result | Date | Evidence / limitations |
 |---|---|---|---|---|
-| Git working tree and branch | `git status -sb; git log -n 5 --oneline` | PASS | 2026-12-06 | `main` at `564a45d` (PR #10 R10-B merged); working on `feat/r10c-workflow-productivity`; untracked `MediaForge-Studio-report.md` preserved |
-| Remote, tags, commit synchronization | `git remote -v; git log -n 5 --oneline` | PASS | 2026-12-06 | `origin` is `https://github.com/okhan02/MediaForge-Studio.git`; `564a45d` merged on `main` |
+| Git working tree and branch | `git status -sb; git log -n 5 --oneline` | PASS | 2026-12-06 | `main` at `bb0709e` (PR #13 R10-D merged); working on `feat/r11-release-v0.2.0` (`1ce6d0d`); untracked `MediaForge-Studio-report.md` preserved |
+| Remote, tags, commit synchronization | `git remote -v; git log -n 5 --oneline` | PASS | 2026-12-06 | `origin` is `https://github.com/okhan02/MediaForge-Studio.git`; `bb0709e` merged on `main` |
 | Type checking | `npm run typecheck` | PASS | 2026-12-06 | Exit 0 (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`) |
-| Unit tests | `npm test` | PASS (155/155) | 2026-12-06 | Exit 0 (`12` files, `155/155` tests in `768ms` on Vitest 5.1.2, including `queuePersistence` and `historyAndPreview`) |
+| Unit tests | `npm test` | PASS (164/164) | 2026-12-06 | Exit 0 (`13` files, `164/164` tests in `1.21s` on Vitest 5.1.2) |
 | E2E / UI checks | `npm run test:e2e` | PASS | 2026-12-06 | Exit 0; all assertions & DOM checks true (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`) |
 | Production build | `npm run build` | PASS | 2026-12-06 | Exit 0 (`dist/` + `dist-electron/preload.cjs` 3.5kb + `dist-electron/main.cjs` 229.2kb) |
-| Windows packaging and launch | `npm run package:win` + `npm run release:artifacts` | PASS (R9 baseline) | 2026-12-05 | Rebuilt in R9 (`a0ee3e1`) with `electron-builder` 26.18.0 + `electron` 45.6.1; `SHA256SUMS.txt` & `sbom.cdx.json` generated (unsigned — no cert configured); R10-A repackaging scheduled for R11 |
-| CI and release status | `gh run list`, PR #1 (`cedfa02`), PR #2 (`a0ee3e1`), PR #9 (R10-A), PR #10 (R10-B), Dependabot PRs #3–#8 | PASS (`main`) | 2026-12-06 | Release `v0.1.0` published; R8 (`cedfa02`), R9 (`a0ee3e1`), R10-A (PR #9), R10-B (PR #10 `564a45d`), and Dependabot PRs #3, #4, #6, #7 merged into `main`; Dependabot PRs #5 (`typescript` 5.9.3->7.0.2) & #8 (`@vitejs/plugin-react` 4.7.0->6.3.0) FAIL |
-| Electron boundary and typed IPC review | Code audit of `main.ts`, `preload.ts`, `ipcValidator.ts`, `queueStore.ts`, `historyStore.ts`, `previewManager.ts`, `shared/{types,historyReport}.ts` | PASS (R10-C) | 2026-12-06 | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; `queue:{resume,retry,reorder}` & `history:{list,remove,clear,export}` via `registerSecureHandler`; bounded atomic `queue.json` (`200`) & `history.json` (`500`, `4 MiB`) with prototype-pollution stripping; `PreviewProcessManager` (`detached: false`, max `2` concurrent `ffplay` previews, quit cleanup); no `dangerouslySetInnerHTML`/`innerHTML`/`eval(`/ `shell: true` |
+| Windows packaging and launch | `npm run package:win` + `npm run release:artifacts` | PASS (R11 RC) | 2026-12-06 | Exit 0 (`electron-builder` 26.18.0 + `electron` 45.6.1, x64, unsigned local build): `release/win-unpacked/MediaForge Studio.exe` (`250,807,296` B), `release/MediaForge Studio Setup 0.2.0.exe` (`124,211,138` B, `.blockmap` `131,254` B), `release/MediaForge Studio 0.2.0.exe` (`112,272,208` B), `release/sbom.cdx.json` (`3,263` B, `sbomComponents: 6`), `release/SHA256SUMS.txt` (`388` B; note: `release/` also held prior `0.1.0` `.exe`s) |
+| CI and release status | `gh run list`, PR #1 (`cedfa02`), PR #2 (`a0ee3e1`), PR #9 (R10-A), PR #10 (R10-B), PR #11 (R10-C), PR #13 (R10-D), Dependabot PRs #3–#8 | PASS (`main`) | 2026-12-06 | Release `v0.1.0` published; R8 (`cedfa02`), R9 (`a0ee3e1`), R10-A (PR #9), R10-B (PR #10 `564a45d`), R10-C (PR #11 `6e3dd5f`), R10-D (PR #13 `bb0709e`), and Dependabot PRs #3, #4, #6, #7 merged into `main`; Dependabot PRs #5 (`typescript` 5.9.3->7.0.2) & #8 (`@vitejs/plugin-react` 4.7.0->6.3.0) FAIL |
+| Electron boundary and typed IPC review | Code audit of `shared/errorExplainer.ts`, `src/{App,styles/index.css}`, `src/components/{BatchQueue,RecipeLibrary,OperationBuilder}.tsx` | PASS (R10-D) | 2026-12-06 | `sanitizeErrorSummary` strips stack traces (`at ... (` / `at file://`) & caps at 200 chars; no `dangerouslySetInnerHTML`/`innerHTML`/`eval(`/ `shell: true`; ARIA `tablist`/`tab`/`tabpanel`/`dialog` roles, keyboard shortcuts (`Ctrl+1..4`, `/`, `Escape`, `ArrowLeft`/`ArrowRight`), & `:focus-visible` outlines verified |
 | FFmpeg behavior and overwrite protection | Code audit of `commandBuilder.ts`, `runner.ts`, `prober.ts`, `detector.ts`, `pathSafety.ts` | PASS (R10-A) | 2026-12-05 | `-n` default, `shell: false`, canonical path/collision checks, `os.tmpdir()` per-job passlog dir cleaned in `finally`, `SIGKILL` fallback |
 | Real-media scenarios | Synthetic FFmpeg/FFprobe 9.0.2 scenarios | PASS (R10-A) | 2026-12-05 | 4s `640x360` H.264/AAC (`634443` B): 1-pass (`libx264`, 0.5 MB target -> `485052` B, `targetAchieved: true`), 2-pass (`libx264`, 0.4 MB target -> `392715` B, `targetAchieved: true`, `passLogClean: true`), `-n` overwrite refused & sentinel preserved |
 | Dependency/security review | `npm audit` / `npm audit --omit=dev` | PASS (prod) / 12 dev | 2026-12-06 | `npm audit --omit=dev`: 0 vulnerabilities; `npm audit`: 12 dev-only advisories (11 moderate, 1 high: `glob`/`minimatch`/`tar` via `electron-builder` — unchanged from baseline) |
@@ -93,6 +93,7 @@
 | Version | Tag / commit | Published status | Artifacts | Verification evidence |
 |---|---|---|---|---|
 | `v0.1.0` | Tag `v0.1.0` | Published (`2026-12-04T01:05:53Z`) | `MediaForge.Studio.0.1.0.exe` (87,970,496 B), `MediaForge.Studio.Setup.0.1.0.exe` (88,136,913 B) | Verified present on GitHub via `gh release view v0.1.0` (2026-12-05); local runtime/checksum verification pending in R7 |
+| `v0.2.0` | Branch `feat/r11-release-v0.2.0` (`1ce6d0d`) | Release candidate (local / unpublished) | `MediaForge Studio 0.2.0.exe` (112,272,208 B, SHA-256 `debce43e7c1ddf4039c436d1576ca35ed8b4a68d1b276510d65c16ea77cc89d3`), `MediaForge Studio Setup 0.2.0.exe` (124,211,138 B, SHA-256 `bcd1d851438dd68d9851636a28121b7d290c5c0748ee9bdf030e982d13307f71`), `SHA256SUMS.txt` (388 B), `sbom.cdx.json` (3,263 B) | Verified locally via `npm run package:win` + `npm run release:artifacts` (2026-12-06, unsigned); clean `release/` of prior `0.1.0` `.exe`s before publishing `v0.2.0` |
 
 ## GitHub and community operations
 
@@ -114,11 +115,46 @@
 
 ## Next actions
 
-1. Review and approve **R10-C — Workflow Productivity** PR from `feat/r10c-workflow-productivity` to `main`.
-2. Begin **R10-D — Usability and Polish** (offline FFmpeg error explanations, searchable recipes, UI ergonomics, a11y/keyboard navigation, integrated regression testing & docs).
-3. Proceed sequentially to **R11** (`v0.2.0` release preparation) per [ROADMAP.md](ROADMAP.md).
+1. Review and approve pushing `feat/r11-release-v0.2.0` and opening/merging the `v0.2.0` release preparation PR to `main`.
+2. After green CI on `main`, approve tagging `v0.2.0`, cleaning prior `0.1.0` `.exe` files from `release/` (and regenerating `SHA256SUMS.txt` if needed), and publishing the `v0.2.0` GitHub Release.
 
 ## Handover log
+
+### 2026-12-06 — R11 `v0.2.0` Integration, Verification & Release Preparation
+
+- **Outcome:** Prepared and verified the `v0.2.0` release candidate on `feat/r11-release-v0.2.0` (branched from `main` after PR #13 R10-D merged at `bb0709e`). Bumped `package.json` and `package-lock.json` to `0.2.0`, ran the full verification suite (`typecheck`, `164/164` unit tests, `build`, `test:e2e`, `npm audit --omit=dev` 0 vulns), built Windows NSIS and portable executables (`npm run package:win`), generated `release/SHA256SUMS.txt` and CycloneDX `release/sbom.cdx.json` (`npm run release:artifacts`), and promoted `[Unreleased]` entries into `## [0.2.0] - 2026-12-06` in `CHANGELOG.md` alongside updated `ROADMAP.md`, `PROGRESS.md`, and `README.md`.
+- **Files changed:** `package.json`, `package-lock.json`, `CHANGELOG.md`, `ROADMAP.md`, `PROGRESS.md`, `README.md`.
+- **Checks run and results:**
+  - `npm run typecheck`: PASS (exit 0)
+  - `npm test`: PASS (`13` files, `164/164` tests passed in `1.21s`)
+  - `npm run build`: PASS (`dist/` + `dist-electron/preload.cjs` 3.5kb + `dist-electron/main.cjs` 229.2kb)
+  - `npm run test:e2e`: PASS (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`)
+  - `npm audit --omit=dev`: PASS (`0` vulnerabilities); `npm audit`: 12 dev-only advisories (11 mod, 1 high in `electron-builder` chain — unchanged from baseline)
+  - `npm run package:win`: PASS (unsigned local build, `electron-builder` 26.18.0 + `electron` 45.6.1, x64) — `release/win-unpacked/MediaForge Studio.exe` (`250,807,296` B), `release/MediaForge Studio Setup 0.2.0.exe` (`124,211,138` B, `.blockmap` `131,254` B), `release/MediaForge Studio 0.2.0.exe` (`112,272,208` B)
+  - `npm run release:artifacts`: PASS — `release/sbom.cdx.json` (`3,263` B, `sbomComponents: 6`, `includeDev: false`), `release/SHA256SUMS.txt` (`388` B):
+    - `debce43e7c1ddf4039c436d1576ca35ed8b4a68d1b276510d65c16ea77cc89d3  MediaForge Studio 0.2.0.exe`
+    - `bcd1d851438dd68d9851636a28121b7d290c5c0748ee9bdf030e982d13307f71  MediaForge Studio Setup 0.2.0.exe`
+    - Note: `release/` also contained prior `0.1.0` `.exe` files, so `SHA256SUMS.txt` currently lists `0.1.0` entries too; clean `release/` of `0.1.0` binaries and re-run `npm run release:artifacts` before uploading `v0.2.0` GitHub Release assets.
+  - `git diff --check`: PASS (exit 0)
+- **Git/publication state:** On branch `feat/r11-release-v0.2.0` (from `main` `bb0709e`, base commit `1ce6d0d`), local only; untracked `MediaForge-Studio-report.md` preserved.
+- **Blockers or owner decision:** Approve pushing `feat/r11-release-v0.2.0`, merging PR to `main`, tagging `v0.2.0`, and publishing the `v0.2.0` GitHub Release.
+- **Next step:** With owner approval, push/merge `feat/r11-release-v0.2.0`, tag `v0.2.0`, clean prior `0.1.0` files from `release/`, and publish the `v0.2.0` GitHub Release.
+
+### 2026-12-06 — R10-D Usability and Polish (`v0.2.0` Phase C-D)
+
+- **Outcome:** Implemented and verified **R10.7 Offline FFmpeg Error Explanations** (added pure offline diagnostic module `explainFfmpegError(errorMessage?, stderrTail?)` in `shared/errorExplainer.ts` with `FfmpegErrorSeverity` and `FfmpegErrorExplanation` exported in `shared/types.ts` and re-exported from `shared/errorExplainer.ts`, covering `OUTPUT_EXISTS_NO_OVERWRITE`, `BINARY_NOT_FOUND`, `ENCODER_UNAVAILABLE`, `INVALID_INPUT_MEDIA`, `CONTAINER_CODEC_MISMATCH`, `PERMISSION_DENIED`, `INVALID_PROCESSING_RANGE`, `JOB_INTERRUPTED`, `JOB_CANCELLED`, and stack-trace-sanitized `FFMPEG_GENERIC_ERROR` fallback, integrated into `BatchQueue.tsx` Queue and Processing History views via collapsible `ErrorExplanationCard` without `dangerouslySetInnerHTML`) and **R10.8 Searchable Recipes, Keyboard Navigation & Accessibility** (enhanced `RecipeLibrary.tsx` search input `data-testid="recipe-search-input"` across built-in recipes and custom presets with clear button `data-testid="recipe-search-clear"`, `Escape` clear, `/` focus shortcut, and empty-state reset `data-testid="recipe-reset-filters-btn"`; added `Ctrl+1`..`Ctrl+4` tab switching in `App.tsx`, `Escape` closing Save Preset modal in `OperationBuilder.tsx` matching `SettingsModal.tsx`, full `role="tablist"`/`role="tab"`/`aria-selected`/`aria-controls`/`role="tabpanel"` + `ArrowLeft`/`ArrowRight`/`Home`/`End` navigation on sidebar, Queue/History, and category tabs, `aria-label` on icon-only buttons, and high-contrast `:focus-visible` focus rings in `src/styles/index.css`).
+- **Files changed:** `shared/{types.ts,errorExplainer.ts}`, `src/App.tsx`, `src/components/{BatchQueue,RecipeLibrary,OperationBuilder}.tsx`, `src/styles/index.css`, `tests/errorExplainer.test.ts`, `PROGRESS.md`, `ROADMAP.md`, `CHANGELOG.md`, `README.md`.
+- **Checks run and results:**
+  - `npm run typecheck`: PASS (exit 0)
+  - `npm test`: PASS (`13` files, `164/164` tests passed in `646ms`, including `tests/errorExplainer.test.ts`)
+  - `npm run build`: PASS (`dist/` + `dist-electron/preload.cjs` 3.5kb + `dist-electron/main.cjs` 229.2kb)
+  - `npm run test:e2e`: PASS (`ffmpeg 9.0.2`, `encoders: 18`, `verified: true`, `outputSizeBytes: 71280`)
+  - `npm audit --omit=dev`: PASS (`0` vulnerabilities); `npm audit`: 12 dev-only advisories (11 mod, 1 high in `electron-builder` chain — unchanged from baseline)
+  - `git diff --check`: PASS (exit 0)
+  - Security & a11y audit (`git diff 6e3dd5f..HEAD`, 8 files): `toolkit/` and `package.json` (`0.1.0`) unmodified; `sanitizeErrorSummary` strips stack traces & caps at 200 chars; no `dangerouslySetInnerHTML`/`innerHTML`/`eval(`/ `shell: true`; searchable recipes, keyboard shortcuts (`Ctrl+1..4`, `/`, `Escape`, `ArrowLeft`/`ArrowRight`), ARIA `tablist`/`tab`/`tabpanel`/`dialog` roles, and `:focus-visible` outlines verified.
+- **Git/publication state:** On branch `feat/r10d-usability-polish` (from `main` `6e3dd5f`), local only; untracked `MediaForge-Studio-report.md` preserved.
+- **Blockers or owner decision:** Approve pushing `feat/r10d-usability-polish` and opening/merging PR to `main`.
+- **Next step:** Merge R10-D PR after green CI, then begin **R11** (`v0.2.0` Integration, Verification & Release Preparation).
 
 ### 2026-12-06 — R10-C Workflow Productivity (`v0.2.0` Phase C-C)
 

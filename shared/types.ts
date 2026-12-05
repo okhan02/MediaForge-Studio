@@ -480,6 +480,16 @@ export interface QueueJob {
   verification?: VerificationSummary;
 }
 
+export type FfmpegErrorSeverity = 'error' | 'warning' | 'info';
+
+export interface FfmpegErrorExplanation {
+  code: string;
+  title: string;
+  explanation: string;
+  suggestions: string[];
+  severity: FfmpegErrorSeverity;
+}
+
 export interface FileDialogFilter {
   name: string;
   extensions: string[];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Files,
   Play,
@@ -19,6 +19,7 @@ import {
   History,
   FileJson,
   FileText,
+  HelpCircle,
 } from 'lucide-react';
 import type {
   HistoryExportFormat,
@@ -28,6 +29,7 @@ import type {
   ProcessingHistoryEntry,
   QueueJob,
 } from '../../shared/types';
+import { explainFfmpegError } from '../../shared/errorExplainer';
 import { formatBytes, formatDuration } from './MediaInspector';
 
 export interface BatchQueueProps {
@@ -99,6 +101,64 @@ function fileNameBase(filePath: string): string {
   return parts[parts.length - 1] || filePath;
 }
 
+function ErrorExplanationCard({
+  errorMessage,
+  stderrTail,
+  testIdPrefix,
+}: {
+  errorMessage?: string;
+  stderrTail?: string[];
+  testIdPrefix: string;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  const info = explainFfmpegError(errorMessage, stderrTail);
+
+  return (
+    <div
+      className={`error-explainer-card severity-${info.severity}`}
+      data-testid={`${testIdPrefix}-error-explanation`}
+      data-error-code={info.code}
+    >
+      <button
+        type="button"
+        className="error-explainer-header"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <HelpCircle
+            size={14}
+            style={{
+              color:
+                info.severity === 'error'
+                  ? '#fca5a5'
+                  : info.severity === 'warning'
+                  ? '#fcd34d'
+                  : '#93c5fd',
+              flexShrink: 0,
+            }}
+          />
+          <span>Why this failed &amp; suggested fixes: {info.title}</span>
+        </span>
+        {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+      </button>
+
+      {expanded && (
+        <div className="stack-sm">
+          <div style={{ color: 'var(--text-primary)' }}>{info.explanation}</div>
+          {info.suggestions.length > 0 && (
+            <ul className="error-explainer-suggestions">
+              {info.suggestions.map((suggestion, idx) => (
+                <li key={idx}>{suggestion}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const BatchQueue: React.FC<BatchQueueProps> = ({
   jobs,
   historyEntries,
@@ -123,6 +183,36 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
     kind: 'success' | 'error';
     message: string;
   } | null>(null);
+  const queueTabRef = useRef<HTMLButtonElement | null>(null);
+  const historyTabRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleSubTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    current: 'queue' | 'history'
+  ) => {
+    if (
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowRight' ||
+      e.key === 'Home' ||
+      e.key === 'End'
+    ) {
+      e.preventDefault();
+      const next =
+        e.key === 'Home'
+          ? 'queue'
+          : e.key === 'End'
+          ? 'history'
+          : current === 'queue'
+          ? 'history'
+          : 'queue';
+      setActiveView(next);
+      if (next === 'queue') {
+        queueTabRef.current?.focus();
+      } else {
+        historyTabRef.current?.focus();
+      }
+    }
+  };
 
   const queuedCount = jobs.filter((j) => j.status === 'queued').length;
   const runningCount = jobs.filter((j) => j.status === 'running').length;
@@ -294,21 +384,31 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
       {/* Queue / History Sub-View Switcher */}
       <div className="filter-tabs" role="tablist" aria-label="Batch Queue views">
         <button
+          ref={queueTabRef}
+          id="queue-subtab-queue"
           type="button"
           role="tab"
           aria-selected={activeView === 'queue'}
+          aria-controls="queue-panel-queue"
+          tabIndex={activeView === 'queue' ? 0 : -1}
           className={`filter-tab ${activeView === 'queue' ? 'active' : ''}`}
           onClick={() => setActiveView('queue')}
+          onKeyDown={(e) => handleSubTabKeyDown(e, 'queue')}
           data-testid="queue-subtab-queue"
         >
           Queue <span className="filter-tab-count">{jobs.length}</span>
         </button>
         <button
+          ref={historyTabRef}
+          id="queue-subtab-history"
           type="button"
           role="tab"
           aria-selected={activeView === 'history'}
+          aria-controls="queue-panel-history"
+          tabIndex={activeView === 'history' ? 0 : -1}
           className={`filter-tab ${activeView === 'history' ? 'active' : ''}`}
           onClick={() => setActiveView('history')}
+          onKeyDown={(e) => handleSubTabKeyDown(e, 'history')}
           data-testid="queue-subtab-history"
         >
           <History size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
@@ -317,7 +417,12 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
       </div>
 
       {activeView === 'queue' ? (
-        <>
+        <div
+          className="stack-lg"
+          role="tabpanel"
+          id="queue-panel-queue"
+          aria-labelledby="queue-subtab-queue"
+        >
           {(interruptedCount > 0 || (hasRecoveredQueue && queuedCount > 0)) && (
             <div className="alert alert-warning" role="status" data-testid="queue-recovery-banner">
               <div className="alert-content">
@@ -502,6 +607,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                             onClick={() => onRemoveJob(job.id)}
                             data-testid={`job-remove-${job.id}`}
                             title="Remove job"
+                            aria-label={`Remove ${job.label}`}
                           >
                             <Trash2 size={13} />
                           </button>
@@ -567,6 +673,15 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                         </div>
                       </div>
                     )}
+
+                    {(job.status === 'failed' || job.status === 'interrupted') &&
+                      (job.error || job.logs.length > 0) && (
+                        <ErrorExplanationCard
+                          errorMessage={job.error}
+                          stderrTail={job.logs.slice(-50)}
+                          testIdPrefix={`job-${job.id}`}
+                        />
+                      )}
 
                     {/* Post-Run Verification Summary */}
                     {v && (
@@ -685,9 +800,14 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
               })}
             </div>
           )}
-        </>
+        </div>
       ) : (
-        <>
+        <div
+          className="stack-lg"
+          role="tabpanel"
+          id="queue-panel-history"
+          aria-labelledby="queue-subtab-history"
+        >
           {historyNotice && (
             <div
               className={`alert ${
@@ -804,6 +924,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                         disabled={busy}
                         data-testid={`history-remove-${entry.id}`}
                         title="Remove history entry"
+                        aria-label={`Remove ${entry.label} from history`}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -854,11 +975,19 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                       </div>
                     </div>
                   )}
+
+                  {(entry.status === 'failed' || entry.status === 'interrupted') &&
+                    entry.errorMessage && (
+                      <ErrorExplanationCard
+                        errorMessage={entry.errorMessage}
+                        testIdPrefix={`history-${entry.id}`}
+                      />
+                    )}
                 </article>
               ))}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

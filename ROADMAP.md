@@ -10,6 +10,9 @@
 - **R9 — `v0.2.0` Phase B: Dependency Security, CI Maintenance & Release Reliability (Merged 2026-12-05, PR #2 `a0ee3e1`):** Upgraded `electron` (`45.6.1`), `electron-builder` (`26.18.0`), and `vitest` (`5.1.2`), resolved `npm audit` critical/high advisories (`0` prod vulnerabilities), added `.github/dependabot.yml`, CI `npm audit --omit=dev` gate, and `scripts/release-artifacts.mjs` (`SHA256SUMS.txt` + CycloneDX 1.5 `sbom.cdx.json`).
 - **R10-A — `v0.2.0` Phase C-A: Media Intelligence (Merged, PR #9):** Implemented `R10.1` Advanced Media Inspector (color primaries/transfer/space/range, pixel format, bit depth, confirmed vs. inferred HDR, dispositions, chapters, sanitized tags, provenance tracking, JSON/text report export) and `R10.2` Target-Size Compression Assistant (deterministic MB/GB bitrate planner, 1-pass/2-pass encoding, AV1 hardware encoders, `-n` overwrite protection, FFprobe verification).
 - **R10-B — `v0.2.0` Phase C-B: Reusable Operations (Merged, PR #10 `564a45d`):** Implemented `R10.3` Expanded Recipe Library & Capability Checks (33 curated recipes across 8 categories with `checkRecipeCompatibility` indicators) and `R10.4` Custom Saved Presets (save/apply/rename/delete presets, atomic JSON persistence, and validated JSON bundle import/export).
+- **R10-C — `v0.2.0` Phase C-C: Workflow Productivity (Merged, PR #11 `6e3dd5f`):** Implemented `R10.5` Persistent Batch Queue & Safe Interrupted-Job Recovery (atomic `queue.json` persistence, startup hydration without auto-executing FFmpeg, `interrupted` recovery, explicit Resume Queue, Retry, and Move Up/Down), `R10.6` Processing History & Report Export (atomic `history.json`, JSON/TXT/CSV export), and `F-009` FFplay Process Tracking (`PreviewProcessManager`, max 2 concurrent previews).
+- **R10-D — `v0.2.0` Phase C-D: Usability and Polish (Merged, PR #13 `bb0709e`):** Implemented `R10.7` Offline FFmpeg Error Explanations (`shared/errorExplainer.ts` with stack-trace sanitization and collapsible diagnostics in Queue and Processing History) and `R10.8` Searchable Recipes, Keyboard Navigation & Accessibility (`/` search focus, `Ctrl+1`–`Ctrl+4`, `Escape`, ARIA `tablist`/`tab`/`tabpanel`/`dialog` semantics, and `:focus-visible` focus rings).
+- **R11 — `v0.2.0` Phase D: Integration, Verification & Release Preparation (Verified Locally 2026-12-06):** Verified `v0.2.0` release candidate (`typecheck`, `164/164` unit tests, `build`, `test:e2e`, `npm audit --omit=dev` 0 vulns), built Windows NSIS installer and portable `.exe` (`npm run package:win`), and generated `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json` (`npm run release:artifacts`). Ready for owner approval to publish `v0.2.0`.
 
 ---
 
@@ -19,9 +22,9 @@
 |---|---|---|
 | **R10-A — `v0.2.0` Phase C-A** | Media intelligence (`R10.1` Advanced Media Inspector, `R10.2` Target-Size Compression Assistant) | **Done** (PR #9) |
 | **R10-B — `v0.2.0` Phase C-B** | Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | **Done** (PR #10) |
-| **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | **Verified Locally / Ready for PR** |
-| **R10-D — `v0.2.0` Phase C-D** | Usability and polish (offline FFmpeg error explanations, searchable recipes, ergonomics, a11y/keyboard nav, integrated regression testing & docs) | **Next (Planned)** |
-| **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and release preparation | Planned |
+| **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | **Done** (PR #11) |
+| **R10-D — `v0.2.0` Phase C-D** | Usability and polish (`R10.7` offline FFmpeg error explanations; `R10.8` searchable recipes, keyboard navigation & accessibility) | **Done** (PR #13) |
+| **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and release preparation | **Verified Locally / Ready for `v0.2.0` Release Approval** |
 | **`v0.3.0`** | Visual media editing (visual timelines, trim/cut/crop previews) | Planned |
 | **`v0.4.0`** | Performance optimization and parallel encoding | Planned |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | Planned |
@@ -30,20 +33,18 @@
 
 ---
 
-## Active Milestone: R10-C — `v0.2.0` Phase C-C: Workflow Productivity (Verified Locally / Ready for PR)
+## Active Milestone: R11 — `v0.2.0` Phase D: Integration, Verification & Release Preparation (Verified Locally / Ready for `v0.2.0` Release Approval)
 
-**Goal:** Persist batch queue and processing history safely across app restarts without auto-executing FFmpeg, add explicit resume/retry/reorder controls, support report export, and bound concurrent `ffplay` previews.
+**Goal:** Validate the integrated `v0.2.0` release candidate end-to-end, produce Windows installer/portable packages with SHA-256 checksums and SBOM, and prepare release documentation for owner approval.
 
-1. **R10.5 Persistent Batch Queue, Safe Interrupted-Job Recovery, Retry & Reorder:** Atomic JSON queue persistence (`userData/queue.json`), startup hydration without auto-starting FFmpeg, recovering previously `running` jobs as `interrupted`, explicit **Resume Queue** and per-job **Retry** (preserving `-n` overwrite safety), and **Move Up / Move Down** reordering for `queued` jobs.
-2. **R10.6 Processing History & Report Export:** Bounded atomic JSON history persistence (`userData/history.json`), `Processing History` sub-tab in `BatchQueue.tsx`, per-entry remove/clear controls, and validated JSON/TXT/CSV report export via `dialog.showSaveDialog`.
-3. **FFplay Process Tracking & Concurrency Limits (`F-009`):** Tracked `PreviewProcessManager` (`detached: false`) enforcing a max of `2` concurrent `ffplay` previews, exit/error cleanup, and clean termination on `before-quit` / `will-quit`.
+1. **Full Release-Candidate Verification:** `npm run typecheck`, `npm test` (`164/164`), `npm run build`, `npm run test:e2e`, and `npm audit --omit=dev` (`0` vulnerabilities) all verified on `feat/r11-release-v0.2.0`.
+2. **Windows Packaging & Release Artifacts:** Built `MediaForge Studio Setup 0.2.0.exe` and `MediaForge Studio 0.2.0.exe` via `npm run package:win` and generated `release/SHA256SUMS.txt` and `release/sbom.cdx.json` via `npm run release:artifacts`.
+3. **Documentation & Release Readiness:** Finalized `CHANGELOG.md` (`[0.2.0] - 2026-12-06`), `PROGRESS.md`, `ROADMAP.md`, and `README.md`; awaiting owner approval to push, merge, tag `v0.2.0`, and publish the GitHub Release.
 
 ---
 
-## Upcoming `v0.2.0` Phases & Long-Term Releases
+## Long-Term Releases (`v0.3.0`–`v1.0.0`)
 
-- **R10-D — `v0.2.0` Phase C-D (Usability & Polish — Next):** Add offline FFmpeg error explanations, fast searchable recipes, UI ergonomics, accessibility and keyboard navigation improvements, and integrated regression testing & documentation updates.
-- **R11 — `v0.2.0` Phase D (Integration, Verification & Release Preparation):** Full end-to-end verification, Windows installer/portable packaging checks with checksums/SBOM, `CHANGELOG.md` / `PROGRESS.md` finalization, and owner-approved `v0.2.0` release preparation.
 - **Later Milestones (`v0.3.0`–`v1.0.0`):** Progress through visual timelines and editing (`v0.3.0`), parallel encoding and performance optimization (`v0.4.0`), node-based workflows and watch folders (`v0.5.0`), toolkit knowledge center and optional AI integrations (`v0.6.0`), and a mature `v1.0.0` release.
 
 ---
@@ -55,7 +56,7 @@
 | **Git & Branching** | Work on focused feature/fix branches when appropriate; keep commits atomic; never force-push or rewrite `main` history; exclude build/media/private files via `.gitignore`. |
 | **GitHub Settings & Permissions** | Keep repository public under Apache-2.0; require PRs and passing CI (`windows-latest` + `ubuntu-latest`) on `main` once branch protection is approved by the owner. |
 | **CI & Automated Testing** | `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and PRs to `main`/`master`. |
-| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.1.0`. |
+| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.2.0` (release candidate). |
 | **Release & Windows Packaging** | Verify clean diff, green CI, `CHANGELOG.md`, and `package.json` version; build via `npm run package:win` (NSIS + portable `.exe`); publish GitHub Release only with owner approval. |
 | **Issues & Pull Requests** | Triage using `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; verify reproducibility, tests, and safety invariants; public replies/merges require owner approval. |
 | **Security & Dependencies** | Private vulnerability reporting via [SECURITY.md](SECURITY.md) (GitHub Security Advisories); review dependencies for license, necessity, and advisories (`npm audit`). |
