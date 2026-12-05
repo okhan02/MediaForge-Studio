@@ -7,10 +7,11 @@ import {
 } from '../shared/recipes';
 
 describe('recipes — STARTER_RECIPES validation', () => {
-  it('defines all 11 starter recipes with unique IDs and non-empty metadata', () => {
-    expect(STARTER_RECIPES).toHaveLength(11);
+  it('defines all 12 starter recipes with unique IDs and non-empty metadata', () => {
+    expect(STARTER_RECIPES).toHaveLength(12);
     const ids = STARTER_RECIPES.map((r) => r.id);
-    expect(new Set(ids).size).toBe(11);
+    expect(new Set(ids).size).toBe(12);
+    expect(ids).toContain('compress-target-size');
 
     for (const recipe of STARTER_RECIPES) {
       expect(recipe.title.trim().length).toBeGreaterThan(0);

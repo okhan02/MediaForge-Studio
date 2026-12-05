@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **R10-A Media Intelligence (`R10.1` Advanced Media Inspector & `R10.2` Target-Size Compression Assistant):**
+  - **Advanced Media Inspector:** Extended `electron/ffmpeg/prober.ts` and `shared/types.ts` with pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR indicators, stream dispositions, chapters, sanitized container/stream tags, and provenance tracking (`measured` / `reported` / `estimated` / `inferred` / `unavailable`).
+  - Added `shared/mediaReport.ts` (`formatMediaProbeJsonReport`, `formatMediaProbeTextReport`) and upgraded `src/components/MediaInspector.tsx` with stream selection, HDR badges, chapters/tags views, copyable info, and JSON/text report export.
+  - **Target-Size Compression Assistant:** Added pure deterministic target-size bitrate calculation and feasibility checks in `shared/compression.ts` (MB/GB targets, retained/copied audio stream budgeting, container overhead allowance, and excessive compression warnings).
+  - Added the `compress-target-size` recipe (`12` total starter recipes) in `shared/recipes.ts`, plus `av1_nvenc`, `av1_qsv`, and `av1_amf` encoder support.
+  - Extended `electron/ffmpeg/commandBuilder.ts`, `electron/ffmpeg/runner.ts`, `electron/security/ipcValidator.ts`, `OperationBuilder.tsx`, `CommandPreview.tsx`, and `BatchQueue.tsx` for validated 1-pass and sequential 2-pass encoding (unique per-job temp passlog directory cleaned in `finally`), PowerShell/Bash 2-pass command previews, `-n` overwrite protection, and FFprobe target-achieved output verification.
+  - Added unit and integration test suites in `tests/prober.test.ts`, `tests/compression.test.ts`, and `tests/twoPassAndTargetSize.test.ts` (`135/135` tests passing).
 - **R9 Dependency Security & Release Reliability:**
   - Configured `.github/dependabot.yml` for weekly npm and GitHub Actions dependency updates.
   - Added `scripts/release-artifacts.mjs` (`npm run release:artifacts`) to generate `release/SHA256SUMS.txt` and CycloneDX 1.5 `release/sbom.cdx.json`.

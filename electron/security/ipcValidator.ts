@@ -34,6 +34,9 @@ export const VIDEO_CODECS: ReadonlySet<VideoCodecOption> = new Set([
   'hevc_amf',
   'libvpx-vp9',
   'libaom-av1',
+  'av1_nvenc',
+  'av1_qsv',
+  'av1_amf',
   'none',
 ]);
 
@@ -661,6 +664,19 @@ export function validateOperationConfig(
       videoObj.cq !== undefined
         ? assertFiniteNumberInRange(videoObj.cq, 'config.video.cq', 0, 63)
         : undefined,
+    targetBitrateKbps:
+      videoObj.targetBitrateKbps !== undefined
+        ? assertFiniteNumberInRange(
+            videoObj.targetBitrateKbps,
+            'config.video.targetBitrateKbps',
+            50,
+            500_000
+          )
+        : undefined,
+    twoPass:
+      videoObj.twoPass !== undefined
+        ? assertBoolean(videoObj.twoPass, 'config.video.twoPass')
+        : undefined,
     preset:
       videoObj.preset !== undefined
         ? assertEnum(videoObj.preset, 'config.video.preset', ENCODING_PRESETS)
@@ -720,6 +736,43 @@ export function validateOperationConfig(
         : undefined,
   };
 
+  let compression: OperationConfig['compression'];
+  if (obj.compression !== undefined) {
+    const compObj = assertPlainObject(obj.compression, 'config.compression');
+    const targetSizeUnit = assertEnum(
+      compObj.targetSizeUnit,
+      'config.compression.targetSizeUnit',
+      new Set(['MB', 'GB'] as const)
+    );
+    const targetSizeValue = assertFiniteNumberInRange(
+      compObj.targetSizeValue,
+      'config.compression.targetSizeValue',
+      0.001,
+      1_000_000
+    );
+    const targetSizeBytes = assertFiniteNumberInRange(
+      compObj.targetSizeBytes,
+      'config.compression.targetSizeBytes',
+      1,
+      1024 * 1024 * 1024 * 1024
+    );
+    const containerOverheadPercent =
+      compObj.containerOverheadPercent !== undefined
+        ? assertFiniteNumberInRange(
+            compObj.containerOverheadPercent,
+            'config.compression.containerOverheadPercent',
+            0,
+            50
+          )
+        : undefined;
+    compression = {
+      targetSizeValue,
+      targetSizeUnit,
+      targetSizeBytes,
+      containerOverheadPercent,
+    };
+  }
+
   return {
     recipeId,
     inputPath,
@@ -734,6 +787,7 @@ export function validateOperationConfig(
     video,
     audio,
     subtitles,
+    compression,
   };
 }
 

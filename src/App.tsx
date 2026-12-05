@@ -287,7 +287,22 @@ export function App() {
   };
 
   const handleApplyRecipe = (recipe: RecipeDefinition) => {
-    setOperationConfig((prev) => applyRecipeToConfig(prev, recipe));
+    setOperationConfig((prev) => {
+      const next = applyRecipeToConfig(prev, recipe);
+      if (recipe.id === 'compress-target-size' && !next.compression) {
+        const sourceBytes = next.sourceMeta?.sizeBytes;
+        const defaultMb =
+          sourceBytes && sourceBytes > 0
+            ? Math.max(1, Math.round(sourceBytes / (2 * 1024 * 1024)))
+            : 25;
+        next.compression = {
+          targetSizeValue: defaultMb,
+          targetSizeUnit: 'MB',
+          targetSizeBytes: defaultMb * 1024 * 1024,
+        };
+      }
+      return next;
+    });
     setActiveTab('builder');
   };
 
@@ -530,6 +545,7 @@ export function App() {
               config={operationConfig}
               environment={environment}
               builtCommand={builtCommand}
+              probeResult={probeResult}
               onChange={setOperationConfig}
               onBrowseInput={() => void handleBrowseMediaFile(false)}
               onBrowseOutputDir={async () => {

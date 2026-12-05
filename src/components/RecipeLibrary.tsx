@@ -199,6 +199,8 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
                       ? `${hwVendor?.toUpperCase()} Unavailable`
                       : isSelected
                       ? 'Applied (Re-apply)'
+                      : recipe.id === 'compress-target-size'
+                      ? 'Open Target-Size Assistant'
                       : 'Apply Recipe'}
                   </button>
                 </div>
