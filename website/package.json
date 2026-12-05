@@ -13,6 +13,7 @@
     "preview": "astro preview",
     "check:releases": "node scripts/check-releases.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:demos": "node scripts/check-demos.mjs",
     "astro": "astro"
   },
   "dependencies": {

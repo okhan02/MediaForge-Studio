@@ -44,11 +44,12 @@ jobs:
         working-directory: website
         run: npm ci
 
-      - name: Verify release and docs sync
+      - name: Verify release, docs, and demo checks
         working-directory: website
         run: |
           npm run check:releases
           npm run check:docs
+          npm run check:demos
 
       - name: Build Astro website
         working-directory: website

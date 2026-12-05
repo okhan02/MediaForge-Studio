@@ -8,11 +8,11 @@
 
 | Field | Value |
 |---|---|
-| Active Milestone | **W4** — Automated Changelog & Roadmap Sync (following W1 `6b699a6`, W2 `6b8654e`, W3 `3809bac` on PR #12) |
+| Active Milestone | **W5** — Interactive Demonstrations (following W1 `6b699a6`, W2 `6b8654e`, W3 `3809bac`, W4 `96a54a9` on PR #12) |
 | Target URL | `https://okhan02.github.io/MediaForge-Studio/` |
 | Stack | Astro + Starlight + TypeScript (isolated in `website/`) |
-| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), and W3 (`3809bac`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W4 changes verified in working tree (uncommitted) |
-| Overall Status | **VERIFIED LOCALLY (W1–W4)** — Stopped for owner review (W4 not yet committed/pushed; PR #12 not merged) |
+| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), W3 (`3809bac`), and W4 (`96a54a9`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W5 changes verified in working tree (uncommitted) |
+| Overall Status | **VERIFIED LOCALLY (W1–W5)** — Stopped for owner review (W5 not yet committed/pushed; PR #12 not merged) |
 
 ---
 
@@ -61,10 +61,10 @@
 | Desktop production build | `npm run build` (repo root) | `PASS` | Exited 0 (`vite v6.4.6` built `dist/` in 2.50s; `scripts/build-electron.mjs` built `dist-electron/preload.cjs` 3.5kb & `dist-electron/main.cjs` 229.2kb) |
 | Isolation & safety | `git status --short` + `Test-Path website/.git` | `PASS` | Only `M .gitignore`, `?? .github/workflows/website.yml`, `?? WEBSITE_PLAN.md`, `?? WEBSITE_PROGRESS.md`, `?? website/`; no nested `.git`; desktop sources & `PROGRESS.md` untouched |
 
-## Handover Note (W1–W4)
+## Handover Note (W1–W5)
 
-- **W1** (`6b699a6`), **W2** (`6b8654e`), and **W3** (`3809bac`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
-- **W4** (Automated Changelog & Roadmap Sync) is verified locally and stopped here for owner review (W4 changes are uncommitted in the working tree, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
+- **W1** (`6b699a6`), **W2** (`6b8654e`), **W3** (`3809bac`), and **W4** (`96a54a9`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
+- **W5** (Interactive Demonstrations) is verified locally and stopped here for owner review (W5 changes are uncommitted in the working tree, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
 
 ---
 
@@ -137,3 +137,23 @@
 | Workflow YAML & PR guard | Python `yaml` parse of `.github/workflows/website.yml` | `PASS` | `YAML_OK jobs=['build', 'deploy'] deploy_if=github.event_name != 'pull_request'`; `Upload Pages artifact` also gated; `paths` includes `CHANGELOG.md` & `ROADMAP.md` |
 | Base-path, links & dev probe | Scan all 17 HTML files + dev server (`port 4332`) | `PASS` | `CHECKED_LINKS=537`, `BAD_BASE=0`, `BROKEN_LINKS=0`; `/MediaForge-Studio/changelog/` & `/roadmap/` HTTP 200; stopped cleanly |
 | Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests in 744ms), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; generated JSONs gitignored; zero desktop/lockfile/toolkit changes |
+
+---
+
+## Milestone W5 Scope & Deliverables
+
+- **Static Interactive Demonstrations (`website/src/demos/{commandPreviewSim,bitrateCalculatorSim}.ts`, `website/src/components/InteractiveDemos.astro`, `website/src/pages/demos.astro`):**
+  - **Command Preview Playground:** Pure client-side simulation (zero dependencies, zero network calls, zero `eval`/`new Function`) replicating `quoteArg` from `electron/ffmpeg/commandBuilder.ts` for PowerShell and Bash, `-n` default overwrite protection with `_1` collision suffixing (or explicit `-y` with warning), and flag-by-flag explanations for 5 verified operations (`remux-mp4`, `fast-trim`, `convert-h264`, `compress-target`, `extract-audio`).
+  - **Target-Size Bitrate Calculator:** Mirrors `shared/compression.ts` overhead rates, audio budget, 50 kbps minimum floor, and 1-pass vs. 2-pass encoder rules.
+  - Accessible & responsive UI (`aria-live="polite"`, labeled inputs, `:focus-visible`, `@media` breakpoints, clipboard `execCommand` fallback, static simulation disclaimer), linked from Home, Features, and Guides while preserving all 9 top nav items.
+  - Added `website/scripts/check-demos.mjs` (`npm run check:demos` in `website/package.json`) and wired it into `.github/workflows/website.yml`.
+
+## Verification (W5)
+
+| Check | Command / Method | Result | Notes / Evidence |
+|---|---|---|---|
+| Demo, docs & release checks | `node website/scripts/check-demos.mjs` & `check-docs.mjs` & `check-releases.mjs` | `PASS` | All exited 0; `check:demos` verified bitrate parity with `shared/compression.ts`, quoting (spaces, Unicode, quotes, `$`, backticks, `;`), and `-n`/`-y` safety |
+| Website build & Pagefind | `node website/node_modules/astro/astro.js build --root website` | `PASS` | Exited 0; **18 static pages** built in 3.77s (including `/demos/index.html`); Pagefind indexed 9 pages / 902 words |
+| Static / no-network / no-eval scan | Scan `website/src/demos/*`, `InteractiveDemos.astro`, `website/dist/_astro/InteractiveDemos.*.js` | `PASS` | `UNSAFE_CALLS=0`, `BUILT_JS_UNSAFE=0` (zero `fetch`, `XMLHttpRequest`, `WebSocket`, `eval`, or `new Function`) |
+| Accessibility, nav & links | Scan 18 HTML files in `website/dist/` + dev server (`port 4333`) | `PASS` | `HTML_FILES=18`, `CHECKED_LINKS=565`, `BAD_BASE=0`, `BROKEN_LINKS=0`; `/MediaForge-Studio/demos/` HTTP 200 (`57745` bytes); 9 nav items intact; `aria-live`, labels, `:focus-visible`, `@media` verified |
+| Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests in 670ms), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; zero desktop/lockfile/toolkit changes |

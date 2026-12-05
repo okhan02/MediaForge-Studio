@@ -1,0 +1,22 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import InteractiveDemos from '../components/InteractiveDemos.astro';
+---
+
+<SiteLayout
+  title="Interactive Demos — MediaForge Studio"
+  description="Static client-side Command Preview Playground and Target-Size Bitrate Calculator for MediaForge Studio."
+>
+  <section class="mf-page-header">
+    <div class="mf-page-header-inner">
+      <h1>Interactive Demonstrations</h1>
+      <p>
+        Explore MediaForge Studio's PowerShell/Bash FFmpeg command builder, default <code>-n</code> overwrite protection, and target-size bitrate math right in your browser.
+      </p>
+    </div>
+  </section>
+
+  <section class="mf-container">
+    <InteractiveDemos />
+  </section>
+</SiteLayout>
