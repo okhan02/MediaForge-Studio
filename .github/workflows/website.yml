@@ -37,6 +37,8 @@ jobs:
 
       - name: Build Astro website
         working-directory: website
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run build
 
       - name: Upload Pages artifact

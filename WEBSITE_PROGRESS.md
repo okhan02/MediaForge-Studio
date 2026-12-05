@@ -8,11 +8,11 @@
 
 | Field | Value |
 |---|---|
-| Active Milestone | **W2** — Complete Documentation & User Guides (following W1 PR #12) |
+| Active Milestone | **W3** — Downloads & Release Synchronization (following W1 `6b699a6` & W2 `6b8654e` on PR #12) |
 | Target URL | `https://okhan02.github.io/MediaForge-Studio/` |
 | Stack | Astro + Starlight + TypeScript (isolated in `website/`) |
-| Git / PR State | W1 committed (`6b699a6`), pushed to `origin/feat/website-foundation`, PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W2 changes verified in working tree |
-| Overall Status | **VERIFIED LOCALLY (W1 + W2)** — Stopped for owner review (W2 not yet committed/pushed; PR #12 not merged) |
+| Git / PR State | W1 (`6b699a6`) and W2 (`6b8654e`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review); W3 changes verified in working tree (uncommitted) |
+| Overall Status | **VERIFIED LOCALLY (W1–W3)** — Stopped for owner review (W3 not yet committed/pushed; PR #12 not merged) |
 
 ---
 
@@ -61,10 +61,10 @@
 | Desktop production build | `npm run build` (repo root) | `PASS` | Exited 0 (`vite v6.4.6` built `dist/` in 2.50s; `scripts/build-electron.mjs` built `dist-electron/preload.cjs` 3.5kb & `dist-electron/main.cjs` 229.2kb) |
 | Isolation & safety | `git status --short` + `Test-Path website/.git` | `PASS` | Only `M .gitignore`, `?? .github/workflows/website.yml`, `?? WEBSITE_PLAN.md`, `?? WEBSITE_PROGRESS.md`, `?? website/`; no nested `.git`; desktop sources & `PROGRESS.md` untouched |
 
-## Handover Note (W1 & W2)
+## Handover Note (W1–W3)
 
-- **W1** was committed (`6b699a6`), pushed to `origin/feat/website-foundation`, and opened as PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
-- **W2** (Complete Documentation & User Guides) is verified locally and stopped here for owner review (W2 changes are not yet committed/pushed, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
+- **W1** (`6b699a6`) and **W2** (`6b8654e`) are committed and pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review).
+- **W3** (Downloads & Release Synchronization) is verified locally and stopped here for owner review (W3 changes are uncommitted in the working tree, PR #12 is not merged, and nothing has been deployed to GitHub Pages).
 
 ---
 
@@ -91,3 +91,25 @@
 | Desktop unit tests | `node node_modules/vitest/vitest.mjs run` | `PASS` | Exit 0 (`Test Files 12 passed (12)`, `Tests 155 passed (155)` in 1.18s) |
 | Desktop production build | `node node_modules/vite/bin/vite.js build` & `node scripts/build-electron.mjs` | `PASS` | Exit 0 (`dist/` in 6.58s; `dist-electron/preload.cjs` 3.5kb, `dist-electron/main.cjs` 229.2kb) |
 | Git isolation | `git status --short` | `PASS` | Only `website/` files modified/added (`astro.config.mjs`, `docs/index.mdx`, `SiteLayout.astro`, `features.astro`, `guides.astro`, `public/favicon.svg`, `docs/guides/*`); zero desktop/lockfile/toolkit changes |
+
+---
+
+## Milestone W3 Scope & Deliverables
+
+- **Release Sync & Fallback (`website/scripts/sync-releases.mjs`, `website/src/data/releases.fallback.json`, `website/src/data/releases.ts`):**
+  - Build-time fetch of `https://api.github.com/repos/okhan02/MediaForge-Studio/releases` (using `GITHUB_TOKEN` when set, 10s timeout, skips drafts, flags prereleases, classifies `nsis-installer`, `portable-exe`, `checksums`, `sbom`, `other`) with deterministic fallback to committed `releases.fallback.json` (`v0.1.0`) on network/rate-limit failure.
+  - Added `sync:releases`, `predev`, `prebuild`, and `check:releases` in `website/package.json`; ignored `src/data/releases.generated.json` in `website/.gitignore`; updated `.github/workflows/website.yml` to pass `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`.
+- **Downloads Page (`website/src/pages/downloads.astro`):**
+  - Renders latest published release version/date, actual asset links and exact sizes, PowerShell `Get-FileHash` SHA-256 verification instructions, conditional checksum/SBOM links when present, and an explicit note that unreleased `main` (`v0.2.0` in development) is not downloadable.
+
+## Verification (W3)
+
+| Check | Command / Method | Result | Notes / Evidence |
+|---|---|---|---|
+| Release check & sync | `node website/scripts/check-releases.mjs` & `node website/scripts/sync-releases.mjs` | `PASS` | `check:releases` exited 0; `sync-releases` synced 1 release (`v0.1.0`) from GitHub API |
+| Website build & asset accuracy | `node website/node_modules/astro/astro.js build --root website` + `gh release view v0.1.0` | `PASS` | Built **17 static pages** in 3.43s; Pagefind indexed 9 pages / 902 words; `downloads/index.html` matches `v0.1.0` (`MediaForge.Studio.Setup.0.1.0.exe` 88136913B, `MediaForge.Studio.0.1.0.exe` 87970496B), `Get-FileHash`, and `v0.2.0` note |
+| Base-path & broken-link scan | Scan all 17 HTML files in `website/dist/` | `PASS` | `CHECKED_LINKS=537`, `BAD_BASE=0`, `BROKEN_LINKS=0` |
+| Offline fallback test | Override `globalThis.fetch` to reject (`Simulated offline`) + Astro build | `PASS` | `FALLBACK_SOURCE=fallback RELEASES=1`; Astro build succeeded (`17 page(s) built in 3.81s`); restored online sync (`17 page(s) built in 3.86s`) |
+| Dev server `/downloads/` probe | `node website/node_modules/astro/astro.js dev --root website --port 4331 --host 127.0.0.1` | `PASS` | HTTP 200 on `/MediaForge-Studio/downloads/` (`39678` bytes); stopped cleanly |
+| Secret scan | Scan `releases.generated.json` & `website/dist/` (`*.html,*.js,*.json`) | `PASS` | 0 token/secret matches (`SECRET_HITS_IN_DIST=0`) |
+| Desktop regression & isolation | `tsc` (`app` & `node`), `vitest run`, `vite build`, `build-electron.mjs`, `git status --short` | `PASS` | `TSC_APP=0`, `TSC_NODE=0`, `VITEST=0` (`12` files, `155/155` tests), `VITE_BUILD=0`, `ELECTRON_BUILD=0`; `releases.generated.json` gitignored; zero desktop/lockfile/toolkit changes |

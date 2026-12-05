@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sync:releases": "node scripts/sync-releases.mjs",
+    "predev": "npm run sync:releases",
     "dev": "astro dev",
+    "prebuild": "npm run sync:releases",
     "build": "astro build",
     "preview": "astro preview",
+    "check:releases": "node scripts/check-releases.mjs",
     "astro": "astro"
   },
   "dependencies": {

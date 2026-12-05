@@ -1,59 +1,149 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { withBase } from '../data/navigation';
+import {
+  formatBytes,
+  formatReleaseDate,
+  getLatestPublishedRelease,
+  getReleasesCatalog,
+} from '../data/releases';
+
+const catalog = getReleasesCatalog();
+const latest = getLatestPublishedRelease();
+const installerAssets = latest?.assets.filter(
+  (a) => a.kind === 'nsis-installer' || a.kind === 'portable-exe'
+) ?? [];
+const checksumAsset = latest?.assets.find((a) => a.kind === 'checksums');
+const sbomAsset = latest?.assets.find((a) => a.kind === 'sbom');
+const extraAssets = latest?.assets.filter((a) => a.kind === 'other') ?? [];
 ---
 
 <SiteLayout
   title="Downloads — MediaForge Studio"
-  description="Download MediaForge Studio v0.1.0 for Windows (NSIS installer and portable executable) and review FFmpeg prerequisites."
+  description="Download MediaForge Studio for Windows (NSIS installer and portable executable), verify SHA-256 checksums, and check FFmpeg prerequisites."
 >
   <section class="mf-page-header">
     <div class="mf-page-header-inner">
       <h1>Downloads</h1>
       <p>
-        Official Windows desktop builds and source instructions for MediaForge Studio.
+        Official Windows desktop builds and verification instructions for MediaForge Studio.
       </p>
     </div>
   </section>
 
   <section class="mf-container">
     <div class="mf-callout mf-callout-warning">
-      <strong>Release Clarity:</strong> <strong>v0.1.0</strong> (published 2026-12-04) is the current public release. <strong>v0.2.0</strong> is currently in development on <code>main</code> and has not yet been packaged or released.
+      <strong>Release Status:</strong>{' '}
+      {latest ? (
+        <>
+          <strong>{latest.tagName}</strong> (published {formatReleaseDate(latest.publishedAt)}) is the latest published release.
+        </>
+      ) : (
+        <>No published release metadata is currently available.</>
+      )}{' '}
+      Unreleased changes on <code>main</code> (<strong>v0.2.0</strong> in development) are not packaged or downloadable from this page until a formal GitHub Release is published.
     </div>
 
-    <div class="mf-grid-2" style="margin-top: 1.5rem;">
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">Latest Release · v0.1.0</span></div>
-        <h3>Windows NSIS Installer</h3>
-        <p style="margin-bottom: 1rem;">
-          Standard Windows installer (<code>MediaForge.Studio.Setup.0.1.0.exe</code>) published on GitHub Releases.
-        </p>
-        <a
-          class="mf-btn mf-btn-primary"
-          href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.1.0"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Get v0.1.0 on GitHub Releases
-        </a>
-      </article>
+    {latest && (
+      <>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.75rem; margin-bottom: 1rem;">
+          <div>
+            <h2 class="mf-section-title" style="margin-bottom: 0.25rem;">
+              {latest.name}
+            </h2>
+            <p style="margin: 0; color: var(--mf-text-secondary); font-size: 0.92rem;">
+              Tag <code>{latest.tagName}</code> · Published {formatReleaseDate(latest.publishedAt)} ·{' '}
+              <a href={latest.url} target="_blank" rel="noopener noreferrer">
+                View on GitHub Releases
+              </a>
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            {latest.prerelease ? (
+              <span class="mf-badge mf-badge-warning">Pre-release</span>
+            ) : (
+              <span class="mf-badge mf-badge-success">Published Release</span>
+            )}
+          </div>
+        </div>
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">Latest Release · v0.1.0</span></div>
-        <h3>Windows Portable Executable</h3>
-        <p style="margin-bottom: 1rem;">
-          Standalone portable executable (<code>MediaForge.Studio.0.1.0.exe</code>) requiring no installation.
-        </p>
-        <a
-          class="mf-btn mf-btn-secondary"
-          href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.1.0"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          View Release Assets
-        </a>
-      </article>
-    </div>
+        <div class="mf-grid-2">
+          {installerAssets.map((asset, idx) => (
+            <article class="mf-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem;">
+                <span class="mf-badge mf-badge-info">{asset.label}</span>
+                <span class="mf-mono" style="font-size: 0.82rem; color: var(--mf-text-secondary);">
+                  {formatBytes(asset.size)}
+                </span>
+              </div>
+              <h3><code>{asset.name}</code></h3>
+              <p style="margin-bottom: 1rem;">
+                {asset.kind === 'nsis-installer'
+                  ? 'Standard Windows NSIS installer with Start Menu & uninstaller support.'
+                  : 'Standalone Windows portable executable requiring no installation.'}
+              </p>
+              <a
+                class={idx === 0 ? 'mf-btn mf-btn-primary' : 'mf-btn mf-btn-secondary'}
+                href={asset.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Download {asset.kind === 'nsis-installer' ? 'Installer' : 'Portable'}
+              </a>
+            </article>
+          ))}
+        </div>
+
+        {(checksumAsset || sbomAsset || extraAssets.length > 0) && (
+          <div class="mf-card" style="margin-top: 1.25rem;">
+            <h3 style="margin-bottom: 0.75rem;">Verification &amp; Supply Chain Artifacts</h3>
+            <div class="mf-actions">
+              {checksumAsset && (
+                <a
+                  class="mf-btn mf-btn-secondary"
+                  href={checksumAsset.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {checksumAsset.name} ({formatBytes(checksumAsset.size)})
+                </a>
+              )}
+              {sbomAsset && (
+                <a
+                  class="mf-btn mf-btn-secondary"
+                  href={sbomAsset.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  CycloneDX SBOM ({sbomAsset.name} · {formatBytes(sbomAsset.size)})
+                </a>
+              )}
+              {extraAssets.map((asset) => (
+                <a
+                  class="mf-btn mf-btn-secondary"
+                  href={asset.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {asset.name} ({formatBytes(asset.size)})
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </>
+    )}
+
+    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Verifying Downloads (SHA-256)</h2>
+    <p class="mf-section-subtitle">
+      You can verify the SHA-256 hash of any downloaded Windows executable using PowerShell.
+      {!checksumAsset && (
+        <>
+          {' '}Note: Automated <code>SHA256SUMS.txt</code> and CycloneDX <code>sbom.cdx.json</code> release artifacts (<code>scripts/release-artifacts.mjs</code>) were added on <code>main</code> for upcoming <code>v0.2.0</code>+ releases and are not included in <code>{latest?.tagName ?? 'v0.1.0'}</code>.
+        </>
+      )}
+    </p>
+    <pre class="mf-code-block"><code>Get-FileHash .\MediaForge.Studio.Setup.0.1.0.exe -Algorithm SHA256</code></pre>
 
     <h2 class="mf-section-title" style="margin-top: 2.5rem;">Prerequisites</h2>
     <p class="mf-section-subtitle">
@@ -70,5 +160,9 @@ import { withBase } from '../data/navigation';
       <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Installation &amp; Build Guide</a>
       <a class="mf-btn mf-btn-secondary" href={withBase('/changelog/')}>View Changelog</a>
     </div>
+
+    <p style="margin-top: 1.5rem; font-size: 0.8rem; color: var(--mf-text-muted);">
+      Release catalog source: <code>{catalog.source}</code> (synced {formatReleaseDate(catalog.generatedAt)}).
+    </p>
   </section>
 </SiteLayout>
