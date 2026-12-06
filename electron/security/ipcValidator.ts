@@ -8,6 +8,8 @@ import type {
   HistoryExportFormat,
   OperationConfig,
   OutputContainer,
+  QualityAnalysisRequest,
+  QualityMetric,
   ResolutionPreset,
   SavePresetInput,
   ShellSyntax,
@@ -1068,4 +1070,54 @@ export function validateBenchmarkEncodersInput(raw: unknown): string[] | undefin
     }
   }
   return unique;
+}
+
+export const QUALITY_METRICS: ReadonlySet<QualityMetric> = new Set(['ssim', 'psnr', 'vmaf']);
+
+/**
+ * Validates `ffmpeg:analyze-quality` payload: both local paths, distinct files, and valid metric enums.
+ */
+export function validateQualityAnalysisInput(raw: unknown): QualityAnalysisRequest {
+  const obj = assertPlainObject(raw, 'qualityRequest');
+  const referencePath = validateMediaFilePath(obj.referencePath);
+  const distortedPath = validateMediaFilePath(obj.distortedPath);
+
+  const normRef = path.resolve(referencePath);
+  const normDist = path.resolve(distortedPath);
+  const samePath =
+    process.platform === 'win32'
+      ? normRef.toLowerCase() === normDist.toLowerCase()
+      : normRef === normDist;
+  if (samePath) {
+    throw new IpcValidationError(
+      'INVALID_PATH',
+      'Reference and distorted media paths must point to different files.'
+    );
+  }
+
+  if (!Array.isArray(obj.metrics) || obj.metrics.length === 0) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      'metrics must be a non-empty array of quality metrics.'
+    );
+  }
+  if (obj.metrics.length > 3) {
+    throw new IpcValidationError('OUT_OF_RANGE', 'metrics exceeds maximum of 3 items.');
+  }
+
+  const metrics: QualityMetric[] = [];
+  const seen = new Set<QualityMetric>();
+  for (const item of obj.metrics) {
+    const metric = assertEnum(item, 'metrics[]', QUALITY_METRICS);
+    if (!seen.has(metric)) {
+      seen.add(metric);
+      metrics.push(metric);
+    }
+  }
+
+  return {
+    referencePath,
+    distortedPath,
+    metrics,
+  };
 }

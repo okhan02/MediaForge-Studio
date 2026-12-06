@@ -28,6 +28,8 @@ import type {
   PreviewThumbnailItem,
   PreviewWaveformResult,
   ProcessingHistoryEntry,
+  QualityAnalysisRequest,
+  QualityAnalysisResult,
   QueueJob,
   SavePresetInput,
   ShellSyntax,
@@ -42,6 +44,7 @@ import {
   extractAudioWaveformPeaks,
   extractTimelineThumbnails,
 } from './ffmpeg/previewAssets';
+import { analyzeQuality } from './ffmpeg/qualityAnalyzer';
 import { probeFile } from './ffmpeg/prober';
 import { JobQueueManager } from './ffmpeg/runner';
 import {
@@ -83,6 +86,7 @@ import {
   validateOperationConfig,
   validatePresetId,
   validatePresetIdList,
+  validateQualityAnalysisInput,
   validateReorderJobIds,
   validateSaveFileDefaultPath,
   validateSavePresetPayload,
@@ -382,6 +386,20 @@ function registerIpcHandlers(): void {
           ? detectedVideoEncoders
           : ['libx264', 'h264_nvenc', 'h264_qsv', 'h264_amf'];
       return benchmarkEncoders(env.ffmpeg.path, targets, env.encoders);
+    }
+  );
+
+  registerSecureHandler(
+    'ffmpeg:analyze-quality',
+    async (_event, request: QualityAnalysisRequest): Promise<QualityAnalysisResult> => {
+      const validated = validateQualityAnalysisInput(request);
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        throw new Error(
+          env.ffmpeg.error ?? 'ffmpeg executable is not available. Check Settings.'
+        );
+      }
+      return analyzeQuality(env.ffmpeg.path, validated);
     }
   );
 
@@ -788,6 +806,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let previewWaveform = null;
         let previewThumbnails = null;
         let benchmarkResult = null;
+        let qualityResult = null;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -1021,6 +1040,18 @@ async function runE2eVerification(reportPath: string): Promise<void> {
             if (typeof api.benchmarkEncoders === 'function') {
               benchmarkResult = await api.benchmarkEncoders(['libx264']);
             }
+
+            // 9. R14-B SSIM + PSNR quality analysis on source vs encoded output
+            if (
+              typeof api.analyzeMediaQuality === 'function' &&
+              completedJob?.outputPath
+            ) {
+              qualityResult = await api.analyzeMediaQuality({
+                referencePath: mediaPath,
+                distortedPath: completedJob.outputPath,
+                metrics: ['ssim', 'psnr'],
+              });
+            }
           } finally {
             unsubProgress();
             unsubQueue();
@@ -1044,6 +1075,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           previewWaveform,
           previewThumbnails,
           benchmarkResult,
+          qualityResult,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -1120,6 +1152,10 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         scriptResult.benchmarkResult.results[0]?.encoder === 'libx264' &&
         scriptResult.benchmarkResult.results[0]?.usable === true &&
         Number(scriptResult.benchmarkResult.results[0]?.fps ?? 0) > 0,
+      qualityVerified: e2eMediaPath
+        ? Number(scriptResult?.qualityResult?.ssimAll ?? 0) > 0.5 &&
+          Number(scriptResult?.qualityResult?.psnrAvg ?? 0) > 15
+        : true,
     };
 
     passed = Object.values(assertions).every(Boolean);

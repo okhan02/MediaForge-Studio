@@ -7,6 +7,7 @@ import {
   ListOrdered,
   Settings,
   Upload,
+  Activity,
 } from 'lucide-react';
 import type {
   AppSettings,
@@ -38,6 +39,7 @@ import { OperationBuilder } from './components/OperationBuilder';
 import { CommandPreview } from './components/CommandPreview';
 import { BatchQueue } from './components/BatchQueue';
 import { SettingsModal } from './components/SettingsModal';
+import { QualityModal } from './components/QualityModal';
 
 type AppTab = 'inspector' | 'recipes' | 'builder' | 'queue';
 
@@ -114,6 +116,7 @@ export function App() {
   const [historyEntries, setHistoryEntries] = useState<ProcessingHistoryEntry[]>([]);
   const [hasRecoveredQueue, setHasRecoveredQueue] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isQualityOpen, setIsQualityOpen] = useState(false);
   const [isProbing, setIsProbing] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -672,6 +675,16 @@ export function App() {
         <button
           type="button"
           className="btn btn-full"
+          onClick={() => setIsQualityOpen(true)}
+          data-testid="sidebar-quality-btn"
+        >
+          <Activity size={15} />
+          Quality Check
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-full"
           onClick={() => setIsSettingsOpen(true)}
           data-testid="sidebar-settings-btn"
         >
@@ -820,6 +833,13 @@ export function App() {
         onClose={() => setIsSettingsOpen(false)}
         onSave={handleSaveSettings}
         onRedetect={handleRedetect}
+      />
+
+      <QualityModal
+        isOpen={isQualityOpen}
+        ffmpegAvailable={Boolean(environment?.ffmpeg.available)}
+        defaultReferencePath={operationConfig.inputPath}
+        onClose={() => setIsQualityOpen(false)}
       />
     </div>
   );

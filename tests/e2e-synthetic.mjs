@@ -206,6 +206,7 @@ function main() {
       'transformEncodeVerified',
       'audioEnhancementsVerified',
       'benchmarkVerified',
+      'qualityVerified',
     ];
 
     for (const key of requiredAssertions) {

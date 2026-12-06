@@ -56,6 +56,25 @@ export interface BenchmarkEncodersResult {
   results: EncoderBenchmarkResult[];
 }
 
+export type QualityMetric = 'ssim' | 'psnr' | 'vmaf';
+
+export interface QualityAnalysisRequest {
+  referencePath: string;
+  distortedPath: string;
+  metrics: QualityMetric[];
+}
+
+export interface QualityAnalysisResult {
+  referencePath: string;
+  distortedPath: string;
+  ssimAll?: number;
+  psnrAvg?: number;
+  vmafMean?: number;
+  libvmafAvailable: boolean;
+  elapsedMs: number;
+  warnings: string[];
+}
+
 export type MetadataProvenance =
   | 'measured'
   | 'reported'
@@ -560,6 +579,7 @@ export interface MediaForgeApi {
   saveFile: (defaultPath?: string) => Promise<string | null>;
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) => Promise<FfmpegEnvironment>;
   benchmarkEncoders?: (encoders?: string[]) => Promise<BenchmarkEncodersResult>;
+  analyzeMediaQuality?: (request: QualityAnalysisRequest) => Promise<QualityAnalysisResult>;
   probeFile: (filePath: string) => Promise<MediaProbeResult>;
   registerPreviewMedia: (filePath: string) => Promise<PreviewMediaRegistration>;
   getPreviewWaveform: (filePath: string, bucketCount?: number) => Promise<PreviewWaveformResult>;
