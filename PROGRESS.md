@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-06 19:36 (UTC+05:00) |
-| Current version / release | `v0.3.0` published (`2797038`); `v0.4.0` release candidate in prep on `feat/r14d-release-prep` |
-| Current branch and commit | `feat/r14d-release-prep` (stacked on `feat/r14c-parallel-encoding` `693543b`, ahead of `main` `32ba51a`) |
-| Working tree | R14-A/B/C (`v0.4.0` benchmarking, quality analysis with `scale2ref`/`setsar=1`, parallel encoding) implemented and verified (`213/213` tests); R14-D docs/diagrams/website prep in progress; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `32ba51a` (PR #17 post-`v0.3.0` sync merged); R14 branches local |
-| Latest CI state | `main` CI (`47613991105`) & Deploy Website (`47613991164`) PASS (`32ba51a`) |
-| Active milestone | `R14` — `v0.4.0` Performance Optimization, Hardware Benchmarking, Quality Analysis & Parallel Encoding (`R14-A`..`R14-D`) |
-| Overall status | **R14-A..C VERIFIED (`213/213` tests) / R14-D IN PROGRESS** — Preparing `v0.4.0` release candidate |
-| Next owner decision | Review and approve `v0.4.0` release candidate (`feat/r14d-release-prep`) after version bump, packaging, and final verification |
+| Last updated (local date/time and timezone) | 2026-12-06 21:06 (UTC+05:00) |
+| Current version / release | `v0.4.0` (published `2026-12-06T15:58:49Z` at tag `v0.4.0` -> `3cfe8c2`) |
+| Current branch and commit | `chore/v0.4.0-post-release-sync` (branched from `main` `3cfe8c2`) |
+| Working tree | Post-`v0.4.0` docs/website sync on `chore/v0.4.0-post-release-sync`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `3cfe8c2` (PR #19 `v0.4.0` merged, tag `v0.4.0` published) |
+| Latest CI state | `main` CI (`47668841111`) & Deploy Website (`47670184693`) PASS (`3cfe8c2`) |
+| Active milestone | `R15` (`v0.5.0`) — Planning (following published `v0.4.0`) |
+| Overall status | **PUBLISHED `v0.4.0` / POST-RELEASE SYNC IN PROGRESS** — `v0.4.0` live on GitHub Releases (`4` assets) and GitHub Pages (`HTTP 200`) |
+| Next owner decision | Review `chore/v0.4.0-post-release-sync` and `R15` (`v0.5.0`) scope |
 
 ## Owner and agent responsibilities
 
@@ -54,7 +54,7 @@
 | R14-A | `v0.4.0` Hardware Probe & Synthetic Benchmarking (`detector.ts`, `SettingsModal.tsx`) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14a-hardware-benchmark` (`f0d4bba`); `203/203` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
 | R14-B | `v0.4.0` Media Quality Analysis (`qualityAnalyzer.ts` SSIM/PSNR/VMAF + `scale2ref`/`setsar=1` + `QualityModal`) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14b-quality-analysis` (`25a840b`) + fix (`693543b`); `213/213` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
 | R14-C | `v0.4.0` Controlled Parallel Encoding (`JobQueueManager` `1..4` CPU / `1..2` GPU, multi-worker shutdown) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14c-parallel-encoding` (`be948da`); `211/211` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
-| R14-D | `v0.4.0` Docs, diagrams, website prep, version bump & release packaging | IN PROGRESS (2026-12-06) | Branch `feat/r14d-release-prep` (from `693543b`) | Version bump, `package:win`, `release:artifacts`, final verification |
+| R14-D | `v0.4.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-06) | Merged via PR #19 (`3cfe8c2`); tag `v0.4.0` & GitHub Release published (`2026-12-06T15:58:49Z`); `CI` (`47668841111`) & `Deploy Website` (`47670184693`) PASS | Complete |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -108,7 +108,8 @@
 |---|---|---|---|---|
 | `v0.1.0` | Tag `v0.1.0` | Published (`2026-12-04T01:05:53Z`) | `MediaForge.Studio.0.1.0.exe` (87,970,496 B), `MediaForge.Studio.Setup.0.1.0.exe` (88,136,913 B) | Verified present on GitHub via `gh release view v0.1.0` (2026-12-05); local runtime/checksum verification pending in R7 |
 | `v0.2.0` | Tag `v0.2.0` (`16b88c5`, PR #14) | Published (`2026-12-05T22:34:06Z`) | `MediaForge.Studio.0.2.0.exe` (112,272,208 B, SHA-256 `debce43e7c1ddf4039c436d1576ca35ed8b4a68d1b276510d65c16ea77cc89d3`), `MediaForge.Studio.Setup.0.2.0.exe` (124,211,138 B, SHA-256 `bcd1d851438dd68d9851636a28121b7d290c5c0748ee9bdf030e982d13307f71`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,263 B) | Published on GitHub Releases & verified (`SHA256` match confirmed); `SHA256SUMS.txt` space-naming & `electron` SBOM omission fixed in R12-A (`c23978e`) for future releases |
-| `v0.3.0` | Tag `v0.3.0` (`2797038`, PR #16) | Published (`2026-12-06T04:57:05Z`) | `MediaForge.Studio.0.3.0.exe` (112,269,982 B, SHA-256 `839cd241cf9600ac4696bdb07e76abb8bd9c333d3d0b132b9bfdab7428c88401`), `MediaForge.Studio.Setup.0.3.0.exe` (124,229,692 B, SHA-256 `1504dfa88fefd3beab5b3007a0b1c97306afdfd910f6c864996f26a33c66a4ab`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases (`Latest`), dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47610772974`) |
+| `v0.3.0` | Tag `v0.3.0` (`2797038`, PR #16) | Published (`2026-12-06T04:57:05Z`) | `MediaForge.Studio.0.3.0.exe` (112,269,982 B, SHA-256 `839cd241cf9600ac4696bdb07e76abb8bd9c333d3d0b132b9bfdab7428c88401`), `MediaForge.Studio.Setup.0.3.0.exe` (124,229,692 B, SHA-256 `1504dfa88fefd3beab5b3007a0b1c97306afdfd910f6c864996f26a33c66a4ab`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47610772974`) |
+| `v0.4.0` | Tag `v0.4.0` (`3cfe8c2`, PR #19) | Published (`2026-12-06T15:58:49Z`) | `MediaForge.Studio.0.4.0.exe` (112,279,442 B, SHA-256 `18b25d69a5b50d785a844151c41e06123dfe711b7b406440738263b8dcfca3b4`), `MediaForge.Studio.Setup.0.4.0.exe` (124,245,407 B, SHA-256 `4fed7bd5ad40e5302e813b2461794daa0d1a482cfba3c6664f54379af7a176b2`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases (`Latest`), dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47670184693`) |
 
 ## GitHub and community operations
 

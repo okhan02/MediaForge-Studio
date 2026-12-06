@@ -118,13 +118,21 @@ import { withBase } from '../data/navigation';
 
       <article class="mf-card">
         <div style="margin-bottom: 0.65rem;">
-          <span class="mf-badge mf-badge-info">Release Candidate · v0.4.0</span>
+          <span class="mf-badge mf-badge-success">Published Release · 2026-12-06</span>
+          <span class="mf-badge mf-badge-info" style="margin-left: 0.5rem;">v0.4.0</span>
         </div>
-        <h3>Upcoming: Performance, Benchmarking &amp; Quality (v0.4.0 RC)</h3>
+        <h3>MediaForge Studio v0.4.0 — Performance, Quality Analysis &amp; Parallel Encoding</h3>
         <p style="margin-bottom: 0.85rem;">
-          <strong>v0.4.0</strong> is prepared as a release candidate on the repository, adding synthetic in-memory encoder benchmarking in Settings, SSIM/PSNR/optional VMAF quality analysis (<code>Quality Check</code> with <code>scale2ref</code>/<code>setsar=1</code> normalization), and bounded parallel batch encoding (<code>1–4</code> CPU / <code>1–2</code> GPU workers).
+          <strong>v0.4.0</strong> is now published on{' '}
+          <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.4.0" target="_blank" rel="noopener noreferrer">
+            GitHub Releases
+          </a>{' '}
+          with synthetic in-memory encoder benchmarking in Settings, SSIM/PSNR/optional VMAF quality analysis (<code>Quality Check</code> with <code>scale2ref</code>/<code>setsar=1</code> normalization), and bounded parallel batch encoding (<code>1–4</code> CPU / <code>1–2</code> GPU workers).
         </p>
-        <a href={withBase('/roadmap/')}>View Full Roadmap →</a>
+        <div class="mf-actions">
+          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.4.0</a>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/roadmap/')}>View Roadmap (v0.5.0 Next)</a>
+        </div>
       </article>
 
       <article class="mf-card">

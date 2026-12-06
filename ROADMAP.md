@@ -16,7 +16,7 @@
 - **W1–W7 — Official Website & GitHub Pages Launch (Merged 2026-12-06, PR #12 `8a6f8cb`):** Launched the Astro + Starlight documentation and product website (`website/`) at `https://okhan02.github.io/MediaForge-Studio/` via `.github/workflows/website.yml`.
 - **R12 — Post-`v0.2.0` Stabilization, Repository Overhaul & Website Sync (Merged 2026-12-06, PR #15 `d7b36c7`):** Completed `R12-A` release-artifact filename/SBOM fixes, `R12-B` repository documentation & `check:docs` governance, `R12-C` visual assets & Mermaid diagrams, and `R12-D` website `v0.2.0` sync.
 - **R13 — `v0.3.0` Visual Media Editing (Published 2026-12-06, PR #16 `2797038`):** Implemented `R13-A` (`mediaforge-media:` safe local-media protocol + `MediaPreviewPlayer`), `R13-B` (interactive timeline, In/Out markers, frame stepping), `R13-C` (visual crop overlay, rotate/flip, coordinate mapping), `R13-D` (audio track selection, volume, fade in/out, thumbnail strip & SVG waveform), and `R13-E` (docs, diagrams, and `v0.3.0` GitHub Release with `MediaForge.Studio.Setup.0.3.0.exe`, `MediaForge.Studio.0.3.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
-- **R14 — `v0.4.0` Performance Optimization, Benchmarking, Quality Analysis & Parallel Encoding (Ready for Release Approval):** Implemented `R14-A` (synthetic `lavfi` encoder benchmarking in `detector.ts` + Settings UI), `R14-B` (`qualityAnalyzer.ts` SSIM/PSNR/VMAF with `scale2ref`/`setsar=1` normalization + `QualityModal`), `R14-C` (bounded multi-worker `JobQueueManager` `1..4` CPU / `1..2` GPU), and `R14-D` (docs, diagrams, and release prep).
+- **R14 — `v0.4.0` Performance Optimization, Benchmarking, Quality Analysis & Parallel Encoding (Published 2026-12-06, PR #19 `3cfe8c2`):** Implemented `R14-A` (synthetic `lavfi` encoder benchmarking in `detector.ts` + Settings UI), `R14-B` (`qualityAnalyzer.ts` SSIM/PSNR/VMAF with `scale2ref`/`setsar=1` normalization + `QualityModal`), `R14-C` (bounded multi-worker `JobQueueManager` `1..4` CPU / `1..2` GPU), and `R14-D` (`v0.4.0` GitHub Release with `MediaForge.Studio.Setup.0.4.0.exe`, `MediaForge.Studio.0.4.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 
 ---
 
@@ -32,19 +32,19 @@
 | **W1–W7 — Website** | Astro + Starlight website, interactive demos, and GitHub Pages deployment | **Released (PR #12 `8a6f8cb`)** |
 | **R12 — Stabilization & Overhaul** | Post-release artifact/SBOM fixes, README/docs overhaul, visual assets, and website `v0.2.0` sync | **Done (PR #15 `d7b36c7`)** |
 | **`v0.3.0`** | Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails) | **Released (`v0.3.0`, 2026-12-06)** |
-| **`v0.4.0`** | Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding (`R14-A`..`R14-D`) | **Ready for Release Approval** |
+| **`v0.4.0`** | Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding (`R14-A`..`R14-D`) | **Released (`v0.4.0`, 2026-12-06)** |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | **Next Planned Release** |
 | **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | Planned |
 | **`v1.0.0`** | Mature production-ready release | Planned |
 
 ---
 
-## Active Milestone: R14 — `v0.4.0` Performance Optimization & Parallel Encoding (Ready for Release Approval)
+## Active Milestone: R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Planning)
 
-**Goal:** Deliver synthetic hardware encoder benchmarking, objective media quality analysis (SSIM/PSNR/VMAF), and controlled parallel batch encoding (`R14-A`..`R14-D`) while preserving `-n` overwrite protection and Electron sandbox security, preparing the baseline for **`v0.5.0` — Node-Based Visual Workflows & Watch Folders**.
+**Goal:** Build on the published `v0.4.0` baseline (`3cfe8c2`) to design node-based visual FFmpeg workflows and watch folders for **`v0.5.0`**.
 
-1. **R14-A..C (Verified on `feat/r14c-parallel-encoding` `693543b`):** Implemented synthetic `testsrc2` encoder benchmarking, `qualityAnalyzer.ts` (`scale2ref`/`setsar=1` + 10m `spawn` streaming), and multi-worker `JobQueueManager` (`213/213` unit tests + E2E passing).
-2. **R14-D (In Progress on `feat/r14d-release-prep`):** Updated `docs/design/r14-v0.4.0-specification.md`, Mermaid diagrams, `CHANGELOG.md`, `ROADMAP.md`, `PROGRESS.md`, `README.md`, and `website/` fallback data ahead of `v0.4.0` version bump and Windows packaging.
+1. **Published Baseline (`v0.4.0`, 2026-12-06):** Synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis (`scale2ref`/`setsar=1`), controlled parallel batch encoding (`1..4` CPU / `1..2` GPU), `213/213` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
+2. **Next Planned (`R15` / `v0.5.0`):** Node-based visual FFmpeg workflow engine and watch folders.
 
 ---
 
@@ -61,7 +61,7 @@
 | **Git & Branching** | Work on focused feature/fix branches when appropriate; keep commits atomic; never force-push or rewrite `main` history; exclude build/media/private files via `.gitignore`. |
 | **GitHub Settings & Permissions** | Keep repository public under Apache-2.0; require PRs and passing CI (`windows-latest` + `ubuntu-latest`) on `main` once branch protection is approved by the owner. |
 | **CI & Automated Testing** | `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and PRs to `main`/`master`. |
-| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.3.0` (published). |
+| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.4.0` (published). |
 | **Release & Windows Packaging** | Verify clean diff, green CI, `CHANGELOG.md`, and `package.json` version; build via `npm run package:win` (NSIS + portable `.exe`); publish GitHub Release only with owner approval. |
 | **Issues & Pull Requests** | Triage using `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; verify reproducibility, tests, and safety invariants; public replies/merges require owner approval. |
 | **Security & Dependencies** | Private vulnerability reporting via [SECURITY.md](SECURITY.md) (GitHub Security Advisories); review dependencies for license, necessity, and advisories (`npm audit`). |
