@@ -3,6 +3,7 @@ import Search from '@astrojs/starlight/components/Search.astro';
 import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
 import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
 import { NAV_ITEMS, withBase } from '../data/navigation';
+import ThemeToggle from './ThemeToggle.astro';
 ---
 
 <div class="mf-sl-header">
@@ -20,6 +21,7 @@ import { NAV_ITEMS, withBase } from '../data/navigation';
 
   <div class="sl-flex right-group">
     <Search />
+    <ThemeToggle />
     <div class="sl-hidden md:sl-flex social-icons">
       <SocialIcons />
     </div>
