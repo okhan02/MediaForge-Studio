@@ -33,6 +33,7 @@ import type {
   VideoCodecOption,
 } from '../../shared/types';
 import { RECIPE_CATEGORIES } from '../../shared/recipes';
+import { buildPresetConfigPatch } from '../../shared/presets';
 import {
   calculateTargetSizeCompression,
   getAvailableTargetSizeCodecs,
@@ -164,7 +165,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
     setIsSavingPreset(true);
     setPresetSaveError(null);
     try {
-      const { inputPath: _inputPath, sourceMeta: _sourceMeta, ...configPatch } = config;
+      const configPatch = buildPresetConfigPatch(config);
       const saved = await onSavePreset({
         name: trimmedName,
         description: presetDescription.trim(),

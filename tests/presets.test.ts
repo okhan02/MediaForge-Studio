@@ -12,6 +12,7 @@ import {
   MAX_PRESET_BUNDLE_BYTES,
   PresetValidationError,
   applyPresetToConfig,
+  buildPresetConfigPatch,
   stripPrototypePollution,
   validatePresetBundlePayload,
   validateSavePresetInput,
@@ -66,6 +67,34 @@ describe('shared/presets validation & sanitization', () => {
     expect(applied.overwrite).toBe(false);
     expect(applied.outputContainer).toBe('mp4');
     expect(applied.video.crf).toBe(21);
+  });
+
+  it('buildPresetConfigPatch strips file/session fields (outputDir, outputFileName, recipeId, sourceMeta) so savePreset succeeds', () => {
+    const base = createDefaultOperationConfig('C:\\Media\\demo_1080p.mp4', false);
+    const fullConfig = {
+      ...base,
+      recipeId: 'h264-compat',
+      outputContainer: 'mp4' as const,
+      outputDir: 'C:\\Media\\out',
+      outputFileName: 'demo_1080p_h264',
+      sourceMeta: { durationSec: 10, width: 1920, height: 1080 },
+    };
+
+    const configPatch = buildPresetConfigPatch(fullConfig);
+    expect(configPatch).not.toHaveProperty('inputPath');
+    expect(configPatch).not.toHaveProperty('outputDir');
+    expect(configPatch).not.toHaveProperty('outputFileName');
+    expect(configPatch).not.toHaveProperty('recipeId');
+    expect(configPatch).not.toHaveProperty('sourceMeta');
+
+    const validated = validateSavePresetInput({
+      name: 'Web 1080p Balanced',
+      description: 'H.264 CRF 21',
+      category: 'convert',
+      defaultSuffix: '_web1080p',
+      configPatch,
+    });
+    expect(validated.configPatch.outputContainer).toBe('mp4');
   });
 
   it('strips prototype-pollution keys and rejects invalid codecs, ranges, and extra fields', () => {

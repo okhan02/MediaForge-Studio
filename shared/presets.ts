@@ -233,6 +233,19 @@ export function sanitizePresetSuffix(raw: unknown): string {
   return str.startsWith('_') ? str : `_${str}`;
 }
 
+export function buildPresetConfigPatch(
+  config: OperationConfig
+): Omit<Partial<OperationConfig>, 'inputPath'> {
+  const patch: Record<string, unknown> = {};
+  const record = config as unknown as Record<string, unknown>;
+  for (const key of ALLOWED_PATCH_KEYS) {
+    if (record[key] !== undefined) {
+      patch[key] = record[key];
+    }
+  }
+  return patch as Omit<Partial<OperationConfig>, 'inputPath'>;
+}
+
 export function validatePresetConfigPatch(
   rawPatch: unknown
 ): Omit<Partial<OperationConfig>, 'inputPath'> {
