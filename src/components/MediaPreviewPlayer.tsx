@@ -1,25 +1,40 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ExternalLink,
   Film,
+  Info,
   Music,
   Pause,
   Play,
+  Scissors,
+  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { MediaProbeResult, PreviewMediaRegistration } from '../../shared/types';
+import type {
+  MediaProbeResult,
+  OperationConfig,
+  PreviewMediaRegistration,
+} from '../../shared/types';
 import {
+  computeSelectedDuration,
+  computeStepTime,
   formatMediaTimestamp,
+  formatSecondsForTrimInput,
   getPreviewErrorMessage,
   hasAudioOnlyStreams,
+  parseTimestampToSeconds,
 } from '../utils/previewUtils';
 
 export interface MediaPreviewPlayerProps {
   inputPath: string;
   probeResult?: MediaProbeResult | null;
   ffplayAvailable?: boolean;
+  trim?: OperationConfig['trim'];
+  fps?: number;
+  showKeyframeCopyWarning?: boolean;
+  onTrimChange?: (nextTrim: OperationConfig['trim']) => void;
   onPreviewInFfplay?: (filePath: string) => Promise<void> | void;
 }
 
@@ -27,6 +42,10 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   inputPath,
   probeResult,
   ffplayAvailable = true,
+  trim,
+  fps,
+  showKeyframeCopyWarning = false,
+  onTrimChange,
   onPreviewInFfplay,
 }) => {
   const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
@@ -36,6 +55,7 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlayingSelection, setIsPlayingSelection] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -44,12 +64,28 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
 
   const isAudioOnly = hasAudioOnlyStreams(probeResult);
 
+  const inSec = useMemo(
+    () => (trim?.enabled && trim.start ? parseTimestampToSeconds(trim.start) : null),
+    [trim?.enabled, trim?.start]
+  );
+  const outSec = useMemo(
+    () => (trim?.enabled && trim.end ? parseTimestampToSeconds(trim.end) : null),
+    [trim?.enabled, trim?.end]
+  );
+  const selectedDuration = useMemo(
+    () => (trim?.enabled ? computeSelectedDuration(inSec, outSec, duration) : null),
+    [trim?.enabled, inSec, outSec, duration]
+  );
+
+  const frameStepSec = fps && Number.isFinite(fps) && fps > 0 ? 1 / fps : 1 / 30;
+
   useEffect(() => {
     const trimmed = inputPath.trim();
     setRegistration(null);
     setPreviewError(null);
     setFfplayStatus(null);
     setIsPlaying(false);
+    setIsPlayingSelection(false);
     setCurrentTime(0);
     setDuration(0);
 
@@ -88,6 +124,7 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   const handleTogglePlay = async () => {
     const el = mediaRef.current;
     if (!el) return;
+    setIsPlayingSelection(false);
     if (el.paused) {
       try {
         await el.play();
@@ -101,12 +138,82 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
     }
   };
 
+  const handleStep = (deltaSeconds: number) => {
+    const el = mediaRef.current;
+    if (!el) return;
+    setIsPlayingSelection(false);
+    const nextTime = computeStepTime(el.currentTime, deltaSeconds, duration);
+    el.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  };
+
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const el = mediaRef.current;
     const nextTime = Number(e.target.value);
     if (!el || !Number.isFinite(nextTime)) return;
+    setIsPlayingSelection(false);
     el.currentTime = nextTime;
     setCurrentTime(nextTime);
+  };
+
+  const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = mediaRef.current;
+    if (!el || duration <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const nextTime = ratio * duration;
+    setIsPlayingSelection(false);
+    el.currentTime = nextTime;
+    setCurrentTime(nextTime);
+  };
+
+  const handleSetIn = () => {
+    if (!onTrimChange) return;
+    onTrimChange({
+      enabled: true,
+      start: formatSecondsForTrimInput(currentTime),
+      end: trim?.end ?? '',
+      accurate: trim?.accurate ?? false,
+    });
+  };
+
+  const handleSetOut = () => {
+    if (!onTrimChange) return;
+    onTrimChange({
+      enabled: true,
+      start: trim?.start ?? '',
+      end: formatSecondsForTrimInput(currentTime),
+      accurate: trim?.accurate ?? false,
+    });
+  };
+
+  const handleClearTrim = () => {
+    if (!onTrimChange) return;
+    setIsPlayingSelection(false);
+    onTrimChange({
+      enabled: false,
+      start: '',
+      end: '',
+      accurate: trim?.accurate ?? false,
+    });
+  };
+
+  const handlePlaySelection = async () => {
+    const el = mediaRef.current;
+    if (!el || !trim?.enabled) return;
+    const startTarget = inSec ?? 0;
+    el.currentTime = startTarget;
+    setCurrentTime(startTarget);
+    setIsPlayingSelection(true);
+    try {
+      await el.play();
+    } catch (err) {
+      setIsPlayingSelection(false);
+      setPreviewError(
+        err instanceof Error ? err.message : getPreviewErrorMessage(null)
+      );
+    }
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -144,12 +251,30 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
     }
   };
 
+  const handleTimeUpdate = (el: HTMLMediaElement) => {
+    const t = el.currentTime;
+    setCurrentTime(t);
+    if (isPlayingSelection && outSec !== null && t >= outSec) {
+      el.pause();
+      setIsPlayingSelection(false);
+    }
+  };
+
+  const inPercent =
+    duration > 0 && inSec !== null ? Math.min(100, Math.max(0, (inSec / duration) * 100)) : 0;
+  const outPercent =
+    duration > 0 && outSec !== null
+      ? Math.min(100, Math.max(inPercent, (outSec / duration) * 100))
+      : 100;
+  const playheadPercent =
+    duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+
   return (
     <section className="card stack-md" data-testid="media-preview-player" aria-label="Media Preview">
       <div className="section-header">
         <div className="row" style={{ gap: 8 }}>
           {isAudioOnly ? <Music size={16} /> : <Film size={16} />}
-          <h2 className="section-heading">Media Preview</h2>
+          <h2 className="section-heading">Media Preview &amp; Timeline</h2>
           <span className="badge">Preview Only</span>
         </div>
         <button
@@ -184,6 +309,18 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
         </div>
       )}
 
+      {showKeyframeCopyWarning && (
+        <div className="alert alert-warning" role="status" data-testid="preview-keyframe-copy-warning">
+          <div className="alert-content">
+            <Info size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              Stream copy cuts snap to the nearest keyframe; enable frame-accurate re-encoding for
+              exact cuts.
+            </span>
+          </div>
+        </div>
+      )}
+
       {ffplayStatus && (
         <div className="alert alert-danger" role="alert">
           <div className="alert-content">{ffplayStatus}</div>
@@ -215,12 +352,16 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
                   const d = e.currentTarget.duration;
                   setDuration(Number.isFinite(d) ? d : 0);
                 }}
-                onTimeUpdate={(e) => {
-                  setCurrentTime(e.currentTarget.currentTime);
-                }}
+                onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget)}
                 onPlay={() => setIsPlaying(true)}
-                onPause={() => setIsPlaying(false)}
-                onEnded={() => setIsPlaying(false)}
+                onPause={() => {
+                  setIsPlaying(false);
+                  setIsPlayingSelection(false);
+                }}
+                onEnded={() => {
+                  setIsPlaying(false);
+                  setIsPlayingSelection(false);
+                }}
                 onError={(e) => {
                   const code = e.currentTarget.error?.code ?? null;
                   setPreviewError(getPreviewErrorMessage(code));
@@ -241,18 +382,62 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
                 const d = e.currentTarget.duration;
                 setDuration(Number.isFinite(d) ? d : 0);
               }}
-              onTimeUpdate={(e) => {
-                setCurrentTime(e.currentTarget.currentTime);
-              }}
+              onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget)}
               onPlay={() => setIsPlaying(true)}
-              onPause={() => setIsPlaying(false)}
-              onEnded={() => setIsPlaying(false)}
+              onPause={() => {
+                setIsPlaying(false);
+                setIsPlayingSelection(false);
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                setIsPlayingSelection(false);
+              }}
               onError={(e) => {
                 const code = e.currentTarget.error?.code ?? null;
                 setPreviewError(getPreviewErrorMessage(code));
               }}
             />
           )}
+
+          {/* Interactive Timeline Bar */}
+          <div
+            className="preview-timeline-bar"
+            onClick={handleTimelineClick}
+            role="presentation"
+            data-testid="preview-timeline-bar"
+          >
+            {trim?.enabled && duration > 0 && (
+              <div
+                className="preview-timeline-range"
+                style={{
+                  left: `${inPercent}%`,
+                  width: `${Math.max(0, outPercent - inPercent)}%`,
+                }}
+                data-testid="preview-timeline-range"
+              />
+            )}
+            {trim?.enabled && inSec !== null && duration > 0 && (
+              <div
+                className="preview-timeline-marker in"
+                style={{ left: `${inPercent}%` }}
+                data-testid="preview-in-marker"
+                title={`In: ${trim.start}`}
+              />
+            )}
+            {trim?.enabled && outSec !== null && duration > 0 && (
+              <div
+                className="preview-timeline-marker out"
+                style={{ left: `${outPercent}%` }}
+                data-testid="preview-out-marker"
+                title={`Out: ${trim.end}`}
+              />
+            )}
+            <div
+              className="preview-timeline-playhead"
+              style={{ left: `${playheadPercent}%` }}
+              data-testid="preview-timeline-playhead"
+            />
+          </div>
 
           <div className="preview-controls" data-testid="preview-controls">
             <button
@@ -304,6 +489,84 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
               data-testid="preview-volume-slider"
             />
           </div>
+
+          {/* Frame / Time Stepping & Trim Marker Controls */}
+          <div className="preview-trim-row" data-testid="preview-step-and-trim">
+            <div className="preview-step-group" data-testid="preview-step-controls">
+              <button type="button" className="btn btn-sm" onClick={() => handleStep(-5)} data-testid="preview-step-back-5s">
+                -5s
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleStep(-1)} data-testid="preview-step-back-1s">
+                -1s
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleStep(-frameStepSec)} data-testid="preview-step-back-1f">
+                -1f
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleStep(frameStepSec)} data-testid="preview-step-fwd-1f">
+                +1f
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleStep(1)} data-testid="preview-step-fwd-1s">
+                +1s
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => handleStep(5)} data-testid="preview-step-fwd-5s">
+                +5s
+              </button>
+            </div>
+
+            {onTrimChange && (
+              <div className="preview-step-group" data-testid="preview-trim-controls">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={handleSetIn}
+                  data-testid="preview-set-in-btn"
+                >
+                  <Scissors size={13} />
+                  Set In
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={handleSetOut}
+                  data-testid="preview-set-out-btn"
+                >
+                  <Scissors size={13} />
+                  Set Out
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!trim?.enabled || duration <= 0}
+                  onClick={() => void handlePlaySelection()}
+                  data-testid="preview-play-selection-btn"
+                >
+                  <Play size={13} />
+                  Play Selection
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!trim?.enabled && !trim?.start && !trim?.end}
+                  onClick={handleClearTrim}
+                  data-testid="preview-clear-trim-btn"
+                >
+                  <Trash2 size={13} />
+                  Clear Trim
+                </button>
+              </div>
+            )}
+          </div>
+
+          {trim?.enabled && (
+            <div className="preview-trim-summary mono" data-testid="preview-trim-summary">
+              <span>In: {trim.start || '00:00.0'}</span>
+              <span>Out: {trim.end || formatMediaTimestamp(duration)}</span>
+              <span>
+                Selected:{' '}
+                {selectedDuration !== null ? formatMediaTimestamp(selectedDuration) : '—'}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </section>

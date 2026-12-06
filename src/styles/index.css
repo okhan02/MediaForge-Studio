@@ -1333,3 +1333,75 @@ textarea {
   min-width: 112px;
   text-align: center;
 }
+
+/* R13-B Visual Timeline & Trim Controls */
+.preview-timeline-bar {
+  position: relative;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-app);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.preview-timeline-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: rgba(59, 130, 246, 0.28);
+  border-left: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.preview-timeline-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.preview-timeline-marker.in {
+  background-color: var(--success, #22c55e);
+}
+
+.preview-timeline-marker.out {
+  background-color: var(--warning, #f59e0b);
+}
+
+.preview-timeline-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--text-primary);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.preview-trim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.preview-step-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preview-trim-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}

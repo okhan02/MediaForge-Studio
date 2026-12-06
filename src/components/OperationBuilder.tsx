@@ -42,6 +42,10 @@ import {
 } from '../../shared/compression';
 import { formatBytes, formatDuration } from './MediaInspector';
 import { MediaPreviewPlayer } from './MediaPreviewPlayer';
+import {
+  getEffectiveDurationSeconds,
+  shouldWarnKeyframeCopy,
+} from '../utils/previewUtils';
 
 export interface OperationBuilderProps {
   config: OperationConfig;
@@ -195,6 +199,11 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
 
   const sourceDurationSec =
     probeResult?.format.durationSec ?? config.sourceMeta?.durationSec ?? 0;
+  const effectiveDurationSec =
+    getEffectiveDurationSeconds(
+      sourceDurationSec > 0 ? sourceDurationSec : null,
+      config.trim
+    ) ?? sourceDurationSec;
   const sourceSizeBytes =
     probeResult?.format.sizeBytes ||
     probeResult?.fileSizeBytes ||
@@ -212,7 +221,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
         ? 'copy'
         : 'encode';
     return calculateTargetSizeCompression({
-      durationSec: sourceDurationSec,
+      durationSec: effectiveDurationSec,
       targetSizeValue,
       targetSizeUnit,
       videoCodec: config.video.codec,
@@ -237,7 +246,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
     });
   }, [
     isTargetSizeMode,
-    sourceDurationSec,
+    effectiveDurationSec,
     targetSizeValue,
     targetSizeUnit,
     config.video.codec,
@@ -526,12 +535,21 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
         </div>
       )}
 
-      {/* Integrated Media Preview (R13-A) */}
+      {/* Integrated Media Preview & Timeline (R13-A / R13-B) */}
       {config.inputPath.trim() && (
         <MediaPreviewPlayer
           inputPath={config.inputPath}
           probeResult={probeResult}
           ffplayAvailable={Boolean(environment?.ffplay.available)}
+          trim={config.trim}
+          fps={primaryVideo?.fps}
+          showKeyframeCopyWarning={shouldWarnKeyframeCopy(config)}
+          onTrimChange={(nextTrim) =>
+            onChange((prev) => ({
+              ...prev,
+              trim: nextTrim,
+            }))
+          }
         />
       )}
 
