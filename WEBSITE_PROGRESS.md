@@ -257,3 +257,34 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - Local browser check: PASS; selected Overview text and fill have contrasting colors, hover treatment is distinct, toggle changed both themes, and dark preference persisted after navigating from docs to a marketing page.
 - `git diff --check`: PASS.
 - Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); implementation commit `e2591e3` is pushed to `origin`; PR #22 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/22. No merge or deployment was performed. Local browser preview used port `4334`; it is not the public deployment.
+
+## Homepage Workflow & Day/Night Art Direction — 2026-12-07
+
+### Plan
+
+1. Apply the supplied dark-slate/cyan and light-alabaster/cobalt palette while preserving shared day/night controls and readable text.
+2. Turn the homepage workflow, capability, v0.4.0, and roadmap sections into clear visual explanations using verified product facts.
+3. Frame the existing desktop capture as a keyboard-accessible zoom viewer, keep its historical version visible, and remove the old GIF from the homepage.
+4. Verify both themes, mobile layout, the viewer interaction, and the website checks; prepare the branch for owner review before merge.
+
+### Findings & implementation
+
+- Replaced the homepage hero list with four linked workflow stages and an animated connector; kept the `-n` command explicitly illustrative and partial.
+- Added small UI illustrations for inspecting metadata, configuring recipes, and reviewing protected output.
+- Added a side-by-side quality-analysis illustration that names SSIM, PSNR, and optional VMAF without inventing example scores, plus a worker-slot display that reflects the published limits (up to four CPU and two hardware-encoder jobs).
+- Added a blueprint teaser for node-based workflows and watch folders, clearly marked planned for v0.5.0.
+- Replaced the v0.2.0 GIF on the homepage with a framed, zoomable desktop screenshot, including a fit/100% control. No v0.4.0 screen capture is present in the website assets, so the screenshot is labeled historical v0.2.0; no current-app screenshot was fabricated.
+- Updated shared theme tokens to the requested obsidian/cyan/emerald/amber and alabaster/cobalt/forest/amber direction. The light-theme accent used for white button text is darkened to meet WCAG AA contrast; the brighter cobalt remains as the visual accent.
+- Changed: `website/src/pages/index.astro`, `website/src/styles/custom.css`, and this progress log.
+
+### Verification
+
+- `npm ci`: PASS; installed 366 packages. npm reported 8 audit findings (2 low, 2 moderate, 3 high, 1 critical); install scripts for `esbuild` and `sharp` were blocked by the existing allowScripts policy.
+- `npm run check:releases`: PASS.
+- `npm run check:docs`: PASS.
+- `npm run check:demos`: PASS.
+- `npm run build`: PASS; 20 static pages built; Pagefind indexed 10 pages / 1,077 words.
+- `npm run check:a11y`: PASS; 10 WCAG AA contrast pairs and 20 built HTML pages.
+- Local browser review: PASS; day and night themes rendered, mobile layout at 375 px had no page overflow, and the screenshot dialog opened/closed with Escape. The 100% zoom control rendered the 1440 px source width on desktop and mobile while containing overflow inside the dialog.
+- `git diff --check`: PASS.
+- Git handoff: work is on `feat/website-design-system` from `origin/main` (`09c368a`). No merge or deployment has been performed. The owner must review the visual preview before merge.
