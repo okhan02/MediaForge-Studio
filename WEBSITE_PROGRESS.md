@@ -198,3 +198,23 @@ Before and after each desktop release:
 - [ ] Confirm `.github/workflows/website.yml` passes all checks (`check:releases`, `check:docs`, `check:demos`, `check:a11y`, `npm run build`) and deploys to GitHub Pages.
 - [ ] Periodically refresh committed fallback snapshots (`website/src/data/releases.fallback.json`, `website/src/data/changelog.fallback.json`, `website/src/data/roadmap.fallback.json`) so offline/isolated builds stay current.
 - [ ] Verify live site routes (`/MediaForge-Studio/`, `/docs/`, `/downloads/`, `/demos/`), Downloads asset links/sizes, and PowerShell `Get-FileHash` SHA-256 verification instructions after deployment.
+
+## Website UX refresh — pending verification
+
+- Reworked the homepage around an outcome-led hero, a semantic ordered four-step workflow, a clearly illustrative command preview, focused download and quick-start actions, and capability cards that link directly to relevant docs.
+- Kept the v0.2.0 banner and walkthrough as historical release visuals, along with download/news/demo routes and SEO metadata. Current-release wording now reflects v0.3.0, verified on GitHub.
+- Refined the existing dark visual system with responsive spacing and hierarchy, visible focus treatment, mobile tap targets, command wrapping, and reduced-motion handling. Existing release and download content remains in place.
+- Latest published release: v0.3.0 (Visual Media Editing), verified from GitHub Releases and origin/main; v0.4.0 remains planned.
+- Verification: completed on rebased `feat/website-ux` (2026-12-06). Exact results follow.
+
+| Check | Command | Result |
+|---|---|---|
+| Dependency install | `npm ci` | PASS (exit 0; added 366 packages). npm reported 8 audit findings (2 low, 2 moderate, 3 high, 1 critical), not triaged. Install scripts for 3 packages were blocked by the existing allowScripts policy; the build passed. |
+| Release data | `npm run check:releases` | PASS (exit 0; asset mapping, draft filtering, prerelease flagging, and fallback JSON verified). |
+| Synced docs | `npm run check:docs` | PASS (exit 0; live and fallback parsing, determinism, and sanitization verified). |
+| Demos | `npm run check:demos` | PASS (exit 0; bitrate parity, quoting, and `-n`/`-y` safety verified). |
+| Production build | `npm run build` | PASS (exit 0; synced 3 GitHub releases, parsed 4 changelog releases and 12 roadmap milestones, built 20 static pages; Pagefind indexed 10 pages / 1,008 words). |
+| Accessibility | `npm run check:a11y` | PASS (exit 0; 10 WCAG AA contrast pairs and 20 built HTML pages verified). |
+| Whitespace | `git diff --check` | PASS (exit 0). |
+
+GitHub Releases returned v0.3.0 as latest published; the homepage now labels it current and keeps v0.2.0 artwork as historical release media. No dependency or generated-data changes are included.
