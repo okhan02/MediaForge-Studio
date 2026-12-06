@@ -716,6 +716,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           inspectorDomOk: !mediaPath,
           recipeAppliedDomOk: !mediaPath,
           commandPreviewDomOk: !mediaPath,
+          previewMediaDomOk: !mediaPath,
           queueCompletedDomOk: !mediaPath,
           verificationDomOk: !mediaPath,
         };
@@ -777,6 +778,27 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           }, 'CommandPreview -n & _h264.mp4 DOM');
 
           domChecks.commandPreviewDomOk = Boolean(commandPreviewState);
+
+          // 4b. Verify registerPreviewMedia + integrated <video> loads synthetic MP4
+          const previewReg = await api.registerPreviewMedia(mediaPath);
+          const previewLoaded = await waitFor(() => {
+            const videoEl = document.querySelector('[data-testid="preview-media-element"]');
+            if (!(videoEl instanceof HTMLVideoElement)) return null;
+            if (
+              videoEl.src.startsWith('mediaforge-media://local/') &&
+              Number.isFinite(videoEl.duration) &&
+              videoEl.duration > 0
+            ) {
+              return { src: videoEl.src, duration: videoEl.duration };
+            }
+            return null;
+          }, 'MediaPreviewPlayer <video> metadata load', 10000).catch(() => null);
+
+          domChecks.previewMediaDomOk = Boolean(
+            previewReg &&
+              previewReg.url.startsWith('mediaforge-media://local/') &&
+              previewLoaded
+          );
 
           const configWithMeta = {
             ...baseConfig,

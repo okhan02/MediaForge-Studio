@@ -218,6 +218,7 @@ function main() {
       'inspectorDomOk',
       'recipeAppliedDomOk',
       'commandPreviewDomOk',
+      'previewMediaDomOk',
       'queueCompletedDomOk',
       'verificationDomOk',
     ];

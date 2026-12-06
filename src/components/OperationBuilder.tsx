@@ -41,6 +41,7 @@ import {
   type TargetSizeUnit,
 } from '../../shared/compression';
 import { formatBytes, formatDuration } from './MediaInspector';
+import { MediaPreviewPlayer } from './MediaPreviewPlayer';
 
 export interface OperationBuilderProps {
   config: OperationConfig;
@@ -523,6 +524,15 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* Integrated Media Preview (R13-A) */}
+      {config.inputPath.trim() && (
+        <MediaPreviewPlayer
+          inputPath={config.inputPath}
+          probeResult={probeResult}
+          ffplayAvailable={Boolean(environment?.ffplay.available)}
+        />
       )}
 
       {/* Target-Size Compression Assistant */}
