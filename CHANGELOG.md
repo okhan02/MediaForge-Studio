@@ -7,10 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **R13 (`v0.3.0`) Design Specification:** Added proposed architecture, security, and verification specification in `docs/design/r13-v0.3.0-specification.md` for Visual Media Editing (custom `mediaforge-media:` range protocol, timeline/trim, visual crop/transform, audio controls).
+- **R12-D Website `v0.2.0` Synchronization:** Updated `website/` pages, Starlight docs, and fallback JSONs (`releases`, `changelog`, `roadmap`) for `v0.2.0`, added `website/src/pages/news.astro` (`News & Updates`), embedded `v0.2.0` screenshots and demo GIF in `website/public/assets/v0.2.0/`, and added `release: [published]` trigger to `.github/workflows/website.yml`.
+- **R12-C Visual Documentation:** Added `9` `v0.2.0` desktop screenshots (`docs/screenshots/v0.2.0/`), an optimized demo GIF (`docs/demos/v0.2.0/mediaforge-v0.2.0-demo.gif`), editable Mermaid architecture and workflow diagrams (`docs/diagrams/{architecture,workflows}/README.md`), and embedded them in `README.md`.
 - **R12-B Repository & Documentation Governance:** Overhauled `README.md` with `v0.2.0` highlights, Mermaid processing workflow, Windows installation/SHA-256 guide, and platform support matrix; added `scripts/check-docs.mjs` (`npm run check:docs`) to `.github/workflows/ci.yml`; updated `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `CONTRIBUTING.md`, and `.github/ISSUE_TEMPLATE/bug_report.md`.
 - **R12-A Release Artifact & Security Documentation Stabilization:** Added `tests/releaseArtifacts.test.ts` and documented Windows SmartScreen / SHA-256 verification in `SECURITY.md`.
 
 ### Fixed
+- **R12-C Preset Save Bug:** Added `buildPresetConfigPatch` in `shared/presets.ts` and updated `src/components/OperationBuilder.tsx` (`handleSavePresetSubmit`) to strip file/session fields (`outputDir`, `outputFileName`, `recipeId`) before calling `presets:save`, with a regression test in `tests/presets.test.ts`.
 - **R12-A Release Artifacts & SBOM Coverage:** Configured dot-separated `artifactName` templates in `package.json` (`build.nsis` / `build.portable`) so local filenames and `SHA256SUMS.txt` match GitHub Release asset names, and updated `scripts/release-artifacts.mjs` to include bundled `electron` in `sbom.cdx.json`.
 
 ## [0.2.0] - 2026-12-06

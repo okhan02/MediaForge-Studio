@@ -12,8 +12,8 @@
 | Working tree | R12-A release-artifact/SBOM/SECURITY stabilization committed (`c23978e`); R12-B repository & docs overhaul in progress on `docs/r12b-repository-overhaul`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
 | Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `8a6f8cb` (PR #14 `v0.2.0` + PR #12 `website-foundation` merged); `fix/r12a-post-release-stabilization` and `docs/r12b-repository-overhaul` local |
 | Latest CI state | `main` CI & Deploy Website PASS (`8a6f8cb`, PR #12 merged); Dependabot PRs #5 & #8 FAIL |
-| Active milestone | `R12` — Post-`v0.2.0` Stabilization (`R12-A`), Repository Overhaul (`R12-B`), Visual Assets (`R12-C`), Website Sync (`R12-D`) |
-| Overall status | **PUBLISHED `v0.2.0` / R12-A VERIFIED LOCALLY / R12-B IN PROGRESS** — `v0.2.0` live on GitHub Releases and website live at `https://okhan02.github.io/MediaForge-Studio/`; R12-A (`167/167` tests, `typecheck`, `build`, `test:e2e`) PASS |
+| Active milestone | `R12` — Post-`v0.2.0` Stabilization (`R12-A`), Repository Overhaul (`R12-B`), Visual Assets (`R12-C`), Website Sync (`R12-D`), & `R13` (`v0.3.0`) Design Spec |
+| Overall status | **PUBLISHED `v0.2.0` / R12-A..D COMPLETE ON `feat/r12d-website-synchronization`** — Ready for final verification & owner review |
 | Next owner decision | Review and approve R12 stabilization/overhaul PRs after R12-B/C/D verification |
 
 ## Owner and agent responsibilities
@@ -43,7 +43,9 @@
 | R11 | `v0.2.0` Phase D: Integration, verification & release preparation | DONE (2026-12-05) | Merged via PR #14 (`16b88c5`); tag `v0.2.0` (`ab5f189`) and GitHub Release `v0.2.0` published (`2026-12-05T22:34:06Z`) | Complete |
 | W1–W7 | Official Astro + Starlight website, interactive demos & GitHub Pages launch | DONE (2026-12-06) | Merged via PR #12 (`8a6f8cb`); `CI` & `Deploy Website` PASS; live at `https://okhan02.github.io/MediaForge-Studio/` (`HTTP 200`) | Sync website copy/data for `v0.2.0` in R12-D |
 | R12-A | Post-`v0.2.0` release-artifact, SBOM (`electron`), & `SECURITY.md` stabilization | DONE LOCALLY (2026-12-06) | Committed on `fix/r12a-post-release-stabilization` (`c23978e`); `typecheck`, `167/167` tests, `build`, `test:e2e` PASS | Merge via PR with owner approval |
-| R12-B | Repository & documentation overhaul (`README.md`, `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `scripts/check-docs.mjs`) | IN PROGRESS (2026-12-06) | Branch `docs/r12b-repository-overhaul` (from `c23978e`) | Verify `check:docs`, `typecheck`, `test`, `build` |
+| R12-B | Repository & documentation overhaul (`README.md`, `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `scripts/check-docs.mjs`) | DONE LOCALLY (2026-12-06) | Committed on `docs/r12b-repository-overhaul` (`f9ab935`); verified by `@app-auditor` (`typecheck`, `167/167` tests, `build`, `check:docs` PASS) | Merge via PR with owner approval |
+| R12-C | Visual documentation (`v0.2.0` screenshots, demo GIF, Mermaid architecture/workflow diagrams) & `OperationBuilder` `savePreset` fix | DONE LOCALLY (2026-12-06) | Committed on `docs/r12c-visual-documentation` (`5dad3f4`, `167cf8e`, `f5afefd`); `168/168` tests, `typecheck`, `build`, `test:e2e`, `check:docs` PASS | Merge via PR with owner approval |
+| R12-D | Website `v0.2.0` synchronization, News & Updates page, visual assets, & `R13` (`v0.3.0`) design specification | DONE LOCALLY (2026-12-06) | Committed on `feat/r12d-website-synchronization`; `website` checks (`check:releases`, `check:docs`, `check:demos`), `check:docs`, and `git diff --check` PASS | Final verification & owner approval to push/merge |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
