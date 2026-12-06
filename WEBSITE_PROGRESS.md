@@ -256,4 +256,4 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - `npm run check:a11y`: PASS; 10 WCAG AA contrast pairs and 20 built HTML pages. The first run exposed light-theme muted text at 4.26:1; darkened the token and reran successfully.
 - Local browser check: PASS; selected Overview text and fill have contrasting colors, hover treatment is distinct, toggle changed both themes, and dark preference persisted after navigating from docs to a marketing page.
 - `git diff --check`: PASS.
-- Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); commit and PR pending. Local browser preview used port `4334`; it is not the public deployment.
+- Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); implementation commit `e2591e3` is pushed to `origin`; PR #22 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/22. No merge or deployment was performed. Local browser preview used port `4334`; it is not the public deployment.
