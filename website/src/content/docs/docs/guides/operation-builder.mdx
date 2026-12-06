@@ -34,3 +34,11 @@ The **Command Preview** panel shows the exact generated command (1-pass or 2-pas
 - One-click copy to clipboard.
 
 Command generation is pure (`electron/ffmpeg/commandBuilder.ts` has no `fs` or `electron` imports) and never executes FFmpeg automatically.
+
+## Compare Output Quality (v0.4.0)
+
+Use **Quality Check** to compare a reference file with an encoded output. SSIM and PSNR use FFmpeg's built-in filters; VMAF is available only when the local FFmpeg build includes `libvmaf`. The analyzer aligns resolution and sample aspect ratio before calculating metrics. These scores help compare two versions; they do not replace a visual or listening review.
+
+## Benchmark an Encoder (v0.4.0)
+
+The Encoder Benchmark in Settings runs eligible encoders against a synthetic `testsrc2` video generated in memory and discarded through a null output. It does not inspect or create media files. Results reflect the current machine and encoder configuration; they are a local comparison, not a promise of performance on another workload.

@@ -218,3 +218,12 @@ Before and after each desktop release:
 | Whitespace | `git diff --check` | PASS (exit 0). |
 
 GitHub Releases returned v0.3.0 as latest published; the homepage now labels it current and keeps v0.2.0 artwork as historical release media. No dependency or generated-data changes are included.
+
+## v0.4.0 Website Synchronization — 2026-12-06
+
+- Updated the homepage release band to v0.4.0 and added a concise overview of synthetic encoder benchmarks, SSIM/PSNR/optional VMAF analysis, and bounded parallel jobs. The v0.2.0 walkthrough remains explicitly historical; v0.5.0 node-based workflows and watch folders are marked planned.
+- Updated Features and Guides pages with v0.4.0 release status and links to the relevant guides. Updated News metadata and release title to reflect the latest published release.
+- Expanded Starlight feature and user documentation with benchmark behavior and limits, quality metric availability and caveats, and 1–4 CPU / 1–2 hardware queue concurrency. Corrected earlier sequential-only queue wording and consolidated the docs index links to avoid duplicate entries.
+- Files changed: `website/src/pages/index.astro`, `news.astro`, `features.astro`, `guides.astro`; `website/src/content/docs/docs/index.mdx`, `features.mdx`, `guides/operation-builder.mdx`, `guides/batch-queue-and-history.mdx`.
+- Verification on `feat/website-v040-polish`: `npm ci` PASS (366 packages installed; npm reported 8 audit findings: 2 low, 2 moderate, 3 high, 1 critical; three package install scripts were blocked by the configured allowScripts policy); `npm run check:releases` PASS; `npm run check:docs` PASS; `npm run check:demos` PASS; `npm run build` PASS (20 static pages, 10 pages / 1,077 words indexed); `npm run check:a11y` PASS (10 WCAG AA contrast pairs across 20 HTML pages); `git diff --check` PASS.
+- Git handoff: branch `feat/website-v040-polish` created from standalone clone `main` at `c18d6d1`; implementation committed as `7c080e9` and pushed to `origin`. Pull request #21 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/21. No merge or deployment was performed.
