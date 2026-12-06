@@ -1,8 +1,8 @@
 {
   "source": "fallback",
   "baseline": [
-    "**`v0.2.0` (Published 2026-12-05):** Security hardening (R8/R9), Advanced Media Inspector & Target-Size Compression Assistant (R10-A), 33 categorized recipes & custom presets (R10-B), persistent batch queue & processing history (R10-C), offline error explanations & accessibility (R10-D), plus Windows NSIS/portable builds with `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json`.",
-    "**`v0.1.0` (Published 2026-12-04):** Initial public release featuring Media Inspector (`ffprobe`), `ffplay` preview, 11 starter recipes, Visual Operation Builder, live PowerShell/Bash command preview, sequential Batch Queue, and `-n` overwrite protection."
+    "**`v0.3.0` (Published 2026-12-06):** Visual Media Editing (`R13-A`..`R13-E`) adding `mediaforge-media:` in-app preview with FFplay fallback, interactive timeline & In/Out trimming, visual crop & rotate/flip transforms, audio track/volume/fade/waveform/thumbnail controls, plus Windows NSIS/portable builds with dot-normalized `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json`.",
+    "**`v0.2.0` (Published 2026-12-05):** Security hardening (R8/R9), Advanced Media Inspector & Target-Size Compression Assistant (R10-A), 33 categorized recipes & custom presets (R10-B), persistent batch queue & processing history (R10-C), offline error explanations & accessibility (R10-D)."
   ],
   "milestones": [
     {
@@ -20,8 +20,8 @@
     {
       "milestone": "v0.3.0",
       "focus": "Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails)",
-      "statusBadge": "in-development",
-      "statusLabel": "Ready for Release Approval"
+      "statusBadge": "published",
+      "statusLabel": "Published (2026-12-06)"
     },
     {
       "milestone": "v0.4.0 – v1.0.0",

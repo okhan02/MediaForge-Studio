@@ -99,13 +99,21 @@ import { withBase } from '../data/navigation';
     <div class="mf-grid-2">
       <article class="mf-card">
         <div style="margin-bottom: 0.65rem;">
-          <span class="mf-badge mf-badge-info">Release Candidate · v0.3.0</span>
+          <span class="mf-badge mf-badge-success">Published Release · 2026-12-06</span>
+          <span class="mf-badge mf-badge-info" style="margin-left: 0.5rem;">v0.3.0</span>
         </div>
-        <h3>Upcoming: Visual Media Editing (v0.3.0 RC)</h3>
+        <h3>MediaForge Studio v0.3.0 — Visual Media Editing</h3>
         <p style="margin-bottom: 0.85rem;">
-          <strong>v0.3.0 — Visual Media Editing</strong> is prepared as a release candidate on the repository, adding an integrated <code>mediaforge-media:</code> preview player with FFplay fallback, interactive timeline &amp; In/Out trimming, draggable visual crop &amp; rotate/flip transforms, and audio track/volume/fade/waveform controls.
+          <strong>v0.3.0</strong> is now published on{' '}
+          <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">
+            GitHub Releases
+          </a>{' '}
+          with an integrated <code>mediaforge-media:</code> preview player and FFplay fallback, interactive timeline &amp; In/Out trimming, draggable visual crop &amp; rotate/flip transforms, audio track/volume/fade/waveform/thumbnail controls, and dot-normalized <code>SHA256SUMS.txt</code> + CycloneDX SBOM (including <code>electron@45.6.1</code>).
         </p>
-        <a href={withBase('/roadmap/')}>View Full Roadmap →</a>
+        <div class="mf-actions">
+          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.3.0</a>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/roadmap/')}>View Roadmap (v0.4.0 Next)</a>
+        </div>
       </article>
 
       <article class="mf-card">

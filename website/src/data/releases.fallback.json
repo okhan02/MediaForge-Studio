@@ -1,8 +1,49 @@
 {
-  "generatedAt": "2026-12-05T22:34:06Z",
+  "generatedAt": "2026-12-06T04:57:05Z",
   "source": "fallback",
   "repository": "okhan02/MediaForge-Studio",
   "releases": [
+    {
+      "tagName": "v0.3.0",
+      "name": "MediaForge Studio v0.3.0 — Visual Media Editing",
+      "publishedAt": "2026-12-06T04:57:05Z",
+      "prerelease": false,
+      "url": "https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.3.0",
+      "assets": [
+        {
+          "name": "MediaForge.Studio.Setup.0.3.0.exe",
+          "kind": "nsis-installer",
+          "label": "Windows NSIS Installer",
+          "size": 124229692,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.3.0/MediaForge.Studio.Setup.0.3.0.exe"
+        },
+        {
+          "name": "MediaForge.Studio.0.3.0.exe",
+          "kind": "portable-exe",
+          "label": "Windows Portable Executable",
+          "size": 112269982,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.3.0/MediaForge.Studio.0.3.0.exe"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "kind": "checksums",
+          "label": "SHA-256 Checksums",
+          "size": 194,
+          "contentType": "text/plain",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.3.0/SHA256SUMS.txt"
+        },
+        {
+          "name": "sbom.cdx.json",
+          "kind": "sbom",
+          "label": "CycloneDX SBOM",
+          "size": 3729,
+          "contentType": "application/json",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.3.0/sbom.cdx.json"
+        }
+      ]
+    },
     {
       "tagName": "v0.2.0",
       "name": "MediaForge Studio v0.2.0",

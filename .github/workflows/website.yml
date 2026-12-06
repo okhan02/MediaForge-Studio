@@ -15,8 +15,6 @@ on:
       - '.github/workflows/website.yml'
       - 'CHANGELOG.md'
       - 'ROADMAP.md'
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
