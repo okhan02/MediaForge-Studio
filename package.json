@@ -67,6 +67,12 @@
         "nsis",
         "portable"
       ]
+    },
+    "nsis": {
+      "artifactName": "MediaForge.Studio.Setup.${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "MediaForge.Studio.${version}.${ext}"
     }
   }
 }
