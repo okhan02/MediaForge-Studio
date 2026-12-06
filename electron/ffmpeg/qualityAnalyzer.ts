@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import type {
   QualityAnalysisRequest,
@@ -8,6 +8,18 @@ import type {
 import { assertValidLocalInputFile } from '../security/pathSafety';
 
 const execFileAsync = promisify(execFile);
+
+const MAX_STDERR_BYTES = 512 * 1024;
+const QUALITY_TIMEOUT_MS = 10 * 60 * 1000;
+
+function appendBoundedTail(current: string, chunk: string, maxBytes = MAX_STDERR_BYTES): string {
+  const combined = current + chunk;
+  if (Buffer.byteLength(combined, 'utf8') <= maxBytes) {
+    return combined;
+  }
+  const buf = Buffer.from(combined, 'utf8');
+  return buf.subarray(buf.length - maxBytes).toString('utf8');
+}
 
 /**
  * Checks whether the configured FFmpeg binary includes the `libvmaf` filter.
@@ -26,7 +38,8 @@ export async function detectLibvmaf(ffmpegPath: string): Promise<boolean> {
 }
 
 /**
- * Builds a deterministic, enum-only `-lavfi` filtergraph for SSIM / PSNR / VMAF comparison.
+ * Builds a deterministic, enum-only `-lavfi` filtergraph for SSIM / PSNR / VMAF comparison,
+ * normalizing the distorted stream's resolution and SAR to the reference stream.
  */
 export function buildQualityFilterGraph(
   metrics: readonly QualityMetric[],
@@ -54,10 +67,17 @@ export function buildQualityFilterGraph(
     return { filterGraph: '', activeMetrics: [], warnings };
   }
 
+  warnings.push(
+    'Normalized distorted stream resolution and SAR to match reference (scale2ref=flags=bicubic, setsar=1).'
+  );
+
+  const normPrefix =
+    '[0:v][1:v]scale2ref=flags=bicubic[d_scaled][r_ref];[d_scaled]setsar=1[d_norm];[r_ref]setsar=1[r_norm];';
+
   if (activeMetrics.length === 1) {
     const filterName = activeMetrics[0] === 'vmaf' ? 'libvmaf' : activeMetrics[0];
     return {
-      filterGraph: `[0:v][1:v]${filterName}`,
+      filterGraph: `${normPrefix}[d_norm][r_norm]${filterName}`,
       activeMetrics,
       warnings,
     };
@@ -72,10 +92,35 @@ export function buildQualityFilterGraph(
   });
 
   return {
-    filterGraph: `[0:v]split=${n}${dOuts};[1:v]split=${n}${rOuts};${chains.join(';')}`,
+    filterGraph: `${normPrefix}[d_norm]split=${n}${dOuts};[r_norm]split=${n}${rOuts};${chains.join(';')}`,
     activeMetrics,
     warnings,
   };
+}
+
+/**
+ * Extracts a concise, actionable error message from FFmpeg quality stderr output.
+ */
+export function extractQualityErrorReason(stderr: string, timedOut: boolean): string {
+  if (timedOut) {
+    return 'Quality analysis timed out after 10 minutes.';
+  }
+  const lines = stderr
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  if (lines.length === 0) {
+    return 'Quality analysis failed.';
+  }
+  const preferred =
+    [...lines]
+      .reverse()
+      .find((l) =>
+        /(?:error|invalid|failed|cannot|must be|not found|no such|mismatch|unable|does not contain)/i.test(
+          l
+        )
+      ) ?? lines[lines.length - 1];
+  return preferred.length > 240 ? `${preferred.slice(0, 237)}...` : preferred;
 }
 
 /**
@@ -141,29 +186,98 @@ export async function analyzeQuality(
   }
 
   const startMs = Date.now();
-  const { stdout, stderr } = await execFileAsync(
-    ffmpegPath,
-    [
-      '-v',
-      'info',
-      '-i',
-      distCheck.resolvedPath,
-      '-i',
-      refCheck.resolvedPath,
-      '-lavfi',
-      filterGraph,
-      '-f',
-      'null',
-      '-',
-    ],
-    {
-      timeout: 60000,
-      maxBuffer: 8 * 1024 * 1024,
-      windowsHide: true,
-    }
-  );
+  const { stdoutTail, stderrTail } = await new Promise<{
+    stdoutTail: string;
+    stderrTail: string;
+  }>((resolve, reject) => {
+    const child = spawn(
+      ffmpegPath,
+      [
+        '-v',
+        'info',
+        '-nostats',
+        '-i',
+        distCheck.resolvedPath,
+        '-i',
+        refCheck.resolvedPath,
+        '-lavfi',
+        filterGraph,
+        '-f',
+        'null',
+        '-',
+      ],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        shell: false,
+      }
+    );
+
+    let stdoutBuf = '';
+    let stderrBuf = '';
+    let settled = false;
+    let timedOut = false;
+    let killTimer: NodeJS.Timeout | null = null;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        child.kill('SIGTERM');
+      } catch {
+        // Ignore
+      }
+      killTimer = setTimeout(() => {
+        try {
+          if (child.exitCode === null && child.signalCode === null) {
+            child.kill('SIGKILL');
+          }
+        } catch {
+          // Ignore
+        }
+      }, 2000);
+      killTimer.unref();
+    }, QUALITY_TIMEOUT_MS);
+    timer.unref();
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      if (killTimer) {
+        clearTimeout(killTimer);
+        killTimer = null;
+      }
+    };
+
+    child.stdout?.setEncoding('utf8');
+    child.stdout?.on('data', (chunk: string) => {
+      stdoutBuf = appendBoundedTail(stdoutBuf, chunk);
+    });
+
+    child.stderr?.setEncoding('utf8');
+    child.stderr?.on('data', (chunk: string) => {
+      stderrBuf = appendBoundedTail(stderrBuf, chunk);
+    });
+
+    child.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(extractQualityErrorReason(err.message, false)));
+    });
+
+    child.on('close', (code) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (timedOut || code !== 0) {
+        reject(new Error(extractQualityErrorReason(stderrBuf, timedOut)));
+        return;
+      }
+      resolve({ stdoutTail: stdoutBuf, stderrTail: stderrBuf });
+    });
+  });
+
   const elapsedMs = Math.max(1, Date.now() - startMs);
-  const combined = `${stderr ?? ''}\n${stdout ?? ''}`;
+  const combined = `${stderrTail}\n${stdoutTail}`;
 
   return {
     referencePath: refCheck.resolvedPath,

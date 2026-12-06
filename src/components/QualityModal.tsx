@@ -88,7 +88,11 @@ export const QualityModal: React.FC<QualityModalProps> = ({
       });
       setResult(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Quality analysis failed.');
+      const raw = err instanceof Error ? err.message : 'Quality analysis failed.';
+      const clean = raw
+        .replace(/^Error invoking remote method '[^']+':\s*(?:[A-Za-z]*Error:\s*)?/i, '')
+        .trim();
+      setError(clean || 'Quality analysis failed.');
     } finally {
       setIsAnalyzing(false);
     }
