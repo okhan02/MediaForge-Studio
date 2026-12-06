@@ -205,6 +205,7 @@ function main() {
       'batchEncodeVerified',
       'transformEncodeVerified',
       'audioEnhancementsVerified',
+      'benchmarkVerified',
     ];
 
     for (const key of requiredAssertions) {

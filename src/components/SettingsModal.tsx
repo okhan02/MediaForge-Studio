@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { X, FolderOpen, RefreshCw, Save, CheckCircle2, XCircle } from 'lucide-react';
-import type { AppSettings, FfmpegEnvironment, ShellSyntax } from '../../shared/types';
+import { X, FolderOpen, RefreshCw, Save, CheckCircle2, XCircle, Gauge } from 'lucide-react';
+import type {
+  AppSettings,
+  BenchmarkEncodersResult,
+  FfmpegEnvironment,
+  ShellSyntax,
+} from '../../shared/types';
 
 export interface SettingsModalProps {
   isOpen: boolean;
@@ -22,6 +27,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [draft, setDraft] = useState<AppSettings>(settings);
   const [isDetecting, setIsDetecting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isBenchmarking, setIsBenchmarking] = useState(false);
+  const [benchmarkResult, setBenchmarkResult] = useState<BenchmarkEncodersResult | null>(null);
+  const [benchmarkError, setBenchmarkError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -75,6 +83,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onClose();
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleRunBenchmark = async () => {
+    if (typeof window.mediaforge.benchmarkEncoders !== 'function') return;
+    setIsBenchmarking(true);
+    setBenchmarkError(null);
+    try {
+      const res = await window.mediaforge.benchmarkEncoders();
+      setBenchmarkResult(res);
+    } catch (err) {
+      setBenchmarkError(err instanceof Error ? err.message : 'Encoder benchmark failed.');
+    } finally {
+      setIsBenchmarking(false);
     }
   };
 
@@ -267,6 +289,62 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <option value="bash">Bash</option>
                 </select>
               </div>
+            </div>
+
+            <div className="card-elevated stack-sm" data-testid="settings-benchmark-card">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div>
+                  <strong style={{ fontSize: 13 }}>Encoder Benchmark (Synthetic 720p)</strong>
+                  <div className="field-hint">
+                    Tests whether compiled encoders initialize on your GPU/CPU without touching user files.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void handleRunBenchmark()}
+                  disabled={isBenchmarking || !environment?.ffmpeg.available}
+                  data-testid="settings-benchmark-btn"
+                >
+                  <Gauge size={13} />
+                  {isBenchmarking ? 'Benchmarking…' : 'Run Benchmark'}
+                </button>
+              </div>
+
+              {benchmarkError && (
+                <div className="alert alert-danger" role="alert">
+                  <div className="alert-content">{benchmarkError}</div>
+                </div>
+              )}
+
+              {benchmarkResult && (
+                <div className="stack-xs" data-testid="settings-benchmark-results">
+                  {benchmarkResult.results.map((item) => (
+                    <div
+                      key={item.encoder}
+                      className="env-row"
+                      style={{ fontSize: 12, gap: 8 }}
+                      data-testid={`benchmark-row-${item.encoder}`}
+                    >
+                      <span className="env-name mono">
+                        {item.usable ? (
+                          <CheckCircle2 size={13} style={{ color: 'var(--success)' }} />
+                        ) : (
+                          <XCircle size={13} style={{ color: 'var(--danger)' }} />
+                        )}
+                        {item.encoder}
+                      </span>
+                      <span className="mono" style={{ color: 'var(--text-secondary)', fontSize: 11.5 }}>
+                        {item.usable
+                          ? `Usable · ${item.fps ?? '—'} fps${
+                              item.speedFactor !== undefined ? ` (${item.speedFactor}x)` : ''
+                            }`
+                          : `Unavailable · ${item.errorReason ?? 'Init failed'}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

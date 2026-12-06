@@ -1018,3 +1018,54 @@ export function validateHistoryExportFormat(format: unknown): HistoryExportForma
   }
   return assertEnum(format, 'format', HISTORY_EXPORT_FORMATS);
 }
+
+export const BENCHMARKABLE_VIDEO_ENCODERS: ReadonlySet<string> = new Set([
+  'libx264',
+  'libx265',
+  'libvpx-vp9',
+  'libaom-av1',
+  'h264_nvenc',
+  'hevc_nvenc',
+  'av1_nvenc',
+  'h264_qsv',
+  'hevc_qsv',
+  'av1_qsv',
+  'h264_amf',
+  'hevc_amf',
+  'av1_amf',
+  'h264_vaapi',
+  'hevc_vaapi',
+  'h264_videotoolbox',
+  'hevc_videotoolbox',
+]);
+
+/**
+ * Validates `ffmpeg:benchmark-encoders` input array against a strict video encoder allowlist.
+ */
+export function validateBenchmarkEncodersInput(raw: unknown): string[] | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (!Array.isArray(raw)) {
+    throw new IpcValidationError('INVALID_PAYLOAD', 'encoders must be an array.');
+  }
+  if (raw.length > 20) {
+    throw new IpcValidationError('OUT_OF_RANGE', 'encoders exceeds maximum of 20 items.');
+  }
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < raw.length; i += 1) {
+    const val = raw[i];
+    if (typeof val !== 'string' || !BENCHMARKABLE_VIDEO_ENCODERS.has(val)) {
+      throw new IpcValidationError(
+        'INVALID_ENUM',
+        `Unsupported benchmark encoder at index ${i}.`
+      );
+    }
+    if (!seen.has(val)) {
+      seen.add(val);
+      unique.push(val);
+    }
+  }
+  return unique;
+}

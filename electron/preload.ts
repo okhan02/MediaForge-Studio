@@ -27,6 +27,9 @@ const api: MediaForgeApi = {
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) =>
     ipcRenderer.invoke('ffmpeg:detect', overrideSettings),
 
+  benchmarkEncoders: (encoders?: string[]) =>
+    ipcRenderer.invoke('ffmpeg:benchmark-encoders', encoders),
+
   probeFile: (filePath: string) => ipcRenderer.invoke('ffmpeg:probe', filePath),
 
   registerPreviewMedia: (filePath: string) =>

@@ -23,7 +23,7 @@ export interface EncoderInfo {
   codec: string;
   type: 'video' | 'audio' | 'subtitle';
   hardware: boolean;
-  vendor?: 'nvidia' | 'intel' | 'amd' | 'software';
+  vendor?: 'nvidia' | 'intel' | 'amd' | 'vaapi' | 'apple' | 'software';
   description: string;
 }
 
@@ -36,8 +36,24 @@ export interface FfmpegEnvironment {
     nvenc: boolean;
     qsv: boolean;
     amf: boolean;
+    vaapi?: boolean;
+    videotoolbox?: boolean;
   };
   checkedAt: string;
+}
+
+export interface EncoderBenchmarkResult {
+  encoder: string;
+  usable: boolean;
+  fps?: number;
+  speedFactor?: number;
+  elapsedMs: number;
+  errorReason?: string;
+}
+
+export interface BenchmarkEncodersResult {
+  testedAt: string;
+  results: EncoderBenchmarkResult[];
 }
 
 export type MetadataProvenance =
@@ -543,6 +559,7 @@ export interface MediaForgeApi {
   openDirectory: () => Promise<string | null>;
   saveFile: (defaultPath?: string) => Promise<string | null>;
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) => Promise<FfmpegEnvironment>;
+  benchmarkEncoders?: (encoders?: string[]) => Promise<BenchmarkEncodersResult>;
   probeFile: (filePath: string) => Promise<MediaProbeResult>;
   registerPreviewMedia: (filePath: string) => Promise<PreviewMediaRegistration>;
   getPreviewWaveform: (filePath: string, bucketCount?: number) => Promise<PreviewWaveformResult>;

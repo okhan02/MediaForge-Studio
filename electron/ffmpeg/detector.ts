@@ -4,10 +4,13 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import type {
   AppSettings,
+  BenchmarkEncodersResult,
   BinaryStatus,
+  EncoderBenchmarkResult,
   EncoderInfo,
   FfmpegEnvironment,
 } from '../../shared/types';
+import { BENCHMARKABLE_VIDEO_ENCODERS } from '../security/ipcValidator';
 
 const execFileAsync = promisify(execFile);
 
@@ -27,6 +30,10 @@ const RELEVANT_ENCODERS = new Set<string>([
   'h264_amf',
   'hevc_amf',
   'av1_amf',
+  'h264_vaapi',
+  'hevc_vaapi',
+  'h264_videotoolbox',
+  'hevc_videotoolbox',
   'aac',
   'libmp3lame',
   'libopus',
@@ -112,6 +119,12 @@ export function parseEncodersOutput(output: string): EncoderInfo[] {
       hardware = true;
     } else if (name.endsWith('_amf')) {
       vendor = 'amd';
+      hardware = true;
+    } else if (name.endsWith('_vaapi')) {
+      vendor = 'vaapi';
+      hardware = true;
+    } else if (name.endsWith('_videotoolbox')) {
+      vendor = 'apple';
       hardware = true;
     }
 
@@ -284,7 +297,159 @@ export async function detectFfmpegEnvironment(
       nvenc: encoders.some((e) => e.name.endsWith('_nvenc')),
       qsv: encoders.some((e) => e.name.endsWith('_qsv')),
       amf: encoders.some((e) => e.name.endsWith('_amf')),
+      vaapi: encoders.some((e) => e.name.endsWith('_vaapi')),
+      videotoolbox: encoders.some((e) => e.name.endsWith('_videotoolbox')),
     },
     checkedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Parses FFmpeg `-progress pipe:1` output from a synthetic benchmark run.
+ */
+export function parseBenchmarkProgress(
+  stdout: string,
+  elapsedMs: number
+): { fps?: number; speedFactor?: number } {
+  let lastFrame: number | undefined;
+  let lastFps: number | undefined;
+  let lastSpeed: number | undefined;
+
+  for (const rawLine of stdout.split(/\r?\n/)) {
+    const idx = rawLine.indexOf('=');
+    if (idx <= 0) continue;
+    const key = rawLine.slice(0, idx).trim();
+    const val = rawLine.slice(idx + 1).trim();
+    if (!val || val === 'N/A') continue;
+
+    if (key === 'frame') {
+      const n = Number.parseInt(val, 10);
+      if (Number.isFinite(n) && n > 0) lastFrame = n;
+    } else if (key === 'fps') {
+      const n = Number.parseFloat(val);
+      if (Number.isFinite(n) && n > 0) lastFps = Math.round(n * 10) / 10;
+    } else if (key === 'speed') {
+      const m = val.match(/([0-9]+(?:\.[0-9]+)?)/);
+      if (m) {
+        const n = Number.parseFloat(m[1]);
+        if (Number.isFinite(n) && n > 0) lastSpeed = Math.round(n * 100) / 100;
+      }
+    }
+  }
+
+  if (lastFps === undefined && lastFrame !== undefined && elapsedMs > 0) {
+    lastFps = Math.round((lastFrame / (elapsedMs / 1000)) * 10) / 10;
+  }
+
+  return { fps: lastFps, speedFactor: lastSpeed };
+}
+
+/**
+ * Extracts a concise single-line failure reason from FFmpeg benchmark stderr/error text.
+ */
+export function extractBenchmarkErrorReason(stderr: string): string {
+  const lines = stderr
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  if (lines.length === 0) {
+    return 'Encoder initialization failed.';
+  }
+  const preferred =
+    lines.find((l) =>
+      /(?:cannot|failed|error|unsupported|unavailable|no .* device|not found)/i.test(l)
+    ) ?? lines[0];
+  return preferred.length > 220 ? `${preferred.slice(0, 217)}...` : preferred;
+}
+
+/**
+ * Benchmarks candidate video encoders using an in-memory synthetic `lavfi` stream
+ * (`-f null -`) with zero user-file reads or disk writes.
+ */
+export async function benchmarkEncoders(
+  ffmpegPath: string,
+  encoders: readonly string[],
+  availableEncoders?: readonly EncoderInfo[]
+): Promise<BenchmarkEncodersResult> {
+  const availableSet = availableEncoders
+    ? new Set(availableEncoders.map((e) => e.name))
+    : null;
+  const results: EncoderBenchmarkResult[] = [];
+
+  for (const encoder of encoders) {
+    if (!BENCHMARKABLE_VIDEO_ENCODERS.has(encoder)) {
+      results.push({
+        encoder,
+        usable: false,
+        elapsedMs: 0,
+        errorReason: `Unsupported benchmark encoder "${encoder}".`,
+      });
+      continue;
+    }
+
+    if (availableSet && !availableSet.has(encoder)) {
+      results.push({
+        encoder,
+        usable: false,
+        elapsedMs: 0,
+        errorReason: 'Encoder is not compiled into this FFmpeg binary.',
+      });
+      continue;
+    }
+
+    const startMs = Date.now();
+    try {
+      const { stdout } = await execFileAsync(
+        ffmpegPath,
+        [
+          '-v',
+          'error',
+          '-progress',
+          'pipe:1',
+          '-f',
+          'lavfi',
+          '-i',
+          'testsrc2=duration=1.5:size=1280x720:rate=30',
+          '-c:v',
+          encoder,
+          '-f',
+          'null',
+          '-',
+        ],
+        {
+          timeout: 10000,
+          maxBuffer: 2 * 1024 * 1024,
+          windowsHide: true,
+        }
+      );
+      const elapsedMs = Math.max(1, Date.now() - startMs);
+      const parsed = parseBenchmarkProgress(stdout ?? '', elapsedMs);
+      results.push({
+        encoder,
+        usable: true,
+        fps: parsed.fps ?? Math.round((45 / (elapsedMs / 1000)) * 10) / 10,
+        speedFactor: parsed.speedFactor,
+        elapsedMs,
+      });
+    } catch (err) {
+      const elapsedMs = Math.max(1, Date.now() - startMs);
+      const stderr =
+        err && typeof err === 'object' && 'stderr' in err && typeof err.stderr === 'string'
+          ? err.stderr
+          : err instanceof Error
+          ? err.message
+          : String(err);
+      results.push({
+        encoder,
+        usable: false,
+        elapsedMs,
+        errorReason: extractBenchmarkErrorReason(stderr),
+      });
+    }
+  }
+
+  return {
+    testedAt: new Date().toISOString(),
+    results,
   };
 }

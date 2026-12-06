@@ -14,6 +14,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import type {
   AppSettings,
+  BenchmarkEncodersResult,
   BuiltCommand,
   CustomPreset,
   FfmpegEnvironment,
@@ -33,7 +34,7 @@ import type {
 } from '../shared/types';
 import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } from '../shared/recipes';
 import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
-import { detectFfmpegEnvironment } from './ffmpeg/detector';
+import { benchmarkEncoders, detectFfmpegEnvironment } from './ffmpeg/detector';
 import { PreviewProcessManager } from './ffmpeg/previewManager';
 import {
   MAX_THUMBNAIL_COUNT,
@@ -67,8 +68,10 @@ import {
 } from './security/mediaProtocol';
 import {
   assertAuthorizedSender,
+  BENCHMARKABLE_VIDEO_ENCODERS,
   isAuthorizedSenderFrame,
   sanitizeIpcError,
+  validateBenchmarkEncodersInput,
   validateBuildCommandOptions,
   validateEnqueueItems,
   validateHistoryEntryId,
@@ -356,6 +359,29 @@ function registerIpcHandlers(): void {
       const validatedOverride =
         overrideSettings !== undefined ? validateSettingsPatch(overrideSettings) : undefined;
       return getEnvironment(validatedOverride, true);
+    }
+  );
+
+  registerSecureHandler(
+    'ffmpeg:benchmark-encoders',
+    async (_event, encoders?: string[]): Promise<BenchmarkEncodersResult> => {
+      const validatedEncoders = validateBenchmarkEncodersInput(encoders);
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        throw new Error(
+          env.ffmpeg.error ?? 'ffmpeg executable is not available. Check Settings.'
+        );
+      }
+      const detectedVideoEncoders = env.encoders
+        .filter((e) => e.type === 'video' && BENCHMARKABLE_VIDEO_ENCODERS.has(e.name))
+        .map((e) => e.name);
+      const targets =
+        validatedEncoders && validatedEncoders.length > 0
+          ? validatedEncoders
+          : detectedVideoEncoders.length > 0
+          ? detectedVideoEncoders
+          : ['libx264', 'h264_nvenc', 'h264_qsv', 'h264_amf'];
+      return benchmarkEncoders(env.ffmpeg.path, targets, env.encoders);
     }
   );
 
@@ -761,6 +787,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let audioJob = null;
         let previewWaveform = null;
         let previewThumbnails = null;
+        let benchmarkResult = null;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -989,6 +1016,11 @@ async function runE2eVerification(reportPath: string): Promise<void> {
               const found = all.find((j) => j.id === audioJobId);
               return found && found.status === 'completed' ? found : null;
             }, 'Audio fade job completion', 60000);
+
+            // 8. R14-A Synthetic encoder benchmark for libx264
+            if (typeof api.benchmarkEncoders === 'function') {
+              benchmarkResult = await api.benchmarkEncoders(['libx264']);
+            }
           } finally {
             unsubProgress();
             unsubQueue();
@@ -1011,6 +1043,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           audioJob,
           previewWaveform,
           previewThumbnails,
+          benchmarkResult,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -1081,6 +1114,12 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           scriptResult?.audioJob?.status === 'completed' &&
           Boolean(scriptResult?.audioJob?.verification?.verified)
         : true,
+      benchmarkVerified:
+        Array.isArray(scriptResult?.benchmarkResult?.results) &&
+        scriptResult.benchmarkResult.results.length === 1 &&
+        scriptResult.benchmarkResult.results[0]?.encoder === 'libx264' &&
+        scriptResult.benchmarkResult.results[0]?.usable === true &&
+        Number(scriptResult.benchmarkResult.results[0]?.fps ?? 0) > 0,
     };
 
     passed = Object.values(assertions).every(Boolean);
