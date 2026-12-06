@@ -1,0 +1,56 @@
+---
+import { withBase } from '../data/navigation';
+
+const root = '/assets/workflow/';
+---
+
+<div class="mf-quality-grid">
+  <figure class="mf-compare mf-panel">
+    <div class="mf-panel-heading">
+      <h3>Source vs. compressed</h3>
+      <span>960 × 540</span>
+    </div>
+    <div class="mf-compare-stage" id="quality-stage">
+      <img src={withBase(root + 'testsrc2-compressed.webp')} width="960" height="540" loading="lazy" alt="Compressed H.264 frame with colored blocks and fine patterns" />
+      <img class="mf-compare-source" src={withBase(root + 'testsrc2-source.webp')} width="960" height="540" loading="lazy" alt="Original FFmpeg test pattern frame" />
+      <span class="mf-compare-label mf-compare-label-start" aria-hidden="true">Source</span>
+      <span class="mf-compare-label mf-compare-label-end" aria-hidden="true">H.264</span>
+      <span class="mf-compare-divider" aria-hidden="true"><span>↔</span></span>
+      <input id="quality-split" class="mf-compare-input" type="range" min="0" max="100" value="50" aria-label="Percentage of the source frame shown" />
+    </div>
+    <dl class="mf-quality-metrics">
+      <div><dt>SSIM</dt><dd>0.9867</dd></div>
+      <div><dt>PSNR</dt><dd>39.97 dB</dd></div>
+      <div><dt>VMAF</dt><dd>90.48</dd></div>
+    </dl>
+    <figcaption>Drag the divider or use the arrow keys. Scores are from one FFmpeg <code>testsrc2</code> frame encoded with H.264 at CRF 38. The sample demonstrates the metrics. VMAF in the desktop app requires a compatible FFmpeg build.</figcaption>
+  </figure>
+  <article class="mf-queue mf-panel">
+    <div class="mf-panel-heading">
+      <h3>Queue concurrency</h3>
+      <span>Capacity</span>
+    </div>
+    <p>Choose how many jobs run at once. The queue holds the rest until a slot opens.</p>
+    <div class="mf-queue-capacity">
+      <span>CPU encoding</span><strong>Up to 4 jobs</strong>
+      <div class="mf-queue-meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    </div>
+    <div class="mf-queue-capacity mf-queue-hardware">
+      <span>Hardware encoding</span><strong>Up to 2 jobs</strong>
+      <div class="mf-queue-meter" aria-hidden="true"><span></span><span></span></div>
+    </div>
+    <p class="mf-queue-note">Encoder benchmarks use synthetic FFmpeg input to compare performance without reading your media.</p>
+  </article>
+</div>
+
+<script>
+  const split = document.querySelector<HTMLInputElement>('#quality-split');
+  const stage = document.querySelector<HTMLElement>('#quality-stage');
+  const updateSplit = () => {
+    if (!split || !stage) return;
+    stage.style.setProperty('--split', `${split.value}%`);
+    split.setAttribute('aria-valuetext', `${split.value}% source, ${100 - split.valueAsNumber}% compressed`);
+  };
+  split?.addEventListener('input', updateSplit);
+  updateSplit();
+</script>

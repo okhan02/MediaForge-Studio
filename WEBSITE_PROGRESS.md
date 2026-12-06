@@ -257,3 +257,11 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - Local browser check: PASS; selected Overview text and fill have contrasting colors, hover treatment is distinct, toggle changed both themes, and dark preference persisted after navigating from docs to a marketing page.
 - `git diff --check`: PASS.
 - Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); implementation commit `e2591e3` is pushed to `origin`; PR #22 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/22. No merge or deployment was performed. Local browser preview used port `4334`; it is not the public deployment.
+
+## Homepage Workflow Showcase — 2026-12-07
+
+- Plan: apply the slate/cyan Night and alabaster/cobalt Day palettes, build interactive visuals for the five homepage sections, and capture the built site for owner review before merge.
+- Replaced the static workflow list with four selectable steps, an animated flow, and a copyable command excerpt. Added feature illustrations, a keyboard-operable quality comparison, CPU and hardware queue capacity indicators, and a clearly labeled planned v0.5.0 node-graph concept.
+- The comparison uses one 960 × 540 `testsrc2` frame and its H.264 CRF 38 encode. FFmpeg measured SSIM 0.986741, PSNR 39.970531 dB, and VMAF 90.479178 for that sample.
+- Added a screenshot viewer with native-size zoom, numbered annotations, and a Day/Night frame. The homepage uses a 13.17-second WebM/AV1 loop with an MP4/H.264 fallback and a WebP poster. Both the screenshot and walkthrough are labeled v0.2.0. No v0.4.0 capture was available in the website source or release assets.
+- Verification: `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The build produced 20 pages, and the accessibility script verified 26 theme contrast pairs. The browser check covered desktop and a 360 px viewport, copy, slider keyboard controls, screenshot zoom and annotation, Escape and focus return, theme persistence into docs, reduced motion, and playback in both encodings. npm reported eight dependency audit findings and three blocked install scripts.
