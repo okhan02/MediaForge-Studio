@@ -16,7 +16,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             property: 'og:image',
-            content: 'https://okhan02.github.io/MediaForge-Studio/banner.jpg',
+            content: 'https://okhan02.github.io/MediaForge-Studio/assets/glassbox-workflow.jpg',
           },
         },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
@@ -24,7 +24,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             name: 'twitter:image',
-            content: 'https://okhan02.github.io/MediaForge-Studio/banner.jpg',
+            content: 'https://okhan02.github.io/MediaForge-Studio/assets/glassbox-workflow.jpg',
           },
         },
       ],

@@ -18,8 +18,8 @@ const canonicalUrl = Astro.site
   ? new URL(Astro.url.pathname, Astro.site).toString()
   : `https://okhan02.github.io${Astro.url.pathname}`;
 const ogImageUrl = Astro.site
-  ? new URL(withBase('/banner.jpg'), Astro.site).toString()
-  : 'https://okhan02.github.io/MediaForge-Studio/banner.jpg';
+  ? new URL(withBase('/assets/glassbox-workflow.jpg'), Astro.site).toString()
+  : 'https://okhan02.github.io/MediaForge-Studio/assets/glassbox-workflow.jpg';
 const pathParts = Astro.url.pathname.split('/').filter(Boolean);
 const pageName = pathParts.length > 1 ? pathParts.at(-1) : 'home';
 ---
