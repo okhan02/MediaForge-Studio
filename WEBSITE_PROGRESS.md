@@ -257,3 +257,10 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - Local browser check: PASS; selected Overview text and fill have contrasting colors, hover treatment is distinct, toggle changed both themes, and dark preference persisted after navigating from docs to a marketing page.
 - `git diff --check`: PASS.
 - Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); implementation commit `e2591e3` is pushed to `origin`; PR #22 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/22. No merge or deployment was performed. Local browser preview used port `4334`; it is not the public deployment.
+
+## Glass-Box Workflow Hero and Social Banner
+
+- Replaced the homepage workflow card with an illustrated glass workbench and selectable command text. Added a 1200 × 630 JPEG for link previews on public pages and documentation.
+- Kept the artwork's original 1752 × 897 dimensions for the 136 KiB WebP hero. The separate 7680 × 3932 download was upscaled from the generated master.
+- Verification: `npm ci` PASS (366 packages installed, eight audit findings reported, three install scripts blocked by the existing policy); `npm run check:releases` PASS; `npm run check:docs` PASS; `npm run check:demos` PASS; `npm run build` PASS (20 pages); `npm run check:a11y` PASS (10 contrast pairs and 20 pages); `git diff --check` PASS.
+- The built homepage loaded the artwork in both themes at desktop and 360 px mobile widths. The homepage and docs advertised the same social image, which loaded at the advertised dimensions.
