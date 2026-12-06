@@ -16,6 +16,7 @@ import type {
   MediaProbeResult,
   OperationConfig,
   PreviewMediaRegistration,
+  PreviewThumbnailItem,
   VideoTransformConfig,
 } from '../../shared/types';
 import {
@@ -83,6 +84,8 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [ffplayStatus, setFfplayStatus] = useState<string | null>(null);
+  const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
+  const [thumbnails, setThumbnails] = useState<PreviewThumbnailItem[]>([]);
   const [videoDims, setVideoDims] = useState<{ width: number; height: number }>({
     width: probeResult?.videoStreams[0]?.width ?? 0,
     height: probeResult?.videoStreams[0]?.height ?? 0,
@@ -240,6 +243,8 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
     setRegistration(null);
     setPreviewError(null);
     setFfplayStatus(null);
+    setWaveformPeaks([]);
+    setThumbnails([]);
     setIsPlaying(false);
     setIsPlayingSelection(false);
     setCurrentTime(0);
@@ -276,6 +281,48 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
       cancelled = true;
     };
   }, [inputPath]);
+
+  useEffect(() => {
+    const trimmed = inputPath.trim();
+    if (!trimmed) return;
+    let cancelled = false;
+
+    const hasAudio = !probeResult || probeResult.audioStreams.length > 0;
+    if (hasAudio && typeof window.mediaforge.getPreviewWaveform === 'function') {
+      window.mediaforge
+        .getPreviewWaveform(trimmed, 100)
+        .then((res) => {
+          if (!cancelled && Array.isArray(res?.peaks)) {
+            setWaveformPeaks(res.peaks);
+          }
+        })
+        .catch(() => {
+          // Non-blocking preview waveform failure
+        });
+    }
+
+    const dur = probeResult?.format.durationSec ?? 0;
+    if (
+      !isAudioOnly &&
+      dur > 0 &&
+      typeof window.mediaforge.getPreviewThumbnails === 'function'
+    ) {
+      window.mediaforge
+        .getPreviewThumbnails(trimmed, dur, 8)
+        .then((items) => {
+          if (!cancelled && Array.isArray(items)) {
+            setThumbnails(items);
+          }
+        })
+        .catch(() => {
+          // Non-blocking preview thumbnail failure
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [inputPath, isAudioOnly, probeResult]);
 
   const handleTogglePlay = async () => {
     const el = mediaRef.current;
@@ -641,6 +688,58 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
               data-testid="preview-timeline-playhead"
             />
           </div>
+
+          {thumbnails.length > 0 && (
+            <div className="preview-thumbnail-strip" data-testid="preview-thumbnail-strip">
+              {thumbnails.map((thumb) => (
+                <button
+                  key={thumb.timeSec}
+                  type="button"
+                  className="preview-thumb-btn"
+                  title={`Seek to ${formatMediaTimestamp(thumb.timeSec)}`}
+                  onClick={() => {
+                    const el = mediaRef.current;
+                    if (!el) return;
+                    setIsPlayingSelection(false);
+                    el.currentTime = thumb.timeSec;
+                    setCurrentTime(thumb.timeSec);
+                  }}
+                >
+                  <img
+                    src={thumb.dataUrl}
+                    alt={`Frame at ${formatMediaTimestamp(thumb.timeSec)}`}
+                    className="preview-thumb-img"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {waveformPeaks.length > 0 && (
+            <svg
+              className="preview-waveform"
+              viewBox={`0 0 ${waveformPeaks.length * 4} 36`}
+              preserveAspectRatio="none"
+              aria-label="Audio waveform"
+              data-testid="preview-waveform-svg"
+            >
+              {waveformPeaks.map((peak, idx) => {
+                const h = Math.max(2, Math.round(peak * 32));
+                const y = Math.round((36 - h) / 2);
+                return (
+                  <rect
+                    key={idx}
+                    x={idx * 4}
+                    y={y}
+                    width={2.5}
+                    height={h}
+                    rx={1}
+                    fill="currentColor"
+                  />
+                );
+              })}
+            </svg>
+          )}
 
           <div className="preview-controls" data-testid="preview-controls">
             <button

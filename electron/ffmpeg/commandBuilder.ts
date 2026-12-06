@@ -679,6 +679,24 @@ export function buildFfmpegCommand(
         });
       }
     }
+  } else if (
+    config.audio.streamIndex !== undefined &&
+    config.audio.codec !== 'none'
+  ) {
+    if (
+      typeof config.audio.streamIndex !== 'number' ||
+      !Number.isInteger(config.audio.streamIndex) ||
+      config.audio.streamIndex < 0
+    ) {
+      addError('INVALID_AUDIO_STREAM_INDEX', 'Audio stream index must be a non-negative integer.');
+    } else {
+      args.push('-map', '0:v:0?', '-map', `0:a:${config.audio.streamIndex}?`);
+      explanations.push({
+        flag: `-map 0:v:0? -map 0:a:${config.audio.streamIndex}?`,
+        description: `Select primary video stream and audio track #${config.audio.streamIndex}.`,
+        category: 'audio',
+      });
+    }
   }
 
   // Video filters
@@ -1051,6 +1069,51 @@ export function buildFfmpegCommand(
   }
 
   const afFilters: string[] = [];
+  if (config.audio.volume !== undefined && config.audio.volume !== 1) {
+    if (!isFiniteInRange(config.audio.volume, 0, 5)) {
+      addError('INVALID_AUDIO_VOLUME', 'Audio volume multiplier must be a finite number between 0 and 5.');
+    } else {
+      afFilters.push(`volume=${config.audio.volume}`);
+    }
+  }
+
+  if (config.audio.fadeInSec !== undefined && config.audio.fadeInSec > 0) {
+    if (!isFiniteInRange(config.audio.fadeInSec, 0, 3600)) {
+      addError('INVALID_AUDIO_FADE', 'Audio fade-in duration must be between 0 and 3600 seconds.');
+    } else {
+      afFilters.push(`afade=t=in:st=0:d=${config.audio.fadeInSec}`);
+    }
+  }
+
+  if (config.audio.fadeOutSec !== undefined && config.audio.fadeOutSec > 0) {
+    if (!isFiniteInRange(config.audio.fadeOutSec, 0, 3600)) {
+      addError('INVALID_AUDIO_FADE', 'Audio fade-out duration must be between 0 and 3600 seconds.');
+    } else {
+      const metaDur = config.sourceMeta?.durationSec;
+      let effDuration =
+        typeof metaDur === 'number' && Number.isFinite(metaDur) && metaDur > 0 ? metaDur : undefined;
+      if (config.trim?.enabled) {
+        const s = config.trim.start?.trim() ? parseTimestampToSec(config.trim.start) : 0;
+        const e = config.trim.end?.trim() ? parseTimestampToSec(config.trim.end) : effDuration ?? null;
+        if (s !== null && e !== null && e > s) {
+          effDuration = e - s;
+        }
+      }
+      if (effDuration === undefined || effDuration <= 0) {
+        addError(
+          'FADE_OUT_REQUIRES_DURATION',
+          'Audio fade-out requires a known media or trimmed duration.'
+        );
+      } else {
+        const outStart = Math.max(
+          0,
+          Math.round((effDuration - config.audio.fadeOutSec) * 1000) / 1000
+        );
+        afFilters.push(`afade=t=out:st=${outStart}:d=${config.audio.fadeOutSec}`);
+      }
+    }
+  }
+
   if (config.audio.loudnorm) {
     const ln = audioExtra.loudnormParams;
     const lnI = ln?.i ?? -16;
@@ -1080,7 +1143,7 @@ export function buildFfmpegCommand(
   if (afFilters.length > 0 && (config.audio.codec === 'copy' || config.audio.codec === 'none')) {
     addError(
       'AUDIO_FILTER_WITH_COPY',
-      'Audio filters (loudnorm, speed) require re-encoding and cannot be used with -c:a copy or -an.'
+      'Audio filters (volume, fade, loudnorm, speed) require re-encoding and cannot be used with -c:a copy or -an.'
     );
   }
 

@@ -204,6 +204,7 @@ function main() {
       'subtitleCommandValid',
       'batchEncodeVerified',
       'transformEncodeVerified',
+      'audioEnhancementsVerified',
     ];
 
     for (const key of requiredAssertions) {

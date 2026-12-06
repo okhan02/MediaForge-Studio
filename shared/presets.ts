@@ -405,9 +405,36 @@ export function validatePresetConfigPatch(
     const aObj = assertPlainObject(obj.audio, 'configPatch.audio');
     result.audio = {
       codec: assertEnum(aObj.codec, 'configPatch.audio.codec', AUDIO_CODECS),
+      streamIndex:
+        aObj.streamIndex !== undefined
+          ? (() => {
+              const idx = assertFiniteNumberInRange(
+                aObj.streamIndex,
+                'configPatch.audio.streamIndex',
+                0,
+                255
+              );
+              if (!Number.isInteger(idx)) {
+                throw new PresetValidationError('configPatch.audio.streamIndex must be an integer.');
+              }
+              return idx;
+            })()
+          : undefined,
       bitrateKbps:
         aObj.bitrateKbps !== undefined
           ? assertFiniteNumberInRange(aObj.bitrateKbps, 'configPatch.audio.bitrateKbps', 8, 2048)
+          : undefined,
+      volume:
+        aObj.volume !== undefined
+          ? assertFiniteNumberInRange(aObj.volume, 'configPatch.audio.volume', 0, 5)
+          : undefined,
+      fadeInSec:
+        aObj.fadeInSec !== undefined
+          ? assertFiniteNumberInRange(aObj.fadeInSec, 'configPatch.audio.fadeInSec', 0, 3600)
+          : undefined,
+      fadeOutSec:
+        aObj.fadeOutSec !== undefined
+          ? assertFiniteNumberInRange(aObj.fadeOutSec, 'configPatch.audio.fadeOutSec', 0, 3600)
           : undefined,
       loudnorm:
         aObj.loudnorm !== undefined

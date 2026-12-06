@@ -24,6 +24,8 @@ import type {
   PresetExportResult,
   PresetImportResult,
   PreviewMediaRegistration,
+  PreviewThumbnailItem,
+  PreviewWaveformResult,
   ProcessingHistoryEntry,
   QueueJob,
   SavePresetInput,
@@ -33,6 +35,12 @@ import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } fr
 import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
 import { detectFfmpegEnvironment } from './ffmpeg/detector';
 import { PreviewProcessManager } from './ffmpeg/previewManager';
+import {
+  MAX_THUMBNAIL_COUNT,
+  MAX_WAVEFORM_BUCKETS,
+  extractAudioWaveformPeaks,
+  extractTimelineThumbnails,
+} from './ffmpeg/previewAssets';
 import { probeFile } from './ffmpeg/prober';
 import { JobQueueManager } from './ffmpeg/runner';
 import {
@@ -380,6 +388,47 @@ function registerIpcHandlers(): void {
   );
 
   registerSecureHandler(
+    'preview:waveform',
+    async (_event, filePath: string, bucketCount?: number): Promise<PreviewWaveformResult> => {
+      const validatedPath = validateMediaFilePath(filePath);
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        return { peaks: [] };
+      }
+      const safeBuckets =
+        typeof bucketCount === 'number' && Number.isFinite(bucketCount)
+          ? Math.max(8, Math.min(MAX_WAVEFORM_BUCKETS, Math.floor(bucketCount)))
+          : 120;
+      const peaks = await extractAudioWaveformPeaks(env.ffmpeg.path, validatedPath, safeBuckets);
+      return { peaks };
+    }
+  );
+
+  registerSecureHandler(
+    'preview:thumbnails',
+    async (
+      _event,
+      filePath: string,
+      durationSec: number,
+      count?: number
+    ): Promise<PreviewThumbnailItem[]> => {
+      const validatedPath = validateMediaFilePath(filePath);
+      if (typeof durationSec !== 'number' || !Number.isFinite(durationSec) || durationSec <= 0) {
+        return [];
+      }
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        return [];
+      }
+      const safeCount =
+        typeof count === 'number' && Number.isFinite(count)
+          ? Math.max(1, Math.min(MAX_THUMBNAIL_COUNT, Math.floor(count)))
+          : 8;
+      return extractTimelineThumbnails(env.ffmpeg.path, validatedPath, durationSec, safeCount);
+    }
+  );
+
+  registerSecureHandler(
     'ffmpeg:preview-ffplay',
     async (
       _event,
@@ -709,6 +758,9 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let subtitleBuiltCommand = null;
         let completedJob = null;
         let transformJob = null;
+        let audioJob = null;
+        let previewWaveform = null;
+        let previewThumbnails = null;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -903,6 +955,40 @@ async function runE2eVerification(reportPath: string): Promise<void> {
               const found = all.find((j) => j.id === transformJobId);
               return found && found.status === 'completed' ? found : null;
             }, 'Transform job completion', 60000);
+
+            // 7. R13-D Waveform, thumbnails, and audio volume/fade encode
+            previewWaveform = await api.getPreviewWaveform(mediaPath, 32);
+            previewThumbnails = await api.getPreviewThumbnails(
+              mediaPath,
+              probeResult.format.durationSec,
+              4
+            );
+
+            const enqueuedAudio = await api.enqueueJobs([
+              {
+                label: 'E2E Audio Volume + Fade',
+                config: {
+                  ...configWithMeta,
+                  outputFileName: 'sample_audio_fade',
+                  video: { ...configWithMeta.video, codec: 'copy' },
+                  audio: {
+                    codec: 'aac',
+                    bitrateKbps: 128,
+                    streamIndex: 0,
+                    volume: 1.5,
+                    fadeInSec: 0.5,
+                    fadeOutSec: 0.5,
+                  },
+                },
+              },
+            ]);
+            const audioJobId = enqueuedAudio[0]?.id;
+            await api.startQueue();
+            audioJob = await waitFor(async () => {
+              const all = await api.getJobs();
+              const found = all.find((j) => j.id === audioJobId);
+              return found && found.status === 'completed' ? found : null;
+            }, 'Audio fade job completion', 60000);
           } finally {
             unsubProgress();
             unsubQueue();
@@ -922,6 +1008,9 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           subtitleBuiltCommand,
           completedJob,
           transformJob,
+          audioJob,
+          previewWaveform,
+          previewThumbnails,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -983,6 +1072,14 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         ? scriptResult?.transformJob?.status === 'completed' &&
           Boolean(scriptResult?.transformJob?.verification?.verified) &&
           scriptResult?.transformJob?.verification?.resolution === '200x320'
+        : true,
+      audioEnhancementsVerified: e2eMediaPath
+        ? Array.isArray(scriptResult?.previewWaveform?.peaks) &&
+          scriptResult.previewWaveform.peaks.length > 0 &&
+          Array.isArray(scriptResult?.previewThumbnails) &&
+          scriptResult.previewThumbnails.length > 0 &&
+          scriptResult?.audioJob?.status === 'completed' &&
+          Boolean(scriptResult?.audioJob?.verification?.verified)
         : true,
     };
 

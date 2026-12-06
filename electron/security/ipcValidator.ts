@@ -729,11 +729,32 @@ export function validateOperationConfig(
   };
 
   const audioObj = assertPlainObject(obj.audio, 'config.audio');
+  let streamIndex: number | undefined;
+  if (audioObj.streamIndex !== undefined) {
+    const idx = assertFiniteNumberInRange(audioObj.streamIndex, 'config.audio.streamIndex', 0, 255);
+    if (!Number.isInteger(idx)) {
+      throw new IpcValidationError('OUT_OF_RANGE', 'config.audio.streamIndex must be a finite integer.');
+    }
+    streamIndex = idx;
+  }
   const audio: OperationConfig['audio'] = {
     codec: assertEnum(audioObj.codec, 'config.audio.codec', AUDIO_CODECS),
+    streamIndex,
     bitrateKbps:
       audioObj.bitrateKbps !== undefined
         ? assertFiniteNumberInRange(audioObj.bitrateKbps, 'config.audio.bitrateKbps', 8, 2048)
+        : undefined,
+    volume:
+      audioObj.volume !== undefined
+        ? assertFiniteNumberInRange(audioObj.volume, 'config.audio.volume', 0, 5)
+        : undefined,
+    fadeInSec:
+      audioObj.fadeInSec !== undefined
+        ? assertFiniteNumberInRange(audioObj.fadeInSec, 'config.audio.fadeInSec', 0, 3600)
+        : undefined,
+    fadeOutSec:
+      audioObj.fadeOutSec !== undefined
+        ? assertFiniteNumberInRange(audioObj.fadeOutSec, 'config.audio.fadeOutSec', 0, 3600)
         : undefined,
     loudnorm:
       audioObj.loudnorm !== undefined

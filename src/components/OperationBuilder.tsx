@@ -1829,6 +1829,139 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                 Loudness normalize (<code className="mono">loudnorm=I=-16:TP=-1.5:LRA=11</code>)
               </span>
             </label>
+
+            {config.audio.codec !== 'none' && (
+              <div className="stack-sm">
+                {(probeResult?.audioStreams.length ?? 0) > 0 && (
+                  <div className="field">
+                    <label className="field-label" htmlFor="builder-audio-stream-index">
+                      Audio Track
+                    </label>
+                    <select
+                      id="builder-audio-stream-index"
+                      className="select"
+                      value={
+                        config.audio.streamIndex !== undefined
+                          ? String(config.audio.streamIndex)
+                          : ''
+                      }
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        onChange((prev) => ({
+                          ...prev,
+                          audio: {
+                            ...prev.audio,
+                            streamIndex: raw === '' ? undefined : Number.parseInt(raw, 10),
+                          },
+                        }));
+                      }}
+                      data-testid="builder-audio-stream-index"
+                    >
+                      <option value="">Default / All Mapped Audio</option>
+                      {probeResult?.audioStreams.map((stream, audioIdx) => (
+                        <option key={stream.index} value={String(audioIdx)}>
+                          Track #{audioIdx} ({stream.codecName}
+                          {stream.language ? ` · ${stream.language}` : ''}
+                          {stream.channels ? ` · ${stream.channels}ch` : ''})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="grid-3">
+                  <div className="field">
+                    <label className="field-label" htmlFor="builder-audio-volume">
+                      Volume ({(config.audio.volume ?? 1).toFixed(1)}×)
+                    </label>
+                    <input
+                      id="builder-audio-volume"
+                      type="number"
+                      min="0"
+                      max="5"
+                      step="0.1"
+                      className="input mono"
+                      value={config.audio.volume ?? 1}
+                      onChange={(e) => {
+                        const v = Number.parseFloat(e.target.value);
+                        onChange((prev) => ({
+                          ...prev,
+                          audio: {
+                            ...prev.audio,
+                            volume:
+                              Number.isFinite(v) && v >= 0 && v <= 5 && v !== 1 ? v : undefined,
+                          },
+                        }));
+                      }}
+                      data-testid="builder-audio-volume"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label className="field-label" htmlFor="builder-audio-fade-in">
+                      Fade In (s)
+                    </label>
+                    <input
+                      id="builder-audio-fade-in"
+                      type="number"
+                      min="0"
+                      max="3600"
+                      step="0.5"
+                      className="input mono"
+                      value={config.audio.fadeInSec ?? 0}
+                      onChange={(e) => {
+                        const v = Number.parseFloat(e.target.value);
+                        onChange((prev) => ({
+                          ...prev,
+                          audio: {
+                            ...prev.audio,
+                            fadeInSec: Number.isFinite(v) && v > 0 ? v : undefined,
+                          },
+                        }));
+                      }}
+                      data-testid="builder-audio-fade-in"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label className="field-label" htmlFor="builder-audio-fade-out">
+                      Fade Out (s)
+                    </label>
+                    <input
+                      id="builder-audio-fade-out"
+                      type="number"
+                      min="0"
+                      max="3600"
+                      step="0.5"
+                      className="input mono"
+                      value={config.audio.fadeOutSec ?? 0}
+                      onChange={(e) => {
+                        const v = Number.parseFloat(e.target.value);
+                        onChange((prev) => ({
+                          ...prev,
+                          audio: {
+                            ...prev.audio,
+                            fadeOutSec: Number.isFinite(v) && v > 0 ? v : undefined,
+                          },
+                        }));
+                      }}
+                      data-testid="builder-audio-fade-out"
+                    />
+                  </div>
+                </div>
+
+                {effectiveDurationSec > 0 && (
+                  <div className="field-hint mono" data-testid="builder-audio-estimate">
+                    Effective duration: {formatDuration(effectiveDurationSec)}
+                    {audioEditable && config.audio.codec !== 'flac'
+                      ? ` · Est. audio size: ~${formatBytes(
+                          ((config.audio.bitrateKbps ?? 192) * 1000 * effectiveDurationSec) / 8
+                        )}`
+                      : ''}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
 
           <section className="card stack-md">

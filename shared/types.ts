@@ -271,7 +271,11 @@ export interface OperationConfig {
   };
   audio: {
     codec: AudioCodecOption;
+    streamIndex?: number;
     bitrateKbps?: number;
+    volume?: number;
+    fadeInSec?: number;
+    fadeOutSec?: number;
     loudnorm?: boolean;
     speedFactor?: number;
   };
@@ -523,6 +527,15 @@ export interface PreviewMediaRegistration {
   sizeBytes: number;
 }
 
+export interface PreviewWaveformResult {
+  peaks: number[];
+}
+
+export interface PreviewThumbnailItem {
+  timeSec: number;
+  dataUrl: string;
+}
+
 export interface MediaForgeApi {
   getSettings: () => Promise<AppSettings>;
   saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
@@ -532,6 +545,12 @@ export interface MediaForgeApi {
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) => Promise<FfmpegEnvironment>;
   probeFile: (filePath: string) => Promise<MediaProbeResult>;
   registerPreviewMedia: (filePath: string) => Promise<PreviewMediaRegistration>;
+  getPreviewWaveform: (filePath: string, bucketCount?: number) => Promise<PreviewWaveformResult>;
+  getPreviewThumbnails: (
+    filePath: string,
+    durationSec: number,
+    count?: number
+  ) => Promise<PreviewThumbnailItem[]>;
   previewInFfplay: (
     filePath: string
   ) => Promise<{
