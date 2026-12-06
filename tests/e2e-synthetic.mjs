@@ -203,6 +203,8 @@ function main() {
       'safeNoOverwriteCommand',
       'subtitleCommandValid',
       'batchEncodeVerified',
+      'transformEncodeVerified',
+      'audioEnhancementsVerified',
     ];
 
     for (const key of requiredAssertions) {
@@ -218,6 +220,7 @@ function main() {
       'inspectorDomOk',
       'recipeAppliedDomOk',
       'commandPreviewDomOk',
+      'previewMediaDomOk',
       'queueCompletedDomOk',
       'verificationDomOk',
     ];

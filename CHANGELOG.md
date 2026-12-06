@@ -6,11 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
 ### Added
-- **R13 (`v0.3.0`) Design Specification:** Added proposed architecture, security, and verification specification in `docs/design/r13-v0.3.0-specification.md` for Visual Media Editing (custom `mediaforge-media:` range protocol, timeline/trim, visual crop/transform, audio controls).
+- **R13-A Integrated Media Preview Foundation:** Registered `mediaforge-media:` privileged custom protocol in `electron/main.ts` with opaque session-scoped token allowlist (`MediaTokenRegistry` in `electron/security/mediaProtocol.ts`), HTTP `206 Partial Content` `Range` streaming, `media-src 'self' mediaforge-media:` CSP, `preview:register-media` IPC, and `MediaPreviewPlayer.tsx` (`<video>`/`<audio>` with custom accessible Play/Pause, Seek, Mute/Volume, and FFplay fallback on decode/unsupported error).
+- **R13-B Visual Timeline & Trimming:** Added interactive timeline scrubber with In/Out range markers, `±1f`/`±1s`/`±5s` stepping, **Set In / Set Out / Play Selection / Clear Trim** controls, keyframe-copy warning banner, and trim-aware duration calculation for Target-Size Compression (`src/utils/previewUtils.ts`).
+- **R13-C Visual Crop & Transformation:** Added `VideoTransformConfig` (`rotate` `0/90/180/270`, `flipHorizontal`, `flipVertical`, `crop` with aspect presets), deterministic `vfFilters` ordering (`transpose`/`flip` -> `crop` -> `scale` -> `setpts` -> `subtitles`) and bounds validation in `commandBuilder.ts`, `src/utils/cropUtils.ts` letterbox/even-rounding coordinate mapping, and draggable/resizable crop overlay in `MediaPreviewPlayer.tsx`.
+- **R13-D Audio & Editing Enhancements:** Extended `OperationConfig['audio']` with `streamIndex` (`-map 0:a:<N>?`), `volume` (`0.0`–`5.0`), `fadeInSec`, and `fadeOutSec` (`afade`), added `electron/ffmpeg/previewAssets.ts` (`extractAudioWaveformPeaks`, `extractTimelineThumbnails`, `preview:waveform`, `preview:thumbnails`), and rendered clickable thumbnail strip + SVG waveform in `MediaPreviewPlayer.tsx`.
+- **R13 (`v0.3.0`) Design Specification:** Added `docs/design/r13-v0.3.0-specification.md`.
 - **R12-D Website `v0.2.0` Synchronization:** Updated `website/` pages, Starlight docs, and fallback JSONs (`releases`, `changelog`, `roadmap`) for `v0.2.0`, added `website/src/pages/news.astro` (`News & Updates`), embedded `v0.2.0` screenshots and demo GIF in `website/public/assets/v0.2.0/`, and added `release: [published]` trigger to `.github/workflows/website.yml`.
 - **R12-C Visual Documentation:** Added `9` `v0.2.0` desktop screenshots (`docs/screenshots/v0.2.0/`), an optimized demo GIF (`docs/demos/v0.2.0/mediaforge-v0.2.0-demo.gif`), editable Mermaid architecture and workflow diagrams (`docs/diagrams/{architecture,workflows}/README.md`), and embedded them in `README.md`.
-- **R12-B Repository & Documentation Governance:** Overhauled `README.md` with `v0.2.0` highlights, Mermaid processing workflow, Windows installation/SHA-256 guide, and platform support matrix; added `scripts/check-docs.mjs` (`npm run check:docs`) to `.github/workflows/ci.yml`; updated `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `CONTRIBUTING.md`, and `.github/ISSUE_TEMPLATE/bug_report.md`.
+- **R12-B Repository & Documentation Governance:** Overhauled `README.md`, added `scripts/check-docs.mjs` (`npm run check:docs`) to `.github/workflows/ci.yml`, and updated `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `CONTRIBUTING.md`, and `.github/ISSUE_TEMPLATE/bug_report.md`.
 - **R12-A Release Artifact & Security Documentation Stabilization:** Added `tests/releaseArtifacts.test.ts` and documented Windows SmartScreen / SHA-256 verification in `SECURITY.md`.
 
 ### Fixed

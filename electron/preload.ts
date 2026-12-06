@@ -29,6 +29,15 @@ const api: MediaForgeApi = {
 
   probeFile: (filePath: string) => ipcRenderer.invoke('ffmpeg:probe', filePath),
 
+  registerPreviewMedia: (filePath: string) =>
+    ipcRenderer.invoke('preview:register-media', filePath),
+
+  getPreviewWaveform: (filePath: string, bucketCount?: number) =>
+    ipcRenderer.invoke('preview:waveform', filePath, bucketCount),
+
+  getPreviewThumbnails: (filePath: string, durationSec: number, count?: number) =>
+    ipcRenderer.invoke('preview:thumbnails', filePath, durationSec, count),
+
   previewInFfplay: (filePath: string) =>
     ipcRenderer.invoke('ffmpeg:preview-ffplay', filePath),
 

@@ -14,6 +14,8 @@ import type {
   SourceStreamMeta,
   SubtitleMode,
   VideoCodecOption,
+  VideoRotation,
+  VideoTransformConfig,
 } from '../../shared/types';
 import { PresetValidationError, validateSavePresetInput } from '../../shared/presets';
 import { STARTER_RECIPES } from '../../shared/recipes';
@@ -110,6 +112,9 @@ export const PIXEL_FORMATS: ReadonlySet<'yuv420p' | 'yuv420p10le' | 'auto'> = ne
 ]);
 
 export const SHELL_SYNTAXES: ReadonlySet<ShellSyntax> = new Set(['powershell', 'bash']);
+
+export const VIDEO_ROTATIONS: ReadonlySet<VideoRotation> = new Set([0, 90, 180, 270]);
+export const CROP_ASPECT_PRESETS = new Set(['free', '16:9', '9:16', '4:3', '1:1'] as const);
 
 export const HISTORY_EXPORT_FORMATS: ReadonlySet<HistoryExportFormat> = new Set([
   'json',
@@ -552,6 +557,20 @@ function validateSourceMeta(meta: unknown): SourceStreamMeta {
       Number.MAX_SAFE_INTEGER
     );
   }
+  if (obj.width !== undefined) {
+    const w = assertFiniteNumberInRange(obj.width, 'config.sourceMeta.width', 1, 16384);
+    if (!Number.isInteger(w)) {
+      throw new IpcValidationError('OUT_OF_RANGE', 'config.sourceMeta.width must be an integer.');
+    }
+    result.width = w;
+  }
+  if (obj.height !== undefined) {
+    const h = assertFiniteNumberInRange(obj.height, 'config.sourceMeta.height', 1, 16384);
+    if (!Number.isInteger(h)) {
+      throw new IpcValidationError('OUT_OF_RANGE', 'config.sourceMeta.height must be an integer.');
+    }
+    result.height = h;
+  }
 
   return result;
 }
@@ -710,11 +729,32 @@ export function validateOperationConfig(
   };
 
   const audioObj = assertPlainObject(obj.audio, 'config.audio');
+  let streamIndex: number | undefined;
+  if (audioObj.streamIndex !== undefined) {
+    const idx = assertFiniteNumberInRange(audioObj.streamIndex, 'config.audio.streamIndex', 0, 255);
+    if (!Number.isInteger(idx)) {
+      throw new IpcValidationError('OUT_OF_RANGE', 'config.audio.streamIndex must be a finite integer.');
+    }
+    streamIndex = idx;
+  }
   const audio: OperationConfig['audio'] = {
     codec: assertEnum(audioObj.codec, 'config.audio.codec', AUDIO_CODECS),
+    streamIndex,
     bitrateKbps:
       audioObj.bitrateKbps !== undefined
         ? assertFiniteNumberInRange(audioObj.bitrateKbps, 'config.audio.bitrateKbps', 8, 2048)
+        : undefined,
+    volume:
+      audioObj.volume !== undefined
+        ? assertFiniteNumberInRange(audioObj.volume, 'config.audio.volume', 0, 5)
+        : undefined,
+    fadeInSec:
+      audioObj.fadeInSec !== undefined
+        ? assertFiniteNumberInRange(audioObj.fadeInSec, 'config.audio.fadeInSec', 0, 3600)
+        : undefined,
+    fadeOutSec:
+      audioObj.fadeOutSec !== undefined
+        ? assertFiniteNumberInRange(audioObj.fadeOutSec, 'config.audio.fadeOutSec', 0, 3600)
         : undefined,
     loudnorm:
       audioObj.loudnorm !== undefined
@@ -782,6 +822,44 @@ export function validateOperationConfig(
     };
   }
 
+  let transform: VideoTransformConfig | undefined;
+  if (obj.transform !== undefined) {
+    const tObj = assertPlainObject(obj.transform, 'config.transform');
+    const rotate = tObj.rotate as VideoRotation;
+    if (typeof rotate !== 'number' || !VIDEO_ROTATIONS.has(rotate)) {
+      throw new IpcValidationError('INVALID_ENUM', 'config.transform.rotate must be 0, 90, 180, or 270.');
+    }
+    const flipHorizontal = assertBoolean(tObj.flipHorizontal, 'config.transform.flipHorizontal');
+    const flipVertical = assertBoolean(tObj.flipVertical, 'config.transform.flipVertical');
+    const cropObj = assertPlainObject(tObj.crop, 'config.transform.crop');
+    const cropEnabled = assertBoolean(cropObj.enabled, 'config.transform.crop.enabled');
+
+    const assertCropInt = (val: unknown, name: string, min: number, max: number): number => {
+      const n = assertFiniteNumberInRange(val, name, min, max);
+      if (!Number.isInteger(n)) {
+        throw new IpcValidationError('OUT_OF_RANGE', `${name} must be a finite integer.`);
+      }
+      return n;
+    };
+
+    transform = {
+      rotate,
+      flipHorizontal,
+      flipVertical,
+      crop: {
+        enabled: cropEnabled,
+        x: assertCropInt(cropObj.x, 'config.transform.crop.x', 0, 16384),
+        y: assertCropInt(cropObj.y, 'config.transform.crop.y', 0, 16384),
+        width: assertCropInt(cropObj.width, 'config.transform.crop.width', 2, 16384),
+        height: assertCropInt(cropObj.height, 'config.transform.crop.height', 2, 16384),
+        aspectPreset:
+          cropObj.aspectPreset !== undefined
+            ? assertEnum(cropObj.aspectPreset, 'config.transform.crop.aspectPreset', CROP_ASPECT_PRESETS)
+            : undefined,
+      },
+    };
+  }
+
   return {
     recipeId,
     inputPath,
@@ -797,6 +875,7 @@ export function validateOperationConfig(
     audio,
     subtitles,
     compression,
+    transform,
   };
 }
 

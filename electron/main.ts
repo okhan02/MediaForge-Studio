@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  protocol,
   session,
   shell,
   type IpcMainInvokeEvent,
@@ -10,6 +11,7 @@ import {
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import type {
   AppSettings,
   BuiltCommand,
@@ -21,6 +23,9 @@ import type {
   OperationConfig,
   PresetExportResult,
   PresetImportResult,
+  PreviewMediaRegistration,
+  PreviewThumbnailItem,
+  PreviewWaveformResult,
   ProcessingHistoryEntry,
   QueueJob,
   SavePresetInput,
@@ -30,6 +35,12 @@ import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } fr
 import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
 import { detectFfmpegEnvironment } from './ffmpeg/detector';
 import { PreviewProcessManager } from './ffmpeg/previewManager';
+import {
+  MAX_THUMBNAIL_COUNT,
+  MAX_WAVEFORM_BUCKETS,
+  extractAudioWaveformPeaks,
+  extractTimelineThumbnails,
+} from './ffmpeg/previewAssets';
 import { probeFile } from './ffmpeg/prober';
 import { JobQueueManager } from './ffmpeg/runner';
 import {
@@ -49,6 +60,11 @@ import {
 } from './presets';
 import { loadPersistedQueue, savePersistedQueue } from './queueStore';
 import { validateLocalInputFile } from './security/pathSafety';
+import {
+  MediaTokenRegistry,
+  getMediaMimeType,
+  parseByteRange,
+} from './security/mediaProtocol';
 import {
   assertAuthorizedSender,
   isAuthorizedSenderFrame,
@@ -112,6 +128,19 @@ function broadcast(channel: string, payload: unknown): void {
 }
 
 const previewManager = new PreviewProcessManager();
+const mediaTokenRegistry = new MediaTokenRegistry();
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'mediaforge-media',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+    },
+  },
+]);
 
 const queueManager = new JobQueueManager({
   getEnvironment: () => getEnvironment(),
@@ -159,6 +188,7 @@ function buildContentSecurityPolicy(devServerUrl?: string): string {
       `style-src 'self' 'unsafe-inline' ${devOrigin}`,
       `img-src 'self' data: blob: ${devOrigin}`,
       `font-src 'self' data: ${devOrigin}`,
+      `media-src 'self' mediaforge-media: ${devOrigin}`,
       `connect-src 'self' ${devOrigin} ${wsOrigin}`,
       "object-src 'none'",
       "base-uri 'self'",
@@ -173,6 +203,7 @@ function buildContentSecurityPolicy(devServerUrl?: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
+    "media-src 'self' mediaforge-media:",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -338,6 +369,64 @@ function registerIpcHandlers(): void {
     }
     return probeFile(env.ffprobe.path, validatedPath);
   });
+
+  registerSecureHandler(
+    'preview:register-media',
+    (_event, filePath: string): PreviewMediaRegistration => {
+      const validatedPath = validateMediaFilePath(filePath);
+      const inputCheck = validateLocalInputFile(validatedPath);
+      if (!inputCheck.valid) {
+        throw new Error(inputCheck.error);
+      }
+      const token = mediaTokenRegistry.register(inputCheck.canonicalPath);
+      return {
+        url: `mediaforge-media://local/${token}`,
+        mimeType: getMediaMimeType(inputCheck.canonicalPath),
+        sizeBytes: inputCheck.fileSizeBytes ?? 0,
+      };
+    }
+  );
+
+  registerSecureHandler(
+    'preview:waveform',
+    async (_event, filePath: string, bucketCount?: number): Promise<PreviewWaveformResult> => {
+      const validatedPath = validateMediaFilePath(filePath);
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        return { peaks: [] };
+      }
+      const safeBuckets =
+        typeof bucketCount === 'number' && Number.isFinite(bucketCount)
+          ? Math.max(8, Math.min(MAX_WAVEFORM_BUCKETS, Math.floor(bucketCount)))
+          : 120;
+      const peaks = await extractAudioWaveformPeaks(env.ffmpeg.path, validatedPath, safeBuckets);
+      return { peaks };
+    }
+  );
+
+  registerSecureHandler(
+    'preview:thumbnails',
+    async (
+      _event,
+      filePath: string,
+      durationSec: number,
+      count?: number
+    ): Promise<PreviewThumbnailItem[]> => {
+      const validatedPath = validateMediaFilePath(filePath);
+      if (typeof durationSec !== 'number' || !Number.isFinite(durationSec) || durationSec <= 0) {
+        return [];
+      }
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        return [];
+      }
+      const safeCount =
+        typeof count === 'number' && Number.isFinite(count)
+          ? Math.max(1, Math.min(MAX_THUMBNAIL_COUNT, Math.floor(count)))
+          : 8;
+      return extractTimelineThumbnails(env.ffmpeg.path, validatedPath, durationSec, safeCount);
+    }
+  );
 
   registerSecureHandler(
     'ffmpeg:preview-ffplay',
@@ -624,7 +713,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         const waitFor = async (predicate, label, timeoutMs = 15000) => {
           const start = Date.now();
           while (Date.now() - start < timeoutMs) {
-            const val = predicate();
+            const val = await predicate();
             if (val) return val;
             await new Promise((r) => setTimeout(r, 100));
           }
@@ -668,6 +757,10 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let builtCommand = null;
         let subtitleBuiltCommand = null;
         let completedJob = null;
+        let transformJob = null;
+        let audioJob = null;
+        let previewWaveform = null;
+        let previewThumbnails = null;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -676,6 +769,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           inspectorDomOk: !mediaPath,
           recipeAppliedDomOk: !mediaPath,
           commandPreviewDomOk: !mediaPath,
+          previewMediaDomOk: !mediaPath,
           queueCompletedDomOk: !mediaPath,
           verificationDomOk: !mediaPath,
         };
@@ -737,6 +831,27 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           }, 'CommandPreview -n & _h264.mp4 DOM');
 
           domChecks.commandPreviewDomOk = Boolean(commandPreviewState);
+
+          // 4b. Verify registerPreviewMedia + integrated <video> loads synthetic MP4
+          const previewReg = await api.registerPreviewMedia(mediaPath);
+          const previewLoaded = await waitFor(() => {
+            const videoEl = document.querySelector('[data-testid="preview-media-element"]');
+            if (!(videoEl instanceof HTMLVideoElement)) return null;
+            if (
+              videoEl.src.startsWith('mediaforge-media://local/') &&
+              Number.isFinite(videoEl.duration) &&
+              videoEl.duration > 0
+            ) {
+              return { src: videoEl.src, duration: videoEl.duration };
+            }
+            return null;
+          }, 'MediaPreviewPlayer <video> metadata load', 10000).catch(() => null);
+
+          domChecks.previewMediaDomOk = Boolean(
+            previewReg &&
+              previewReg.url.startsWith('mediaforge-media://local/') &&
+              previewLoaded
+          );
 
           const configWithMeta = {
             ...baseConfig,
@@ -804,6 +919,76 @@ async function runE2eVerification(reportPath: string): Promise<void> {
 
             const jobs = await api.getJobs();
             completedJob = jobs.find((j) => j.status === 'completed') ?? jobs[jobs.length - 1] ?? null;
+
+            // 6. R13-C Crop + Rotate encode & ffprobe dimension verification
+            const enqueuedTransform = await api.enqueueJobs([
+              {
+                label: 'E2E Crop + Rotate',
+                config: {
+                  ...configWithMeta,
+                  outputFileName: 'sample_crop_rot',
+                  sourceMeta: {
+                    ...configWithMeta.sourceMeta,
+                    width: probeResult.videoStreams[0]?.width,
+                    height: probeResult.videoStreams[0]?.height,
+                  },
+                  transform: {
+                    rotate: 90,
+                    flipHorizontal: false,
+                    flipVertical: false,
+                    crop: {
+                      enabled: true,
+                      x: 10,
+                      y: 20,
+                      width: 200,
+                      height: 320,
+                      aspectPreset: 'free',
+                    },
+                  },
+                },
+              },
+            ]);
+            const transformJobId = enqueuedTransform[0]?.id;
+            await api.startQueue();
+            transformJob = await waitFor(async () => {
+              const all = await api.getJobs();
+              const found = all.find((j) => j.id === transformJobId);
+              return found && found.status === 'completed' ? found : null;
+            }, 'Transform job completion', 60000);
+
+            // 7. R13-D Waveform, thumbnails, and audio volume/fade encode
+            previewWaveform = await api.getPreviewWaveform(mediaPath, 32);
+            previewThumbnails = await api.getPreviewThumbnails(
+              mediaPath,
+              probeResult.format.durationSec,
+              4
+            );
+
+            const enqueuedAudio = await api.enqueueJobs([
+              {
+                label: 'E2E Audio Volume + Fade',
+                config: {
+                  ...configWithMeta,
+                  outputFileName: 'sample_audio_fade',
+                  video: { ...configWithMeta.video, codec: 'copy' },
+                  audio: {
+                    codec: 'aac',
+                    bitrateKbps: 128,
+                    streamIndex: 0,
+                    volume: 1.5,
+                    fadeInSec: 0.5,
+                    fadeOutSec: 0.5,
+                  },
+                },
+              },
+            ]);
+            const audioJobId = enqueuedAudio[0]?.id;
+            await api.startQueue();
+            audioJob = await waitFor(async () => {
+              const all = await api.getJobs();
+              const found = all.find((j) => j.id === audioJobId);
+              return found && found.status === 'completed' ? found : null;
+            }, 'Audio fade job completion', 60000);
           } finally {
             unsubProgress();
             unsubQueue();
@@ -822,6 +1007,10 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           builtCommand,
           subtitleBuiltCommand,
           completedJob,
+          transformJob,
+          audioJob,
+          previewWaveform,
+          previewThumbnails,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -879,6 +1068,19 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           Boolean(scriptResult?.domChecks?.queueCompletedDomOk) &&
           Boolean(scriptResult?.domChecks?.verificationDomOk)
         : true,
+      transformEncodeVerified: e2eMediaPath
+        ? scriptResult?.transformJob?.status === 'completed' &&
+          Boolean(scriptResult?.transformJob?.verification?.verified) &&
+          scriptResult?.transformJob?.verification?.resolution === '200x320'
+        : true,
+      audioEnhancementsVerified: e2eMediaPath
+        ? Array.isArray(scriptResult?.previewWaveform?.peaks) &&
+          scriptResult.previewWaveform.peaks.length > 0 &&
+          Array.isArray(scriptResult?.previewThumbnails) &&
+          scriptResult.previewThumbnails.length > 0 &&
+          scriptResult?.audioJob?.status === 'completed' &&
+          Boolean(scriptResult?.audioJob?.verification?.verified)
+        : true,
     };
 
     passed = Object.values(assertions).every(Boolean);
@@ -910,8 +1112,82 @@ app.on('web-contents-created', (_event, contents) => {
   hardenWebContents(contents);
 });
 
+function registerMediaProtocol(): void {
+  protocol.handle('mediaforge-media', async (request) => {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(request.url);
+    } catch {
+      return new Response('Bad request', { status: 400 });
+    }
+
+    if (parsedUrl.hostname !== 'local') {
+      return new Response('Not found', { status: 404 });
+    }
+
+    const token = parsedUrl.pathname.replace(/^\/+/, '');
+    const canonicalPath = mediaTokenRegistry.resolve(token);
+    if (!canonicalPath) {
+      return new Response('Not found', { status: 404 });
+    }
+
+    let stat: fs.Stats;
+    try {
+      stat = await fs.promises.stat(canonicalPath);
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+
+    if (!stat.isFile()) {
+      return new Response('Not found', { status: 404 });
+    }
+
+    const mimeType = getMediaMimeType(canonicalPath);
+    const parsedRange = parseByteRange(request.headers.get('range'), stat.size);
+
+    if (parsedRange.kind === 'unsatisfiable') {
+      return new Response(null, {
+        status: 416,
+        headers: {
+          'Content-Range': `bytes */${stat.size}`,
+        },
+      });
+    }
+
+    if (parsedRange.kind === 'partial') {
+      const contentLength = parsedRange.end - parsedRange.start + 1;
+      const stream = fs.createReadStream(canonicalPath, {
+        start: parsedRange.start,
+        end: parsedRange.end,
+      });
+      const webStream = Readable.toWeb(stream) as unknown as ReadableStream;
+      return new Response(webStream, {
+        status: 206,
+        headers: {
+          'Content-Type': mimeType,
+          'Content-Length': String(contentLength),
+          'Content-Range': `bytes ${parsedRange.start}-${parsedRange.end}/${stat.size}`,
+          'Accept-Ranges': 'bytes',
+        },
+      });
+    }
+
+    const stream = fs.createReadStream(canonicalPath);
+    const webStream = Readable.toWeb(stream) as unknown as ReadableStream;
+    return new Response(webStream, {
+      status: 200,
+      headers: {
+        'Content-Type': mimeType,
+        'Content-Length': String(stat.size),
+        'Accept-Ranges': 'bytes',
+      },
+    });
+  });
+}
+
 app.whenReady().then(() => {
   configureSessionSecurity();
+  registerMediaProtocol();
   registerIpcHandlers();
 
   if (!isE2eMode) {
@@ -945,6 +1221,7 @@ app.on('before-quit', (event) => {
   if (isQuitting) return;
   isQuitting = true;
   event.preventDefault();
+  mediaTokenRegistry.clear();
   void Promise.all([
     queueManager.shutdownAll(),
     previewManager.shutdownAll(),

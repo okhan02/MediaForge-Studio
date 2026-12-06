@@ -216,6 +216,27 @@ export interface SourceStreamMeta {
   subtitleCodecs?: string[];
   durationSec?: number;
   sizeBytes?: number;
+  width?: number;
+  height?: number;
+}
+
+export type CropAspectPreset = 'free' | '16:9' | '9:16' | '4:3' | '1:1';
+export type VideoRotation = 0 | 90 | 180 | 270;
+
+export interface VideoCropConfig {
+  enabled: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  aspectPreset?: CropAspectPreset;
+}
+
+export interface VideoTransformConfig {
+  rotate: VideoRotation;
+  flipHorizontal: boolean;
+  flipVertical: boolean;
+  crop: VideoCropConfig;
 }
 
 export interface OperationConfig {
@@ -250,7 +271,11 @@ export interface OperationConfig {
   };
   audio: {
     codec: AudioCodecOption;
+    streamIndex?: number;
     bitrateKbps?: number;
+    volume?: number;
+    fadeInSec?: number;
+    fadeOutSec?: number;
     loudnorm?: boolean;
     speedFactor?: number;
   };
@@ -265,6 +290,7 @@ export interface OperationConfig {
     targetSizeBytes: number;
     containerOverheadPercent?: number;
   };
+  transform?: VideoTransformConfig;
 }
 
 export interface CommandFlagExplanation {
@@ -495,6 +521,21 @@ export interface FileDialogFilter {
   extensions: string[];
 }
 
+export interface PreviewMediaRegistration {
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export interface PreviewWaveformResult {
+  peaks: number[];
+}
+
+export interface PreviewThumbnailItem {
+  timeSec: number;
+  dataUrl: string;
+}
+
 export interface MediaForgeApi {
   getSettings: () => Promise<AppSettings>;
   saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
@@ -503,6 +544,13 @@ export interface MediaForgeApi {
   saveFile: (defaultPath?: string) => Promise<string | null>;
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) => Promise<FfmpegEnvironment>;
   probeFile: (filePath: string) => Promise<MediaProbeResult>;
+  registerPreviewMedia: (filePath: string) => Promise<PreviewMediaRegistration>;
+  getPreviewWaveform: (filePath: string, bucketCount?: number) => Promise<PreviewWaveformResult>;
+  getPreviewThumbnails: (
+    filePath: string,
+    durationSec: number,
+    count?: number
+  ) => Promise<PreviewThumbnailItem[]>;
   previewInFfplay: (
     filePath: string
   ) => Promise<{

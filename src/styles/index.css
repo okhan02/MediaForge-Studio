@@ -1270,3 +1270,212 @@ textarea {
   background-color: var(--bg-app);
   color: var(--text-muted);
 }
+
+/* R13-A Integrated Media Preview Player */
+.preview-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview-video-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #000;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.preview-video {
+  width: 100%;
+  max-height: 320px;
+  display: block;
+  object-fit: contain;
+  transition: transform 0.15s ease;
+}
+
+.preview-crop-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+
+.preview-crop-box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  cursor: move;
+  pointer-events: auto;
+}
+
+.preview-crop-handle {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background-color: var(--accent);
+  border: 1px solid #fff;
+  cursor: nwse-resize;
+}
+
+.preview-audio-badge,
+.preview-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 88px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+  background-color: var(--bg-app);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.preview-seek-slider {
+  flex: 1;
+  min-width: 160px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.preview-volume-slider {
+  width: 84px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.preview-seek-slider:focus-visible,
+.preview-volume-slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.preview-time {
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 112px;
+  text-align: center;
+}
+
+/* R13-B Visual Timeline & Trim Controls */
+.preview-timeline-bar {
+  position: relative;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-app);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.preview-timeline-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: rgba(59, 130, 246, 0.28);
+  border-left: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.preview-timeline-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.preview-timeline-marker.in {
+  background-color: var(--success, #22c55e);
+}
+
+.preview-timeline-marker.out {
+  background-color: var(--warning, #f59e0b);
+}
+
+.preview-timeline-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--text-primary);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.preview-trim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.preview-step-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.preview-trim-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* R13-D Preview Thumbnails & Audio Waveform */
+.preview-thumbnail-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 4px;
+}
+
+.preview-thumb-btn {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #000;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.preview-thumb-btn:hover,
+.preview-thumb-btn:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.preview-thumb-img {
+  display: block;
+  width: 100%;
+  height: 44px;
+  object-fit: cover;
+}
+
+.preview-waveform {
+  width: 100%;
+  height: 36px;
+  color: var(--accent);
+  background-color: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}

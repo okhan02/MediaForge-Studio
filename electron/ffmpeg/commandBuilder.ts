@@ -679,6 +679,24 @@ export function buildFfmpegCommand(
         });
       }
     }
+  } else if (
+    config.audio.streamIndex !== undefined &&
+    config.audio.codec !== 'none'
+  ) {
+    if (
+      typeof config.audio.streamIndex !== 'number' ||
+      !Number.isInteger(config.audio.streamIndex) ||
+      config.audio.streamIndex < 0
+    ) {
+      addError('INVALID_AUDIO_STREAM_INDEX', 'Audio stream index must be a non-negative integer.');
+    } else {
+      args.push('-map', '0:v:0?', '-map', `0:a:${config.audio.streamIndex}?`);
+      explanations.push({
+        flag: `-map 0:v:0? -map 0:a:${config.audio.streamIndex}?`,
+        description: `Select primary video stream and audio track #${config.audio.streamIndex}.`,
+        category: 'audio',
+      });
+    }
   }
 
   // Video filters
@@ -698,6 +716,61 @@ export function buildFfmpegCommand(
   }
 
   const vfFilters: string[] = [];
+
+  if (config.transform) {
+    const { rotate, flipHorizontal, flipVertical, crop } = config.transform;
+
+    if (rotate === 90) {
+      vfFilters.push('transpose=1');
+    } else if (rotate === 180) {
+      vfFilters.push('hflip', 'vflip');
+    } else if (rotate === 270) {
+      vfFilters.push('transpose=2');
+    }
+
+    if (flipHorizontal) {
+      vfFilters.push('hflip');
+    }
+    if (flipVertical) {
+      vfFilters.push('vflip');
+    }
+
+    if (crop?.enabled) {
+      const { x, y, width, height } = crop;
+      const validInts =
+        Number.isInteger(x) &&
+        Number.isInteger(y) &&
+        Number.isInteger(width) &&
+        Number.isInteger(height) &&
+        x >= 0 &&
+        y >= 0 &&
+        width >= 2 &&
+        height >= 2;
+      if (!validInts) {
+        addError(
+          'INVALID_CROP_PARAMS',
+          'Crop requires finite integers with x >= 0, y >= 0, width >= 2, and height >= 2.'
+        );
+      } else {
+        const rawW = config.sourceMeta?.width;
+        const rawH = config.sourceMeta?.height;
+        const effectiveW = rotate === 90 || rotate === 270 ? rawH : rawW;
+        const effectiveH = rotate === 90 || rotate === 270 ? rawW : rawH;
+        if (
+          (effectiveW !== undefined && x + width > effectiveW) ||
+          (effectiveH !== undefined && y + height > effectiveH)
+        ) {
+          addError(
+            'CROP_OUT_OF_BOUNDS',
+            `Crop rectangle (${width}x${height} at ${x},${y}) exceeds source dimensions (${effectiveW ?? '?'}x${effectiveH ?? '?'}).`
+          );
+        } else {
+          vfFilters.push(`crop=${width}:${height}:${x}:${y}`);
+        }
+      }
+    }
+  }
+
   if (config.video.resolution !== 'original' && RESOLUTION_PRESETS.has(config.video.resolution)) {
     if (config.video.resolution === '2160p') vfFilters.push('scale=-2:2160');
     else if (config.video.resolution === '1080p') vfFilters.push('scale=-2:1080');
@@ -743,7 +816,7 @@ export function buildFfmpegCommand(
   if (vfFilters.length > 0 && (config.video.codec === 'copy' || config.video.codec === 'none')) {
     addError(
       'VIDEO_FILTER_WITH_COPY',
-      'Video filters (scale, speed, burn-in subtitles) require re-encoding and cannot be used with -c:v copy or -vn.'
+      'Video filters (crop, rotate, flip, scale, speed, burn-in subtitles) require re-encoding and cannot be used with -c:v copy or -vn.'
     );
   }
 
@@ -996,6 +1069,51 @@ export function buildFfmpegCommand(
   }
 
   const afFilters: string[] = [];
+  if (config.audio.volume !== undefined && config.audio.volume !== 1) {
+    if (!isFiniteInRange(config.audio.volume, 0, 5)) {
+      addError('INVALID_AUDIO_VOLUME', 'Audio volume multiplier must be a finite number between 0 and 5.');
+    } else {
+      afFilters.push(`volume=${config.audio.volume}`);
+    }
+  }
+
+  if (config.audio.fadeInSec !== undefined && config.audio.fadeInSec > 0) {
+    if (!isFiniteInRange(config.audio.fadeInSec, 0, 3600)) {
+      addError('INVALID_AUDIO_FADE', 'Audio fade-in duration must be between 0 and 3600 seconds.');
+    } else {
+      afFilters.push(`afade=t=in:st=0:d=${config.audio.fadeInSec}`);
+    }
+  }
+
+  if (config.audio.fadeOutSec !== undefined && config.audio.fadeOutSec > 0) {
+    if (!isFiniteInRange(config.audio.fadeOutSec, 0, 3600)) {
+      addError('INVALID_AUDIO_FADE', 'Audio fade-out duration must be between 0 and 3600 seconds.');
+    } else {
+      const metaDur = config.sourceMeta?.durationSec;
+      let effDuration =
+        typeof metaDur === 'number' && Number.isFinite(metaDur) && metaDur > 0 ? metaDur : undefined;
+      if (config.trim?.enabled) {
+        const s = config.trim.start?.trim() ? parseTimestampToSec(config.trim.start) : 0;
+        const e = config.trim.end?.trim() ? parseTimestampToSec(config.trim.end) : effDuration ?? null;
+        if (s !== null && e !== null && e > s) {
+          effDuration = e - s;
+        }
+      }
+      if (effDuration === undefined || effDuration <= 0) {
+        addError(
+          'FADE_OUT_REQUIRES_DURATION',
+          'Audio fade-out requires a known media or trimmed duration.'
+        );
+      } else {
+        const outStart = Math.max(
+          0,
+          Math.round((effDuration - config.audio.fadeOutSec) * 1000) / 1000
+        );
+        afFilters.push(`afade=t=out:st=${outStart}:d=${config.audio.fadeOutSec}`);
+      }
+    }
+  }
+
   if (config.audio.loudnorm) {
     const ln = audioExtra.loudnormParams;
     const lnI = ln?.i ?? -16;
@@ -1025,7 +1143,7 @@ export function buildFfmpegCommand(
   if (afFilters.length > 0 && (config.audio.codec === 'copy' || config.audio.codec === 'none')) {
     addError(
       'AUDIO_FILTER_WITH_COPY',
-      'Audio filters (loudnorm, speed) require re-encoding and cannot be used with -c:a copy or -an.'
+      'Audio filters (volume, fade, loudnorm, speed) require re-encoding and cannot be used with -c:a copy or -an.'
     );
   }
 
