@@ -1,5 +1,6 @@
 ---
 import { NAV_ITEMS, withBase } from '../data/navigation';
+import ThemeToggle from './ThemeToggle.astro';
 
 interface Props {
   currentPath?: string;
@@ -42,6 +43,8 @@ function isActive(href: string, external?: boolean): boolean {
         ))
       }
     </nav>
+
+    <ThemeToggle />
 
     <button
       type="button"

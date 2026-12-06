@@ -227,3 +227,33 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - Files changed: `website/src/pages/index.astro`, `news.astro`, `features.astro`, `guides.astro`; `website/src/content/docs/docs/index.mdx`, `features.mdx`, `guides/operation-builder.mdx`, `guides/batch-queue-and-history.mdx`.
 - Verification on `feat/website-v040-polish`: `npm ci` PASS (366 packages installed; npm reported 8 audit findings: 2 low, 2 moderate, 3 high, 1 critical; three package install scripts were blocked by the configured allowScripts policy); `npm run check:releases` PASS; `npm run check:docs` PASS; `npm run check:demos` PASS; `npm run build` PASS (20 static pages, 10 pages / 1,077 words indexed); `npm run check:a11y` PASS (10 WCAG AA contrast pairs across 20 HTML pages); `git diff --check` PASS.
 - Git handoff: branch `feat/website-v040-polish` created from standalone clone `main` at `c18d6d1`; implementation committed as `7c080e9` and pushed to `origin`. Pull request #21 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/21. No merge or deployment was performed.
+
+## Visual Theme & Navigation Refresh — 2026-12-06
+
+### Plan
+
+1. Reproduce the reported docs sidebar hover/selection issue and inspect the site’s shared layout, navigation, and theme tokens.
+2. Correct active, hover, and keyboard-focus states so sidebar labels remain legible in both themes.
+3. Add one accessible day/night switch shared across marketing pages and Starlight docs; follow the system theme initially and remember a manual choice across routes.
+4. Apply one original “field notes” identity—warm paper, graphite, and citrus green—with page-specific heading, card, and section treatments while keeping layouts responsive and reduced-motion friendly.
+5. Verify the built site, both themes, sidebar interaction, and all website checks; prepare a focused review branch.
+
+### Findings & implementation
+
+- The live docs showed `Overview` with blue foreground and the same blue active fill, making the selected label look blank. The active item now uses high-contrast foreground/background, while hover and keyboard focus have a separate surface treatment.
+- Added a shared, labelled theme button. It follows the system choice on first visit and stores day/night selection for both the marketing layout and Starlight.
+- Applied the original paper/graphite/citrus palette and differentiated Features, Downloads, Guides, News, Changelog, Roadmap, Community, Demos, Home, and docs surfaces.
+- Design cues reviewed: Vercel Docs’ clear documentation navigation and mobile treatment ([docs](https://vercel.com/docs), [navigation update](https://vercel.com/changelog/dashboard-navigation-redesign-rollout)); Raycast’s product-led framing and light/dark asset pairing ([press kit](https://www.raycast.com/press)). The palette, typography treatment, and layouts are original to MediaForge.
+- Changed: `website/src/components/ThemeToggle.astro`, `SiteHeader.astro`, `StarlightHeader.astro`, `website/src/layouts/SiteLayout.astro`, `website/src/styles/custom.css`, and this progress log.
+
+### Verification
+
+- `npm ci`: PASS; installed 366 packages. npm reported 8 audit findings (2 low, 2 moderate, 3 high, 1 critical) and blocked install scripts for `esbuild`/`sharp` under the configured allowScripts policy.
+- `npm run check:releases`: PASS.
+- `npm run check:docs`: PASS.
+- `npm run check:demos`: PASS.
+- `npm run build`: PASS; 20 static pages built; Pagefind indexed 10 pages / 1,077 words.
+- `npm run check:a11y`: PASS; 10 WCAG AA contrast pairs and 20 built HTML pages. The first run exposed light-theme muted text at 4.26:1; darkened the token and reran successfully.
+- Local browser check: PASS; selected Overview text and fill have contrasting colors, hover treatment is distinct, toggle changed both themes, and dark preference persisted after navigating from docs to a marketing page.
+- `git diff --check`: PASS.
+- Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); commit and PR pending. Local browser preview used port `4334`; it is not the public deployment.
