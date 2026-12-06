@@ -19,7 +19,7 @@ import { withBase } from '../data/navigation';
   <section class="mf-container">
     <div class="mf-grid-2">
       <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0 + v0.2.0-dev</span></div>
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
         <h3>Advanced Media Inspector (<code>ffprobe</code>)</h3>
         <p style="margin-bottom: 0.85rem;">
           Drag-and-drop or browse media files to inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space, confirmed vs. inferred HDR indicators, chapters, tags, provenance tracking, JSON/text report export, and tracked playback via <code>ffplay</code>.
@@ -28,16 +28,16 @@ import { withBase } from '../data/navigation';
       </article>
 
       <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-info">v0.2.0-dev on main</span></div>
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
         <h3>33 Curated Recipes Across 8 Categories</h3>
         <p style="margin-bottom: 0.85rem;">
-          Search and filter across <strong>Remux &amp; Trim</strong>, <strong>Convert</strong>, <strong>Compression</strong>, <strong>Editing</strong>, <strong>Audio</strong>, <strong>Subtitles</strong>, <strong>Social &amp; Web</strong>, and <strong>Utilities</strong>—with runtime compatibility badges (<code>Compatible</code>, <code>Warning</code>, <code>Incompatible</code>). (v0.1.0 includes 11 starter recipes.)
+          Search and filter across <strong>Remux &amp; Trim</strong>, <strong>Convert</strong>, <strong>Compression</strong>, <strong>Editing</strong>, <strong>Audio</strong>, <strong>Subtitles</strong>, <strong>Social &amp; Web</strong>, and <strong>Utilities</strong>—with runtime compatibility badges (<code>Compatible</code>, <code>Warning</code>, <code>Incompatible</code>).
         </p>
         <a href={withBase('/docs/guides/recipes-and-presets/')}>Recipes &amp; Presets Guide →</a>
       </article>
 
       <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-info">v0.2.0-dev on main</span></div>
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
         <h3>Custom Saved Presets</h3>
         <p style="margin-bottom: 0.85rem;">
           Save Operation Builder configurations as named custom presets with descriptions, apply/rename/delete saved presets, and export or import preset bundles as schema-validated JSON files.
@@ -46,16 +46,16 @@ import { withBase } from '../data/navigation';
       </article>
 
       <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0 + v0.2.0-dev</span></div>
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
         <h3>Operation Builder &amp; Target-Size Compression</h3>
         <p style="margin-bottom: 0.85rem;">
-          Configure stream copy vs. re-encoding across CPU (<code>libx264</code>, <code>libx265</code>, <code>libvpx-vp9</code>, <code>libaom-av1</code>) and hardware (NVENC, QSV, AMF) encoders, scaling, trimming, speed adjustment, <code>loudnorm</code>, subtitles, plus deterministic 1-pass/2-pass target output file size (MB/GB) planning on <code>main</code>.
+          Configure stream copy vs. re-encoding across CPU (<code>libx264</code>, <code>libx265</code>, <code>libvpx-vp9</code>, <code>libaom-av1</code>) and hardware (NVENC, QSV, AMF) encoders, scaling, trimming, speed adjustment, <code>loudnorm</code>, subtitles, plus deterministic 1-pass/2-pass target output file size (MB/GB) planning.
         </p>
         <a href={withBase('/docs/guides/operation-builder/')}>Operation Builder Guide →</a>
       </article>
 
       <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0</span></div>
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
         <h3>Live PowerShell &amp; Bash Command Preview</h3>
         <p>
           Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for PowerShell or Bash, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
@@ -63,13 +63,44 @@ import { withBase } from '../data/navigation';
       </article>
 
       <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.1.0 + v0.2.0-dev</span></div>
+        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
         <h3>Batch Queue &amp; Processing History</h3>
         <p style="margin-bottom: 0.85rem;">
-          Run multi-file batches sequentially with real-time <code>-progress pipe:1</code> telemetry, cancellation, live logs, and post-run <code>ffprobe</code> verification. On <code>main</code>, queued jobs persist safely across restarts without auto-executing FFmpeg, and Processing History exports JSON/Text/CSV reports.
+          Run multi-file batches sequentially with real-time <code>-progress pipe:1</code> telemetry, cancellation, live logs, offline error explanations, and post-run <code>ffprobe</code> verification. Queued jobs persist safely across restarts without auto-executing FFmpeg, and Processing History exports JSON/Text/CSV reports.
         </p>
         <a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch Queue &amp; History Guide →</a>
       </article>
+    </div>
+
+    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Desktop Screenshots (v0.2.0)</h2>
+    <p class="mf-section-subtitle">
+      Captured directly from the running MediaForge Studio v0.2.0 desktop application.
+    </p>
+    <div class="mf-grid-2">
+      <figure class="mf-banner-card" style="margin: 0;">
+        <img src={withBase('/assets/v0.2.0/01-workspace.png')} alt="MediaForge Studio main workspace showing Operation Builder and Command Preview" />
+        <figcaption class="mf-banner-caption"><span>Operation Builder &amp; Live Command Preview</span><span>v0.2.0</span></figcaption>
+      </figure>
+      <figure class="mf-banner-card" style="margin: 0;">
+        <img src={withBase('/assets/v0.2.0/02-inspector.png')} alt="Advanced Media Inspector showing FFprobe stream metadata" />
+        <figcaption class="mf-banner-caption"><span>Advanced Media Inspector</span><span>ffprobe</span></figcaption>
+      </figure>
+      <figure class="mf-banner-card" style="margin: 0;">
+        <img src={withBase('/assets/v0.2.0/03-target-size.png')} alt="Target-Size Compression Assistant planning bitrate targets" />
+        <figcaption class="mf-banner-caption"><span>Target-Size Compression Assistant</span><span>1-Pass / 2-Pass</span></figcaption>
+      </figure>
+      <figure class="mf-banner-card" style="margin: 0;">
+        <img src={withBase('/assets/v0.2.0/04-recipes.png')} alt="Categorized Recipe Library with compatibility badges" />
+        <figcaption class="mf-banner-caption"><span>Categorized Recipe Library</span><span>33 Recipes</span></figcaption>
+      </figure>
+      <figure class="mf-banner-card" style="margin: 0;">
+        <img src={withBase('/assets/v0.2.0/06-queue-processing.png')} alt="Batch Queue showing live FFmpeg encoding progress" />
+        <figcaption class="mf-banner-caption"><span>Batch Queue Live Processing</span><span>-progress pipe:1</span></figcaption>
+      </figure>
+      <figure class="mf-banner-card" style="margin: 0;">
+        <img src={withBase('/assets/v0.2.0/07-history.png')} alt="Processing History showing verified output details" />
+        <figcaption class="mf-banner-caption"><span>Processing History &amp; Export</span><span>JSON / TXT / CSV</span></figcaption>
+      </figure>
     </div>
 
     <div style="margin-top: 2rem;" class="mf-actions">

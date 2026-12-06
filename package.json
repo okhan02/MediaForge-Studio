@@ -21,6 +21,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "vitest run",
     "test:e2e": "node tests/e2e-synthetic.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "package": "npm run build && electron-builder --dir",
     "package:win": "npm run build && electron-builder --win nsis portable",
     "release:artifacts": "node scripts/release-artifacts.mjs"
@@ -67,6 +68,12 @@
         "nsis",
         "portable"
       ]
+    },
+    "nsis": {
+      "artifactName": "MediaForge.Studio.Setup.${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "MediaForge.Studio.${version}.${ext}"
     }
   }
 }

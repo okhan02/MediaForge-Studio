@@ -103,3 +103,45 @@ End each substantial task with a short, plain-language report containing:
 - The next useful step.
 
 Explain terms the first time they matter. Keep the owner in control of product decisions and public, destructive, or security-sensitive actions. The agent owns the technical follow-through and honest recordkeeping.
+
+## 9. R12 permanent maintenance and release governance policy
+
+Every substantial feature, fix, or release cycle must complete the impact review, release checklist, and documentation drift controls below.
+
+### 9.1 11-Area Impact Review Checklist
+
+Before closing a feature or release task, verify which of the following areas are affected and update/verify them together:
+
+1. **Main / Electron Lifecycle:** Window creation, navigation/popup/permission guards, CSP, and app quit cleanup.
+2. **Preload & Typed IPC:** `contextBridge` surface, `ipcValidator.ts` schemas, and sanitized error responses.
+3. **FFmpeg Command Builder & Safety:** Pure argument arrays, `-n` overwrite default, `pathSafety.ts`, and filter escaping.
+4. **Prober, Detector & Runner:** `execFile`/`spawn` (`shell: false`), bounded buffers, `SIGINT`/`SIGKILL` cancellation, and temp passlog cleanup.
+5. **Renderer UI & Accessibility:** Keyboard shortcuts, ARIA `tablist`/`tabpanel`/`dialog` semantics, `:focus-visible`, and zero `dangerouslySetInnerHTML`.
+6. **Unit & E2E Tests:** `npm run typecheck`, `npm test`, and `npm run test:e2e`.
+7. **Dependencies & SBOM:** `npm audit --omit=dev`, Dependabot compatibility, and `sbom.cdx.json` coverage of bundled runtime packages (`electron`).
+8. **CI & Workflows:** `.github/workflows/ci.yml` and `.github/workflows/website.yml`.
+9. **Core Documentation:** `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `PROGRESS.md`, `CONTRIBUTING.md`, `SECURITY.md`, and issue/PR templates.
+10. **Website & Fallback Data:** `website/` pages, Starlight docs, and `releases.fallback.json` / `changelog.fallback.json` / `roadmap.fallback.json`.
+11. **Release Artifacts & Checksums:** `package.json` `artifactName` templates, `SHA256SUMS.txt` filename parity with GitHub Releases, and SmartScreen/signing notes.
+
+### 9.2 12-Item Release Checklist
+
+1. Confirm clean `main` branch, green CI, and no unintended untracked files staged.
+2. Bump `package.json` and `package-lock.json` versions per Semantic Versioning.
+3. Promote `[Unreleased]` entries into a dated `## [X.Y.Z]` section in `CHANGELOG.md`.
+4. Update `ROADMAP.md` and `PROGRESS.md` to reflect the target release (and update again immediately after publication).
+5. Run `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e`.
+6. Run `npm run check:docs` to verify internal markdown links, local image paths, version consistency, and diff hygiene.
+7. Run `npm audit --omit=dev` (must report `0` production vulnerabilities).
+8. Build Windows installer and portable packages via `npm run package:win` (from a clean `release/` directory).
+9. Generate `release/SHA256SUMS.txt` and `release/sbom.cdx.json` via `npm run release:artifacts` and verify `SHA256SUMS.txt` filenames match GitHub Release asset names and `sbom.cdx.json` includes `electron`.
+10. Obtain explicit owner approval before pushing, merging, tagging `vX.Y.Z`, or publishing the GitHub Release.
+11. Verify published GitHub Release assets, checksums, and `CHANGELOG.md`/`ROADMAP.md`/`PROGRESS.md` post-release status.
+12. Synchronize `website/` (including fallback JSONs and `WEBSITE_PROGRESS.md`) and verify the live GitHub Pages deployment.
+
+### 9.3 Documentation Drift Prevention Policy
+
+- **Automated check:** `npm run check:docs` (`scripts/check-docs.mjs`) runs in CI (`.github/workflows/ci.yml`) to catch broken internal markdown links, missing local image references, `package.json`/`CHANGELOG.md`/`ROADMAP.md` version drift, and whitespace/conflict-marker issues.
+- **No stale release claims:** After any release is published, `README.md`, `ROADMAP.md`, `PROGRESS.md`, `ISSUE_TEMPLATE`, and `website/` must not describe the published version as "unreleased" or "awaiting approval".
+- **Preserve history:** Never erase historical `PROGRESS.md` or `CHANGELOG.md` entries; add new dated entries and mark unverified historical claims honestly.
+- **No phantom assets:** Never link to screenshots, diagrams, or videos that do not exist in the repository.

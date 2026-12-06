@@ -14,6 +14,7 @@ Thank you for your interest in contributing to **MediaForge Studio**! Contributi
    npm run typecheck
    npm test
    npm run build
+   npm run check:docs
    ```
 
 ## Core Safety & Architecture Rules
@@ -30,4 +31,5 @@ Thank you for your interest in contributing to **MediaForge Studio**! Contributi
 - [ ] `npm run typecheck` passes with zero errors
 - [ ] `npm test` passes (and new unit tests cover new command builder or parser behavior)
 - [ ] `npm run build` completes cleanly
+- [ ] `npm run check:docs` passes with zero broken links or version mismatches
 - [ ] Changes respect `-n` overwrite protection and explicit execution rules

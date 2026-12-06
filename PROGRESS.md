@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-06 03:07 (UTC+05:00) |
-| Current version / release candidate | `v0.2.0` (release candidate; `package.json` & `package-lock.json` bumped to `0.2.0`) |
-| Current branch and commit | `feat/r11-release-v0.2.0` (branched from `main` at `bb0709e`, base commit `1ce6d0d`; docs workspace `swarm-docs-r11-0871f204`) |
-| Working tree | R11 (`v0.2.0` release candidate) verification, Windows packaging, release artifacts, and documentation complete on `feat/r11-release-v0.2.0`; untracked `MediaForge-Studio-report.md` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `bb0709e` (PR #13 R10-D merged); `feat/r11-release-v0.2.0` local |
-| Latest CI state | `main` CI PASS (`bb0709e`, PR #13 R10-D merged) |
-| Active milestone | `R11` — `v0.2.0` Phase D: Integration, Verification & Release Preparation |
-| Overall status | **VERIFIED LOCALLY / READY FOR `v0.2.0` RELEASE APPROVAL** — R11 `typecheck`, `test` (`164/164`), `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), `package:win` (NSIS + portable `.exe`), and `release:artifacts` (`SHA256SUMS.txt` + `sbom.cdx.json`) PASS |
-| Next owner decision | Review and approve pushing `feat/r11-release-v0.2.0`, merging PR to `main`, tagging `v0.2.0`, and publishing the `v0.2.0` GitHub Release (cleaning prior `0.1.0` `.exe` files from `release/` before asset upload) |
+| Last updated (local date/time and timezone) | 2026-12-06 08:00 (UTC+05:00) |
+| Current version / release | `v0.2.0` (published `2026-12-05T22:34:06Z` at tag `v0.2.0` -> `16b88c5`) |
+| Current branch and commit | `docs/r12b-repository-overhaul` (branched from `fix/r12a-post-release-stabilization` `c23978e`, ahead of `main` `8a6f8cb`) |
+| Working tree | R12-A release-artifact/SBOM/SECURITY stabilization committed (`c23978e`); R12-B repository & docs overhaul in progress on `docs/r12b-repository-overhaul`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `8a6f8cb` (PR #14 `v0.2.0` + PR #12 `website-foundation` merged); `fix/r12a-post-release-stabilization` and `docs/r12b-repository-overhaul` local |
+| Latest CI state | `main` CI & Deploy Website PASS (`8a6f8cb`, PR #12 merged); Dependabot PRs #5 & #8 FAIL |
+| Active milestone | `R12` — Post-`v0.2.0` Stabilization (`R12-A`), Repository Overhaul (`R12-B`), Visual Assets (`R12-C`), Website Sync (`R12-D`), & `R13` (`v0.3.0`) Design Spec |
+| Overall status | **PUBLISHED `v0.2.0` / R12-A..D COMPLETE ON `feat/r12d-website-synchronization`** — Ready for final verification & owner review |
+| Next owner decision | Review and approve R12 stabilization/overhaul PRs after R12-B/C/D verification |
 
 ## Owner and agent responsibilities
 
@@ -40,7 +40,12 @@
 | R10-B | `v0.2.0` Phase C-B: Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | DONE (2026-12-06) | Merged via PR #10 into `main` (`564a45d`); `146/146` tests, `test:e2e` PASS | Complete |
 | R10-C | `v0.2.0` Phase C-C: Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | DONE (2026-12-06) | Merged via PR #11 into `main` (`6e3dd5f`); `155/155` tests, `test:e2e` PASS | Complete |
 | R10-D | `v0.2.0` Phase C-D: Usability and polish (`R10.7` offline FFmpeg error explanations; `R10.8` searchable recipes, keyboard navigation & accessibility) | DONE (2026-12-06) | Merged via PR #13 into `main` (`bb0709e`); `164/164` tests, `test:e2e` PASS | Complete |
-| R11 | `v0.2.0` Phase D: Integration, verification & release preparation | VERIFIED LOCALLY (2026-12-06) | `typecheck`, `164/164` tests, `build`, `test:e2e`, `npm audit --omit=dev` (`0` vulns), `package:win` (`MediaForge Studio Setup 0.2.0.exe` + `MediaForge Studio 0.2.0.exe`), `release:artifacts` (`SHA256SUMS.txt` + `sbom.cdx.json`) PASS | Owner approval to push/merge PR, tag `v0.2.0`, clean `release/` of `0.1.0` `.exe`s, and publish GitHub Release |
+| R11 | `v0.2.0` Phase D: Integration, verification & release preparation | DONE (2026-12-05) | Merged via PR #14 (`16b88c5`); tag `v0.2.0` (`ab5f189`) and GitHub Release `v0.2.0` published (`2026-12-05T22:34:06Z`) | Complete |
+| W1–W7 | Official Astro + Starlight website, interactive demos & GitHub Pages launch | DONE (2026-12-06) | Merged via PR #12 (`8a6f8cb`); `CI` & `Deploy Website` PASS; live at `https://okhan02.github.io/MediaForge-Studio/` (`HTTP 200`) | Sync website copy/data for `v0.2.0` in R12-D |
+| R12-A | Post-`v0.2.0` release-artifact, SBOM (`electron`), & `SECURITY.md` stabilization | DONE LOCALLY (2026-12-06) | Committed on `fix/r12a-post-release-stabilization` (`c23978e`); `typecheck`, `167/167` tests, `build`, `test:e2e` PASS | Merge via PR with owner approval |
+| R12-B | Repository & documentation overhaul (`README.md`, `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `scripts/check-docs.mjs`) | DONE LOCALLY (2026-12-06) | Committed on `docs/r12b-repository-overhaul` (`f9ab935`); verified by `@app-auditor` (`typecheck`, `167/167` tests, `build`, `check:docs` PASS) | Merge via PR with owner approval |
+| R12-C | Visual documentation (`v0.2.0` screenshots, demo GIF, Mermaid architecture/workflow diagrams) & `OperationBuilder` `savePreset` fix | DONE LOCALLY (2026-12-06) | Committed on `docs/r12c-visual-documentation` (`5dad3f4`, `167cf8e`, `f5afefd`); `168/168` tests, `typecheck`, `build`, `test:e2e`, `check:docs` PASS | Merge via PR with owner approval |
+| R12-D | Website `v0.2.0` synchronization, News & Updates page, visual assets, & `R13` (`v0.3.0`) design specification | DONE LOCALLY (2026-12-06) | Committed on `feat/r12d-website-synchronization`; `website` checks (`check:releases`, `check:docs`, `check:demos`), `check:docs`, and `git diff --check` PASS | Final verification & owner approval to push/merge |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -93,7 +98,7 @@
 | Version | Tag / commit | Published status | Artifacts | Verification evidence |
 |---|---|---|---|---|
 | `v0.1.0` | Tag `v0.1.0` | Published (`2026-12-04T01:05:53Z`) | `MediaForge.Studio.0.1.0.exe` (87,970,496 B), `MediaForge.Studio.Setup.0.1.0.exe` (88,136,913 B) | Verified present on GitHub via `gh release view v0.1.0` (2026-12-05); local runtime/checksum verification pending in R7 |
-| `v0.2.0` | Branch `feat/r11-release-v0.2.0` (`1ce6d0d`) | Release candidate (local / unpublished) | `MediaForge Studio 0.2.0.exe` (112,272,208 B, SHA-256 `debce43e7c1ddf4039c436d1576ca35ed8b4a68d1b276510d65c16ea77cc89d3`), `MediaForge Studio Setup 0.2.0.exe` (124,211,138 B, SHA-256 `bcd1d851438dd68d9851636a28121b7d290c5c0748ee9bdf030e982d13307f71`), `SHA256SUMS.txt` (388 B), `sbom.cdx.json` (3,263 B) | Verified locally via `npm run package:win` + `npm run release:artifacts` (2026-12-06, unsigned); clean `release/` of prior `0.1.0` `.exe`s before publishing `v0.2.0` |
+| `v0.2.0` | Tag `v0.2.0` (`16b88c5`, PR #14) | Published (`2026-12-05T22:34:06Z`) | `MediaForge.Studio.0.2.0.exe` (112,272,208 B, SHA-256 `debce43e7c1ddf4039c436d1576ca35ed8b4a68d1b276510d65c16ea77cc89d3`), `MediaForge.Studio.Setup.0.2.0.exe` (124,211,138 B, SHA-256 `bcd1d851438dd68d9851636a28121b7d290c5c0748ee9bdf030e982d13307f71`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,263 B) | Published on GitHub Releases & verified (`SHA256` match confirmed); `SHA256SUMS.txt` space-naming & `electron` SBOM omission fixed in R12-A (`c23978e`) for future releases |
 
 ## GitHub and community operations
 
@@ -115,10 +120,17 @@
 
 ## Next actions
 
-1. Review and approve pushing `feat/r11-release-v0.2.0` and opening/merging the `v0.2.0` release preparation PR to `main`.
-2. After green CI on `main`, approve tagging `v0.2.0`, cleaning prior `0.1.0` `.exe` files from `release/` (and regenerating `SHA256SUMS.txt` if needed), and publishing the `v0.2.0` GitHub Release.
+1. Complete and verify `R12-B` (`docs/r12b-repository-overhaul`), then proceed with `R12-C` (visual assets) and `R12-D` (website `v0.2.0` sync).
+2. Present consolidated R12 changes for owner approval before pushing or merging to `main`.
 
 ## Handover log
+
+### 2026-12-06 — R12-A Post-`v0.2.0` Stabilization (`fix/r12a-post-release-stabilization`)
+
+- **Outcome:** Fixed two confirmed post-release gaps from `v0.2.0` verification: configured dot-separated `artifactName` templates in `package.json` (`build.nsis` and `build.portable`) so local/checksum filenames match GitHub Release asset names (`MediaForge.Studio.Setup.<version>.exe`, `MediaForge.Studio.<version>.exe`), updated `scripts/release-artifacts.mjs` (+ `.d.mts`) to include bundled `node_modules/electron` in `sbom.cdx.json` while excluding build-only devDependencies, added `tests/releaseArtifacts.test.ts` (3 tests), and added a `Windows SmartScreen & Unsigned Executables` section to `SECURITY.md`.
+- **Files changed:** `package.json`, `scripts/release-artifacts.mjs`, `scripts/release-artifacts.d.mts`, `tests/releaseArtifacts.test.ts`, `SECURITY.md`.
+- **Checks run and results:** `npm run typecheck` PASS, `npm test` (`14` files, `167/167` tests) PASS, `npm run build` PASS, `npm run test:e2e` PASS, `git diff --check` PASS.
+- **Git/publication state:** Committed on local branch `fix/r12a-post-release-stabilization` (`c23978e`, from `main` `8a6f8cb`); nothing pushed.
 
 ### 2026-12-06 — R11 `v0.2.0` Integration, Verification & Release Preparation
 

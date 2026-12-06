@@ -12,7 +12,9 @@
 - **R10-B — `v0.2.0` Phase C-B: Reusable Operations (Merged, PR #10 `564a45d`):** Implemented `R10.3` Expanded Recipe Library & Capability Checks (33 curated recipes across 8 categories with `checkRecipeCompatibility` indicators) and `R10.4` Custom Saved Presets (save/apply/rename/delete presets, atomic JSON persistence, and validated JSON bundle import/export).
 - **R10-C — `v0.2.0` Phase C-C: Workflow Productivity (Merged, PR #11 `6e3dd5f`):** Implemented `R10.5` Persistent Batch Queue & Safe Interrupted-Job Recovery (atomic `queue.json` persistence, startup hydration without auto-executing FFmpeg, `interrupted` recovery, explicit Resume Queue, Retry, and Move Up/Down), `R10.6` Processing History & Report Export (atomic `history.json`, JSON/TXT/CSV export), and `F-009` FFplay Process Tracking (`PreviewProcessManager`, max 2 concurrent previews).
 - **R10-D — `v0.2.0` Phase C-D: Usability and Polish (Merged, PR #13 `bb0709e`):** Implemented `R10.7` Offline FFmpeg Error Explanations (`shared/errorExplainer.ts` with stack-trace sanitization and collapsible diagnostics in Queue and Processing History) and `R10.8` Searchable Recipes, Keyboard Navigation & Accessibility (`/` search focus, `Ctrl+1`–`Ctrl+4`, `Escape`, ARIA `tablist`/`tab`/`tabpanel`/`dialog` semantics, and `:focus-visible` focus rings).
-- **R11 — `v0.2.0` Phase D: Integration, Verification & Release Preparation (Verified Locally 2026-12-06):** Verified `v0.2.0` release candidate (`typecheck`, `164/164` unit tests, `build`, `test:e2e`, `npm audit --omit=dev` 0 vulns), built Windows NSIS installer and portable `.exe` (`npm run package:win`), and generated `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json` (`npm run release:artifacts`). Ready for owner approval to publish `v0.2.0`.
+- **R11 — `v0.2.0` Phase D: Integration, Verification & Release Preparation (Published 2026-12-05, PR #14 `16b88c5`):** Verified `v0.2.0` release candidate (`typecheck`, `164/164` unit tests, `build`, `test:e2e`, `npm audit --omit=dev` 0 vulns), built Windows NSIS installer and portable `.exe`, generated `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json`, merged PR #14 (`16b88c5`), tagged `v0.2.0`, and published the `v0.2.0` GitHub Release (`MediaForge.Studio.Setup.0.2.0.exe`, `MediaForge.Studio.0.2.0.exe`, `SHA256SUMS.txt`, `sbom.cdx.json`).
+- **W1–W7 — Official Website & GitHub Pages Launch (Merged 2026-12-06, PR #12 `8a6f8cb`):** Launched the Astro + Starlight documentation and product website (`website/`) at `https://okhan02.github.io/MediaForge-Studio/` via `.github/workflows/website.yml`.
+- **R12 — Post-`v0.2.0` Stabilization, Repository Overhaul & Website Sync (In Progress):** Addressing `R12-A` release-artifact filename/SBOM gaps (`fix/r12a-post-release-stabilization`), `R12-B` repository documentation & governance overhaul (`docs/r12b-repository-overhaul`), `R12-C` visual assets, and `R12-D` website `v0.2.0` sync.
 
 ---
 
@@ -24,8 +26,10 @@
 | **R10-B — `v0.2.0` Phase C-B** | Reusable operations (`R10.3` 33 categorized recipes & capability checks, `R10.4` custom saved presets with validated import/export) | **Done** (PR #10) |
 | **R10-C — `v0.2.0` Phase C-C** | Workflow productivity (`R10.5` persistent batch queue, interrupted-job recovery, retry/reorder, explicit resume; `R10.6` processing history & export; `F-009` FFplay tracking & concurrency limits) | **Done** (PR #11) |
 | **R10-D — `v0.2.0` Phase C-D** | Usability and polish (`R10.7` offline FFmpeg error explanations; `R10.8` searchable recipes, keyboard navigation & accessibility) | **Done** (PR #13) |
-| **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and release preparation | **Verified Locally / Ready for `v0.2.0` Release Approval** |
-| **`v0.3.0`** | Visual media editing (visual timelines, trim/cut/crop previews) | Planned |
+| **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and GitHub Release `v0.2.0` | **Released (`v0.2.0`, 2026-12-05)** |
+| **W1–W7 — Website** | Astro + Starlight website, interactive demos, and GitHub Pages deployment | **Released (PR #12 `8a6f8cb`)** |
+| **R12 — Stabilization & Overhaul** | Post-release artifact/SBOM fixes, README/docs overhaul, visual assets, and website `v0.2.0` sync | **In Progress** |
+| **`v0.3.0`** | Visual media editing (visual timelines, trim/cut/crop previews) | **Next Planned Release** |
 | **`v0.4.0`** | Performance optimization and parallel encoding | Planned |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | Planned |
 | **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | Planned |
@@ -33,13 +37,13 @@
 
 ---
 
-## Active Milestone: R11 — `v0.2.0` Phase D: Integration, Verification & Release Preparation (Verified Locally / Ready for `v0.2.0` Release Approval)
+## Active Milestone: R12 — Post-`v0.2.0` Stabilization, Docs Overhaul & Website Sync (In Progress)
 
-**Goal:** Validate the integrated `v0.2.0` release candidate end-to-end, produce Windows installer/portable packages with SHA-256 checksums and SBOM, and prepare release documentation for owner approval.
+**Goal:** Stabilize post-release artifact/SBOM generation, bring repository documentation and governance up to date for `v0.2.0`, add visual assets, and synchronize the live website with `v0.2.0`, preparing the baseline for **`v0.3.0` — Visual Media Editing**.
 
-1. **Full Release-Candidate Verification:** `npm run typecheck`, `npm test` (`164/164`), `npm run build`, `npm run test:e2e`, and `npm audit --omit=dev` (`0` vulnerabilities) all verified on `feat/r11-release-v0.2.0`.
-2. **Windows Packaging & Release Artifacts:** Built `MediaForge Studio Setup 0.2.0.exe` and `MediaForge Studio 0.2.0.exe` via `npm run package:win` and generated `release/SHA256SUMS.txt` and `release/sbom.cdx.json` via `npm run release:artifacts`.
-3. **Documentation & Release Readiness:** Finalized `CHANGELOG.md` (`[0.2.0] - 2026-12-06`), `PROGRESS.md`, `ROADMAP.md`, and `README.md`; awaiting owner approval to push, merge, tag `v0.2.0`, and publish the GitHub Release.
+1. **R12-A (Verified on `fix/r12a-post-release-stabilization`):** Fixed `artifactName` templates in `package.json` to match GitHub Release filenames without spaces, included bundled `electron` in `scripts/release-artifacts.mjs` SBOM output, and documented Windows SmartScreen / SHA-256 verification in `SECURITY.md`.
+2. **R12-B (In Progress on `docs/r12b-repository-overhaul`):** Overhauled `README.md`, updated `PROGRESS.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, added permanent R12 governance in `AGENTS.md`, and added `npm run check:docs` (`scripts/check-docs.mjs`) to CI.
+3. **R12-C & R12-D (Planned):** Capture verified UI screenshots/visual assets and synchronize `website/` content and fallback data with `v0.2.0`.
 
 ---
 
@@ -56,7 +60,7 @@
 | **Git & Branching** | Work on focused feature/fix branches when appropriate; keep commits atomic; never force-push or rewrite `main` history; exclude build/media/private files via `.gitignore`. |
 | **GitHub Settings & Permissions** | Keep repository public under Apache-2.0; require PRs and passing CI (`windows-latest` + `ubuntu-latest`) on `main` once branch protection is approved by the owner. |
 | **CI & Automated Testing** | `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and PRs to `main`/`master`. |
-| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.2.0` (release candidate). |
+| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.2.0` (published). |
 | **Release & Windows Packaging** | Verify clean diff, green CI, `CHANGELOG.md`, and `package.json` version; build via `npm run package:win` (NSIS + portable `.exe`); publish GitHub Release only with owner approval. |
 | **Issues & Pull Requests** | Triage using `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; verify reproducibility, tests, and safety invariants; public replies/merges require owner approval. |
 | **Security & Dependencies** | Private vulnerability reporting via [SECURITY.md](SECURITY.md) (GitHub Security Advisories); review dependencies for license, necessity, and advisories (`npm audit`). |

@@ -7,14 +7,13 @@ description: Detailed overview of MediaForge Studio's Inspector, Recipe Library,
 
 Drag-and-drop or browse any media file to inspect container metadata and selectable video, audio, and subtitle streams:
 
-- Pixel format, bit depth, color primaries/transfer/space/range, and confirmed vs. inferred HDR indicators (`v0.2.0-dev` on `main`).
+- Pixel format, bit depth, color primaries/transfer/space/range, and confirmed vs. inferred HDR indicators.
 - Stream dispositions, chapters, sanitized container/stream tags, and provenance tracking (`measured` / `reported` / `estimated` / `inferred`).
 - Copyable JSON/text reports and tracked playback via `ffplay` (capped at 2 concurrent previews with clean termination on app quit).
 
 ## Recipe Library & Compatibility Checks
 
-- **v0.1.0:** Includes 11 starter FFmpeg recipes.
-- **v0.2.0-dev (`main`):** Expanded to **33 curated recipes** across **8 workflow categories**:
+- **v0.2.0:** Includes **33 curated recipes** across **8 workflow categories** (expanded from 11 starter recipes in `v0.1.0`):
   - `Remux & Trim`
   - `Convert`
   - `Compression`
@@ -25,7 +24,7 @@ Drag-and-drop or browse any media file to inspect container metadata and selecta
   - `Utilities`
 - Runtime compatibility checks (`checkRecipeCompatibility`) surface `Compatible`, `Warning`, and `Incompatible` badges based on detected encoders and inspected media streams.
 
-## Custom Saved Presets (`v0.2.0-dev`)
+## Custom Saved Presets
 
 Save Operation Builder configurations as named custom presets with descriptions, apply/rename/delete them, and export or import preset bundles as schema-validated JSON files.
 
@@ -33,7 +32,7 @@ Save Operation Builder configurations as named custom presets with descriptions,
 
 Configure stream copy vs. re-encoding across CPU (`libx264`, `libx265`, `libvpx-vp9`, `libaom-av1`) and hardware (`NVENC`, `QSV`, `AMF`) encoders, resolution scaling, trimming, speed adjustment, audio loudness normalization (`loudnorm`), and soft/burned-in subtitles.
 
-On `main`, the **Target-Size Compression Assistant** calculates deterministic 1-pass/2-pass bitrates for a target MB/GB output size, accounting for audio and container overhead.
+The **Target-Size Compression Assistant** calculates deterministic 1-pass/2-pass bitrates for a target MB/GB output size, accounting for audio and container overhead.
 
 ## Live PowerShell & Bash Command Preview
 
@@ -42,4 +41,6 @@ Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for **Po
 ## Batch Queue & Processing History
 
 - Execute single jobs or multi-file batches sequentially with real-time `-progress pipe:1` telemetry (including `Pass 1/2` and `Pass 2/2`), speed/FPS/ETA, cancellation (`SIGINT` + `SIGKILL` fallback), live logs, and post-run `ffprobe` verification.
-- On `main`, queued jobs persist safely across restarts without auto-executing FFmpeg—previously running jobs recover as `interrupted` with explicit **Resume Queue**, **Retry**, and **Move Up / Move Down** controls, alongside a **Processing History** sub-tab with JSON/Text/CSV export.
+- Queued jobs persist safely across restarts without auto-executing FFmpeg—previously running jobs recover as `interrupted` with explicit **Resume Queue**, **Retry**, and **Move Up / Move Down** controls, alongside a **Processing History** sub-tab with JSON/Text/CSV export and offline FFmpeg error explanations.
+
+![MediaForge Studio v0.2.0 interactive workflow walkthrough](/MediaForge-Studio/assets/v0.2.0/mediaforge-v0.2.0-demo.gif)
