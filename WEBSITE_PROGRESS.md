@@ -257,3 +257,12 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - Local browser check: PASS; selected Overview text and fill have contrasting colors, hover treatment is distinct, toggle changed both themes, and dark preference persisted after navigating from docs to a marketing page.
 - `git diff --check`: PASS.
 - Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); implementation commit `e2591e3` is pushed to `origin`; PR #22 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/22. No merge or deployment was performed. Local browser preview used port `4334`; it is not the public deployment.
+
+## Glass-Box Hero & Social Banner — 2026-12-07
+
+- Confirmed PR #22 is merged into `main` (GitHub reports merge time 2026-12-06 18:58:50 UTC) and started `feat/website-glassbox-banner` from the updated `origin/main`.
+- Generated original isometric Glass-Box artwork with cyan video/audio input, glass telemetry workbench and color-space panels, the exact `ffmpeg -n -i input.mp4` terminal command, and a protected crystal output cube. Optimized it to `website/public/assets/glassbox-workflow.jpg` (207,462 bytes).
+- Replaced the homepage hero's previous step-list graphic with the Glass-Box illustration and a concise workflow caption. Updated marketing-page and Starlight Open Graph/Twitter image metadata to the new banner. Kept `website/public/banner.jpg` and its existing desktop-app showcase intact.
+- Verified the generated image is emitted at `/MediaForge-Studio/assets/glassbox-workflow.jpg`, and the homepage plus docs HTML point their Open Graph and Twitter cards to its public URL.
+- Verification: `npm ci` PASS (366 packages installed; npm reported 8 audit findings: 2 low, 2 moderate, 3 high, 1 critical; install scripts for `esbuild` and `sharp` were blocked by the configured allowScripts policy); `npm run check:releases` PASS; `npm run check:docs` PASS; `npm run check:demos` PASS; `npm run build` PASS (20 static pages, Pagefind indexed 10 pages / 1,077 words); `npm run check:a11y` PASS (10 WCAG AA contrast pairs across 20 built pages); `git diff --check` PASS.
+- Branch/PR handoff: branch `feat/website-glassbox-banner` is based on `origin/main`; pull request and deployment status will be recorded after the review handoff is prepared.

@@ -15,19 +15,10 @@ import { withBase } from '../data/navigation';
         </div>
         <p class="mf-hero-note">Windows desktop app <span aria-hidden="true">·</span> Installer and portable download</p>
       </div>
-      <div class="mf-hero-visual" role="group" aria-label="Four-step workflow: inspect media, configure a recipe, review the command, then run with progress and verification">
-        <div class="mf-visual-label"><span>THE WORKFLOW</span><span>01 — 04</span></div>
-        <ol class="mf-workflow-steps">
-          <li class="mf-workflow-step"><span class="mf-step-number" aria-hidden="true">01</span><span class="mf-step-icon" aria-hidden="true">◉</span><span><strong>Inspect</strong><small>Streams, metadata, preview</small></span><span class="mf-step-check" aria-hidden="true">✓</span></li>
-          <li class="mf-workflow-step"><span class="mf-step-number" aria-hidden="true">02</span><span class="mf-step-icon" aria-hidden="true">⌘</span><span><strong>Configure</strong><small>Recipes, presets, controls</small></span><span class="mf-step-check" aria-hidden="true">✓</span></li>
-          <li class="mf-workflow-step mf-workflow-step-active"><span class="mf-step-number" aria-hidden="true">03</span><span class="mf-step-icon" aria-hidden="true">{ }</span><span><strong>Review command</strong><small>PowerShell or Bash preview</small></span><span class="mf-step-live">REVIEW</span></li>
-          <li class="mf-workflow-step"><span class="mf-step-number" aria-hidden="true">04</span><span class="mf-step-icon" aria-hidden="true">▶</span><span><strong>Run with confidence</strong><small>Progress, logs, verification</small></span><span class="mf-step-lock" aria-hidden="true">⌑</span></li>
-        </ol>
-        <div class="mf-terminal-preview" role="group" aria-label="Illustrative command preview. The application shows the full generated command before execution.">
-          <div class="mf-terminal-head" aria-hidden="true"><span></span><span></span><span></span><small>COMMAND PREVIEW</small><b>NO OVERWRITE</b></div>
-          <code aria-hidden="true"><i>$</i> ffmpeg <em>-n</em> -i input.mp4 …</code>
-        </div>
-      </div>
+      <figure class="mf-hero-visual mf-glassbox-figure">
+        <img src={withBase('/assets/glassbox-workflow.jpg')} alt="Glass-Box workflow illustration: cyan video and audio streams enter a transparent workbench with media telemetry and the command ffmpeg -n -i input.mp4, then exit into a crystal cube protected by a green shield." fetchpriority="high" />
+        <figcaption><span>GLASS-BOX WORKFLOW</span><span>INSPECT <b aria-hidden="true">→</b> REVIEW <b aria-hidden="true">→</b> PROTECT</span></figcaption>
+      </figure>
     </div>
     <div class="mf-hero-bottom"><span>BUILT FOR TRANSPARENT MEDIA PROCESSING</span><span>FFmpeg <b aria-hidden="true">·</b> FFprobe <b aria-hidden="true">·</b> FFplay</span></div>
   </section>

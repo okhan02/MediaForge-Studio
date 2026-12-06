@@ -813,6 +813,36 @@ a:hover { color: var(--mf-accent-hover); }
 .mf-sl-header .mf-theme-toggle { min-width: 74px; }
 .mf-header-inner { gap: .75rem; }
 
+/* Glass-Box hero artwork doubles as the site's share-card image. */
+.mf-glassbox-figure {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  aspect-ratio: 1.72;
+  border-color: color-mix(in srgb, var(--mf-accent) 35%, var(--mf-border));
+  background: #070b0d;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .3), 0 0 48px rgba(34, 211, 238, .08);
+  transform: perspective(1100px) rotateY(-2deg);
+}
+.mf-glassbox-figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mf-glassbox-figure figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .8rem 1rem;
+  border-top: 1px solid rgba(141, 244, 233, .2);
+  color: #d2e6e3;
+  background: linear-gradient(90deg, rgba(4, 11, 14, .92), rgba(4, 11, 14, .58));
+  font: 700 .62rem/1.2 var(--mf-font-mono);
+  letter-spacing: .09em;
+}
+.mf-glassbox-figure figcaption b { color: #50ead5; }
+
 /* Individual sections receive their own editorial treatment within one system. */
 body[data-page='features'] .mf-page-header { background: radial-gradient(ellipse at 90% 30%, var(--mf-accent-subtle), transparent 42%), var(--mf-bg-surface); border-bottom: 1px solid var(--mf-border); }
 body[data-page='features'] .mf-page-header h1 { max-width: 12ch; font-size: clamp(2.7rem, 6vw, 4.7rem); letter-spacing: -.065em; }
@@ -846,6 +876,8 @@ body[data-page='demos'] .mf-container { max-width: 1320px; }
 }
 @media (max-width: 740px) {
   body[data-page='features'] .mf-container > .mf-grid-3:first-of-type .mf-card { min-height: auto; }
+  .mf-glassbox-figure { aspect-ratio: 1.45; transform: none; }
+  .mf-glassbox-figure figcaption { padding: .65rem .75rem; font-size: .52rem; }
   .mf-sl-header { gap: .4rem; }
   .mf-sl-header .mf-theme-toggle { min-width: 40px; padding-inline: .6rem; }
   .mf-sl-header .mf-theme-toggle-label { display: none; }
