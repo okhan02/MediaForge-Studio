@@ -22,7 +22,7 @@ assert.ok(Array.isArray(fallback.releases) && fallback.releases.length >= 1);
 
 const normalizedFallback = normalizeReleases(fallback.releases);
 assert.equal(normalizedFallback.length, fallback.releases.length);
-assert.equal(normalizedFallback[0].tagName, 'v0.2.0');
+assert.equal(normalizedFallback[0].tagName, 'v0.3.0');
 assert.equal(normalizedFallback[0].prerelease, false);
 assert.deepEqual(
   normalizedFallback[0].assets.map((a) => a.kind),

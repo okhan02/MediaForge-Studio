@@ -4,8 +4,8 @@
     {
       "version": "0.3.0",
       "date": "2026-12-06",
-      "status": "in-development",
-      "statusLabel": "Release Candidate (R13)",
+      "status": "published",
+      "statusLabel": "Published Release",
       "sections": [
         {
           "heading": "Added",

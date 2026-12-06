@@ -15,7 +15,7 @@
 - **R11 — `v0.2.0` Phase D: Integration, Verification & Release Preparation (Published 2026-12-05, PR #14 `16b88c5`):** Verified `v0.2.0` release candidate (`typecheck`, `164/164` unit tests, `build`, `test:e2e`, `npm audit --omit=dev` 0 vulns), built Windows NSIS installer and portable `.exe`, generated `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json`, merged PR #14 (`16b88c5`), tagged `v0.2.0`, and published the `v0.2.0` GitHub Release (`MediaForge.Studio.Setup.0.2.0.exe`, `MediaForge.Studio.0.2.0.exe`, `SHA256SUMS.txt`, `sbom.cdx.json`).
 - **W1–W7 — Official Website & GitHub Pages Launch (Merged 2026-12-06, PR #12 `8a6f8cb`):** Launched the Astro + Starlight documentation and product website (`website/`) at `https://okhan02.github.io/MediaForge-Studio/` via `.github/workflows/website.yml`.
 - **R12 — Post-`v0.2.0` Stabilization, Repository Overhaul & Website Sync (Merged 2026-12-06, PR #15 `d7b36c7`):** Completed `R12-A` release-artifact filename/SBOM fixes, `R12-B` repository documentation & `check:docs` governance, `R12-C` visual assets & Mermaid diagrams, and `R12-D` website `v0.2.0` sync.
-- **R13 — `v0.3.0` Visual Media Editing (Ready for Release Approval):** Implemented `R13-A` (`mediaforge-media:` safe local-media protocol + `MediaPreviewPlayer`), `R13-B` (interactive timeline, In/Out markers, frame stepping), `R13-C` (visual crop overlay, rotate/flip, coordinate mapping), `R13-D` (audio track selection, volume, fade in/out, thumbnail strip & SVG waveform), and `R13-E` (docs, diagrams, and release prep).
+- **R13 — `v0.3.0` Visual Media Editing (Published 2026-12-06, PR #16 `2797038`):** Implemented `R13-A` (`mediaforge-media:` safe local-media protocol + `MediaPreviewPlayer`), `R13-B` (interactive timeline, In/Out markers, frame stepping), `R13-C` (visual crop overlay, rotate/flip, coordinate mapping), `R13-D` (audio track selection, volume, fade in/out, thumbnail strip & SVG waveform), and `R13-E` (docs, diagrams, and `v0.3.0` GitHub Release with `MediaForge.Studio.Setup.0.3.0.exe`, `MediaForge.Studio.0.3.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 
 ---
 
@@ -30,7 +30,7 @@
 | **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and GitHub Release `v0.2.0` | **Released (`v0.2.0`, 2026-12-05)** |
 | **W1–W7 — Website** | Astro + Starlight website, interactive demos, and GitHub Pages deployment | **Released (PR #12 `8a6f8cb`)** |
 | **R12 — Stabilization & Overhaul** | Post-release artifact/SBOM fixes, README/docs overhaul, visual assets, and website `v0.2.0` sync | **Done (PR #15 `d7b36c7`)** |
-| **`v0.3.0`** | Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails) | **Ready for Release Approval** |
+| **`v0.3.0`** | Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails) | **Released (`v0.3.0`, 2026-12-06)** |
 | **`v0.4.0`** | Performance optimization and parallel encoding | **Next Planned Release** |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | Planned |
 | **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | Planned |
@@ -38,12 +38,12 @@
 
 ---
 
-## Active Milestone: R13 — `v0.3.0` Visual Media Editing (Ready for Release Approval)
+## Active Milestone: R14 — `v0.4.0` Performance Optimization & Parallel Encoding (Planning)
 
-**Goal:** Deliver integrated in-app visual media editing (`R13-A`..`R13-E`) while preserving `-n` overwrite protection, explicit execution, and Electron sandbox security, preparing the baseline for **`v0.4.0` — Performance Optimization & Parallel Encoding**.
+**Goal:** Build on the published `v0.3.0` Visual Media Editing baseline (`2797038`) to design and deliver hardware benchmarking, media quality analysis, and controlled parallel encoding for **`v0.4.0`**.
 
-1. **R13-A..D (Verified on `feat/r13d-audio-enhancements` `a07bb34`):** Implemented `mediaforge-media:` range streaming protocol, `MediaPreviewPlayer`, interactive timeline/trimming, visual crop/rotate/flip, and audio track/volume/fade/waveform/thumbnail support (`198/198` unit tests + E2E passing).
-2. **R13-E (In Progress on `feat/r13e-release-prep`):** Updated `docs/design/r13-v0.3.0-specification.md`, Mermaid diagrams, `CHANGELOG.md`, `ROADMAP.md`, `PROGRESS.md`, `README.md`, and `website/` fallback data ahead of `v0.3.0` version bump and Windows packaging.
+1. **Published Baseline (`v0.3.0`, 2026-12-06):** Visual Media Editing (`R13-A`..`R13-E`), `198/198` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json` (incl. `electron@45.6.1`).
+2. **Next Planned (`R14` / `v0.4.0`):** Hardware encoder benchmarking, media quality analysis, and controlled parallel batch execution.
 
 ---
 
@@ -60,7 +60,7 @@
 | **Git & Branching** | Work on focused feature/fix branches when appropriate; keep commits atomic; never force-push or rewrite `main` history; exclude build/media/private files via `.gitignore`. |
 | **GitHub Settings & Permissions** | Keep repository public under Apache-2.0; require PRs and passing CI (`windows-latest` + `ubuntu-latest`) on `main` once branch protection is approved by the owner. |
 | **CI & Automated Testing** | `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and PRs to `main`/`master`. |
-| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.2.0` (published). |
+| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.3.0` (published). |
 | **Release & Windows Packaging** | Verify clean diff, green CI, `CHANGELOG.md`, and `package.json` version; build via `npm run package:win` (NSIS + portable `.exe`); publish GitHub Release only with owner approval. |
 | **Issues & Pull Requests** | Triage using `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; verify reproducibility, tests, and safety invariants; public replies/merges require owner approval. |
 | **Security & Dependencies** | Private vulnerability reporting via [SECURITY.md](SECURITY.md) (GitHub Security Advisories); review dependencies for license, necessity, and advisories (`npm audit`). |

@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-06 09:10 (UTC+05:00) |
-| Current version / release | `v0.2.0` published (`16b88c5`); `v0.3.0` release candidate in prep on `feat/r13e-release-prep` |
-| Current branch and commit | `feat/r13e-release-prep` (stacked on `feat/r13d-audio-enhancements` `a07bb34`, ahead of `main` `d7b36c7`) |
-| Working tree | R13-A/B/C/D (`v0.3.0` visual editing) implemented and verified (`198/198` tests); R13-E docs/diagrams/website prep in progress; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `d7b36c7` (PR #15 R12 merged); R13 branches local |
-| Latest CI state | `main` CI (`47603470802`) & Deploy Website (`47603470824`) PASS (`d7b36c7`) |
-| Active milestone | `R13` — `v0.3.0` Visual Media Editing (`R13-A`..`R13-E`) |
-| Overall status | **R13-A..D VERIFIED (`198/198` tests) / R13-E IN PROGRESS** — Preparing `v0.3.0` release candidate |
-| Next owner decision | Review and approve `v0.3.0` release candidate (`feat/r13e-release-prep`) after version bump, packaging, and final verification |
+| Last updated (local date/time and timezone) | 2026-12-06 10:36 (UTC+05:00) |
+| Current version / release | `v0.3.0` (published `2026-12-06T04:57:05Z` at tag `v0.3.0` -> `2797038`) |
+| Current branch and commit | `chore/v0.3.0-post-release-sync` (branched from `main` `2797038`) |
+| Working tree | Post-`v0.3.0` docs/website/workflow sync on `chore/v0.3.0-post-release-sync`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `2797038` (PR #16 `v0.3.0` merged, tag `v0.3.0` published) |
+| Latest CI state | `main` CI & Deploy Website (`47610772974`) PASS (`2797038`) |
+| Active milestone | `R14` (`v0.4.0`) — Planning & Technical Research (following published `v0.3.0`) |
+| Overall status | **PUBLISHED `v0.3.0` / POST-RELEASE SYNC IN PROGRESS** — `v0.3.0` live on GitHub Releases (`4` assets) and GitHub Pages (`HTTP 200`) |
+| Next owner decision | Review `R14` (`v0.4.0`) technical scope after post-release sync PR merges |
 
 ## Owner and agent responsibilities
 
@@ -50,7 +50,7 @@
 | R13-B | `v0.3.0` Visual Timeline & Trimming (In/Out markers, frame stepping, keyframe-copy warning, trim-aware compression) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13b-visual-timeline` (`2436c30`); `185/185` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
 | R13-C | `v0.3.0` Visual Crop & Transformation (crop overlay, rotate/flip, coordinate mapping, `vfFilters` ordering) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13c-visual-crop` (`4bd4651`); `193/193` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
 | R13-D | `v0.3.0` Audio & Editing Enhancements (`streamIndex`, `volume`, `afade`, `previewAssets.ts` waveform & thumbnails) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13d-audio-enhancements` (`a07bb34`); `198/198` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
-| R13-E | `v0.3.0` Docs, diagrams, website prep, version bump & release packaging | IN PROGRESS (2026-12-06) | Branch `feat/r13e-release-prep` (from `a07bb34`) | Version bump, `package:win`, `release:artifacts`, final verification |
+| R13-E | `v0.3.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-06) | Merged via PR #16 (`2797038`); tag `v0.3.0` & GitHub Release published (`2026-12-06T04:57:05Z`); `Deploy Website` (`47610772974`) PASS | Complete |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -104,6 +104,7 @@
 |---|---|---|---|---|
 | `v0.1.0` | Tag `v0.1.0` | Published (`2026-12-04T01:05:53Z`) | `MediaForge.Studio.0.1.0.exe` (87,970,496 B), `MediaForge.Studio.Setup.0.1.0.exe` (88,136,913 B) | Verified present on GitHub via `gh release view v0.1.0` (2026-12-05); local runtime/checksum verification pending in R7 |
 | `v0.2.0` | Tag `v0.2.0` (`16b88c5`, PR #14) | Published (`2026-12-05T22:34:06Z`) | `MediaForge.Studio.0.2.0.exe` (112,272,208 B, SHA-256 `debce43e7c1ddf4039c436d1576ca35ed8b4a68d1b276510d65c16ea77cc89d3`), `MediaForge.Studio.Setup.0.2.0.exe` (124,211,138 B, SHA-256 `bcd1d851438dd68d9851636a28121b7d290c5c0748ee9bdf030e982d13307f71`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,263 B) | Published on GitHub Releases & verified (`SHA256` match confirmed); `SHA256SUMS.txt` space-naming & `electron` SBOM omission fixed in R12-A (`c23978e`) for future releases |
+| `v0.3.0` | Tag `v0.3.0` (`2797038`, PR #16) | Published (`2026-12-06T04:57:05Z`) | `MediaForge.Studio.0.3.0.exe` (112,269,982 B, SHA-256 `839cd241cf9600ac4696bdb07e76abb8bd9c333d3d0b132b9bfdab7428c88401`), `MediaForge.Studio.Setup.0.3.0.exe` (124,229,692 B, SHA-256 `1504dfa88fefd3beab5b3007a0b1c97306afdfd910f6c864996f26a33c66a4ab`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases (`Latest`), dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47610772974`) |
 
 ## GitHub and community operations
 
