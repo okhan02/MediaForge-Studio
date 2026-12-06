@@ -14,11 +14,11 @@ MediaForge Studio is built around strict safety invariants so you never lose sou
 ## 2. Explicit Execution Gate
 
 - Selecting a recipe, inspecting a file with `ffprobe`, or editing options in the Operation Builder **never** spawns `ffmpeg` or `ffplay` automatically.
-- Execution starts only when you explicitly click **Preview in FFplay**, **Run Now**, or **Start Queue** (or **Resume Queue** for recovered jobs on `main`).
+- Execution starts only when you explicitly click **Preview in FFplay**, **Run Now**, or **Start Queue** (or **Resume Queue** for recovered jobs).
 
 ## 3. Sandboxed Electron Architecture & IPC Validation
 
 - `BrowserWindow` runs with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`.
 - The renderer communicates with the main process solely through a narrow, typed `contextBridge` API (`electron/preload.ts`).
 - Commands are constructed from validated structured options and argument arrays in `electron/ffmpeg/commandBuilder.ts` rather than concatenating user-controlled strings into shell commands.
-- On `main` (v0.2.0 security hardening), `electron/security/ipcValidator.ts` validates sender frames and payloads across all 16 IPC handlers, and `electron/security/pathSafety.ts` enforces canonical path checks, reserved device name rejection, and pre-spawn revalidation.
+- Since `v0.2.0` security hardening, `electron/security/ipcValidator.ts` validates sender frames and payloads across all IPC handlers, and `electron/security/pathSafety.ts` enforces canonical path checks, reserved device name rejection, and pre-spawn revalidation.

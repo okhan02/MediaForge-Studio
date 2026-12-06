@@ -23,6 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Guides', href: '/guides/' },
   { label: 'Changelog', href: '/changelog/' },
   { label: 'Roadmap', href: '/roadmap/' },
+  { label: 'News', href: '/news/' },
   { label: 'Community', href: '/community/' },
   { label: 'GitHub', href: 'https://github.com/okhan02/MediaForge-Studio', external: true },
 ];

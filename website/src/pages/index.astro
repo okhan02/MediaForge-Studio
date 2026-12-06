@@ -7,13 +7,14 @@ import { withBase } from '../data/navigation';
   <section class="mf-hero">
     <div class="mf-hero-grid">
       <div>
-        <div class="mf-eyebrow">Open Source · Apache-2.0 · v0.1.0 Released</div>
+        <div class="mf-eyebrow">Open Source · Apache-2.0 · v0.2.0 Released</div>
         <h1>A safety-first desktop workbench for FFmpeg, FFprobe &amp; FFplay.</h1>
         <p class="mf-lead">
           Inspect media streams, build transcode and compression pipelines visually, preview exact PowerShell or Bash commands before running, and execute batch jobs with default <code>-n</code> overwrite protection.
         </p>
         <div class="mf-actions">
-          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.1.0</a>
+          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.2.0</a>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/news/')}>What's New in v0.2.0</a>
           <a class="mf-btn mf-btn-secondary" href={withBase('/demos/')}>Try Interactive Demos</a>
           <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Getting Started</a>
           <a
@@ -54,7 +55,7 @@ import { withBase } from '../data/navigation';
       <article class="mf-card">
         <h3>Recipe Library &amp; Presets</h3>
         <p>
-          Start from curated workflows (11 starter recipes in v0.1.0; expanded to 33 recipes across 8 categories with compatibility checks and custom JSON presets on <code>main</code>).
+          Start from 33 curated recipes across 8 workflow categories with runtime compatibility checks (<code>Compatible</code>, <code>Warning</code>, <code>Incompatible</code>) and schema-validated custom JSON presets.
         </p>
       </article>
 
@@ -89,8 +90,23 @@ import { withBase } from '../data/navigation';
   </section>
 
   <section class="mf-container" style="padding-top: 0;">
+    <h2 class="mf-section-title">v0.2.0 Desktop Walkthrough</h2>
+    <p class="mf-section-subtitle">
+      Inspect media metadata, plan 1-pass/2-pass target-size compression, review PowerShell/Bash commands, and monitor batch execution.
+    </p>
+    <div class="mf-banner-card" style="max-width: 900px; margin-bottom: 1.5rem;">
+      <img
+        src={withBase('/assets/v0.2.0/mediaforge-v0.2.0-demo.gif')}
+        alt="MediaForge Studio v0.2.0 interactive workflow walkthrough"
+      />
+      <div class="mf-banner-caption">
+        <span>MediaForge Studio v0.2.0</span>
+        <span><a href={withBase('/features/')}>Explore All Features →</a></span>
+      </div>
+    </div>
+
     <div class="mf-callout">
-      <strong>Release Status:</strong> Published release <span class="mf-badge mf-badge-success">v0.1.0</span> is available for Windows on the <a href={withBase('/downloads/')}>Downloads</a> page. <span class="mf-badge mf-badge-info">v0.2.0</span> features (security hardening, target-size compression, 33 recipes, custom presets, persistent queue &amp; history) are currently in active development on <code>main</code>.
+      <strong>Release Status:</strong> <span class="mf-badge mf-badge-success">v0.2.0</span> is published for Windows on the <a href={withBase('/downloads/')}>Downloads</a> page with SHA-256 checksums and a CycloneDX SBOM. Read the <a href={withBase('/news/')}>News &amp; Updates</a> page for release highlights and planned <span class="mf-badge mf-badge-warning">v0.3.0</span> milestones.
     </div>
   </section>
 </SiteLayout>

@@ -8,11 +8,11 @@
 
 | Field | Value |
 |---|---|
-| Active Milestone | **W7** — Production Launch Readiness & Maintenance (following W1–W6 on PR #12) |
+| Active Milestone | **R12-D** — Website `v0.2.0` Synchronization, Visual Assets & News/Updates (following W1–W7 PR #12) |
 | Target URL | `https://okhan02.github.io/MediaForge-Studio/` |
 | Stack | Astro + Starlight + TypeScript (isolated in `website/`) |
-| Git / PR State | W1 (`6b699a6`), W2 (`6b8654e`), W3 (`3809bac`), W4 (`96a54a9`), W5 (`6b9e8f0`), and W6 (`88ad058`) committed & pushed to `origin/feat/website-foundation` on PR #12 (`https://github.com/okhan02/MediaForge-Studio/pull/12`, unmerged pending owner review) |
-| Overall Status | **VERIFIED LOCALLY (W1–W6) / W7 READY FOR OWNER LAUNCH APPROVAL** — GitHub Pages not yet enabled (`404 Not Found`); PR #12 unmerged |
+| Git / PR State | W1–W7 merged to `main` via PR #12 (`8a6f8cb`); R12-D website `v0.2.0` sync on `feat/r12d-website-synchronization` |
+| Overall Status | **LIVE AT GITHUB PAGES (`HTTP 200`) / R12-D `v0.2.0` SYNC IN PROGRESS** — `check:releases`, `check:docs`, and `check:demos` PASS |
 
 ---
 

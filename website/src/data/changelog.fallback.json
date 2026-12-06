@@ -2,15 +2,28 @@
   "source": "fallback",
   "releases": [
     {
-      "version": "Unreleased",
-      "status": "in-development",
-      "statusLabel": "In Development (on main)",
+      "version": "0.2.0",
+      "date": "2026-12-06",
+      "status": "published",
+      "statusLabel": "Published Release",
       "sections": [
         {
           "heading": "Added",
           "items": [
             {
-              "text": "**v0.2.0-dev on main:** Persistent batch queue & interrupted-job recovery, processing history export, 33 categorized recipes, custom presets, Advanced Media Inspector, Target-Size Compression Assistant, and IPC/path security hardening.",
+              "text": "**Media Intelligence (R10-A):** Advanced Media Inspector (pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR, chapters, tags, provenance, JSON/text export) and Target-Size Compression Assistant (1-pass/2-pass MB/GB bitrate planning, AV1 hardware encoders, post-run verification).",
+              "subitems": []
+            },
+            {
+              "text": "**Reusable Operations (R10-B):** 33 curated recipes across 8 categories with runtime compatibility badges, plus Custom Saved Presets with schema-validated JSON bundle import/export.",
+              "subitems": []
+            },
+            {
+              "text": "**Workflow Productivity & Polish (R10-C / R10-D):** Persistent Batch Queue with safe `interrupted` recovery (no auto-exec), Processing History with JSON/TXT/CSV export, tracked `ffplay` preview limits, offline FFmpeg error explanations, searchable recipes, keyboard shortcuts (`Ctrl+1`–`Ctrl+4`, `/`, `Escape`), and ARIA accessibility.",
+              "subitems": []
+            },
+            {
+              "text": "**Security & Release Reliability (R8 / R9):** Runtime IPC/sender validation across all handlers, canonical path/symlink safety, Electron CSP/navigation guards, Dependabot, and `SHA256SUMS.txt` + CycloneDX SBOM generation.",
               "subitems": []
             }
           ]

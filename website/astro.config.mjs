@@ -69,6 +69,7 @@ export default defineConfig({
             { label: 'Guides', link: '/guides/' },
             { label: 'Changelog', link: '/changelog/' },
             { label: 'Roadmap', link: '/roadmap/' },
+            { label: 'News & Updates', link: '/news/' },
             { label: 'Community', link: '/community/' },
           ],
         },

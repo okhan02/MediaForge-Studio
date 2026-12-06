@@ -22,11 +22,11 @@ assert.ok(Array.isArray(fallback.releases) && fallback.releases.length >= 1);
 
 const normalizedFallback = normalizeReleases(fallback.releases);
 assert.equal(normalizedFallback.length, fallback.releases.length);
-assert.equal(normalizedFallback[0].tagName, 'v0.1.0');
+assert.equal(normalizedFallback[0].tagName, 'v0.2.0');
 assert.equal(normalizedFallback[0].prerelease, false);
 assert.deepEqual(
   normalizedFallback[0].assets.map((a) => a.kind),
-  ['nsis-installer', 'portable-exe']
+  ['nsis-installer', 'portable-exe', 'checksums', 'sbom']
 );
 
 // 3. Validate draft skipping, prerelease flagging, and R9+ checksum/SBOM mapping
