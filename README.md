@@ -20,6 +20,13 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 
 ---
 
+## v0.3.0 Visual Media Editing Highlights (Upcoming Release Candidate)
+
+- **Integrated Media Preview (`mediaforge-media:`):** Preview compatible media directly inside Operation Builder via a session-scoped opaque token allowlist and HTTP `206 Partial Content` range streaming, with automatic **Preview in FFplay** fallback for unsupported containers/codecs.
+- **Visual Timeline & Trimming:** Set **In / Out** markers on an interactive timeline, step by `±1f` / `±1s` / `±5s`, preview selections, and feed trimmed durations into Target-Size Compression.
+- **Visual Crop & Transformation:** Drag and resize an interactive crop overlay (with aspect-ratio presets and even-dimension rounding), rotate (`0°` / `90° CW` / `180°` / `90° CCW`), and flip horizontally/vertically.
+- **Audio & Editing Controls:** Select audio streams (`-map 0:a:<N>?`), adjust volume (`0.0x`–`5.0x`), add audio fade-in/fade-out (`afade`), and inspect clickable timeline thumbnails and SVG audio waveforms.
+
 ## v0.2.0 Release Highlights
 
 - **Advanced Media Inspector (`ffprobe`) & Tracked `ffplay` Previews:** Inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR indicators, stream dispositions, chapters, sanitized tags, metadata provenance (`measured`, `reported`, `estimated`, `inferred`, `unavailable`), and exportable JSON/text reports. Launch `ffplay` previews tracked by `PreviewProcessManager` (capped at 2 concurrent previews and terminated cleanly on app quit).
@@ -110,8 +117,8 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 Items below are **planned** and not yet implemented (see [ROADMAP.md](ROADMAP.md) for details):
 
-- **`v0.3.0` (Next Planned):** Visual media editing (visual timelines, trim/cut/crop previews)
-- **`v0.4.0`:** Performance optimization and parallel encoding
+- **`v0.3.0` (Release Candidate Prepared):** Visual media editing (in-app preview, visual timelines, trim/cut/crop, rotate/flip, audio volume/fade, waveform & thumbnails) — see [R13 Specification](docs/design/r13-v0.3.0-specification.md)
+- **`v0.4.0` (Next Planned):** Performance optimization and parallel encoding
 - **`v0.5.0`:** Node-based visual FFmpeg workflow engine & watch folders
 - **`v0.6.0`:** Toolkit knowledge center and optional AI integrations
 - **`v1.0.0`:** Mature production-ready release

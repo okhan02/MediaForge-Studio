@@ -14,7 +14,8 @@
 - **R10-D — `v0.2.0` Phase C-D: Usability and Polish (Merged, PR #13 `bb0709e`):** Implemented `R10.7` Offline FFmpeg Error Explanations (`shared/errorExplainer.ts` with stack-trace sanitization and collapsible diagnostics in Queue and Processing History) and `R10.8` Searchable Recipes, Keyboard Navigation & Accessibility (`/` search focus, `Ctrl+1`–`Ctrl+4`, `Escape`, ARIA `tablist`/`tab`/`tabpanel`/`dialog` semantics, and `:focus-visible` focus rings).
 - **R11 — `v0.2.0` Phase D: Integration, Verification & Release Preparation (Published 2026-12-05, PR #14 `16b88c5`):** Verified `v0.2.0` release candidate (`typecheck`, `164/164` unit tests, `build`, `test:e2e`, `npm audit --omit=dev` 0 vulns), built Windows NSIS installer and portable `.exe`, generated `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json`, merged PR #14 (`16b88c5`), tagged `v0.2.0`, and published the `v0.2.0` GitHub Release (`MediaForge.Studio.Setup.0.2.0.exe`, `MediaForge.Studio.0.2.0.exe`, `SHA256SUMS.txt`, `sbom.cdx.json`).
 - **W1–W7 — Official Website & GitHub Pages Launch (Merged 2026-12-06, PR #12 `8a6f8cb`):** Launched the Astro + Starlight documentation and product website (`website/`) at `https://okhan02.github.io/MediaForge-Studio/` via `.github/workflows/website.yml`.
-- **R12 — Post-`v0.2.0` Stabilization, Repository Overhaul & Website Sync (In Progress):** Addressing `R12-A` release-artifact filename/SBOM gaps (`fix/r12a-post-release-stabilization`), `R12-B` repository documentation & governance overhaul (`docs/r12b-repository-overhaul`), `R12-C` visual assets, and `R12-D` website `v0.2.0` sync.
+- **R12 — Post-`v0.2.0` Stabilization, Repository Overhaul & Website Sync (Merged 2026-12-06, PR #15 `d7b36c7`):** Completed `R12-A` release-artifact filename/SBOM fixes, `R12-B` repository documentation & `check:docs` governance, `R12-C` visual assets & Mermaid diagrams, and `R12-D` website `v0.2.0` sync.
+- **R13 — `v0.3.0` Visual Media Editing (Ready for Release Approval):** Implemented `R13-A` (`mediaforge-media:` safe local-media protocol + `MediaPreviewPlayer`), `R13-B` (interactive timeline, In/Out markers, frame stepping), `R13-C` (visual crop overlay, rotate/flip, coordinate mapping), `R13-D` (audio track selection, volume, fade in/out, thumbnail strip & SVG waveform), and `R13-E` (docs, diagrams, and release prep).
 
 ---
 
@@ -28,22 +29,21 @@
 | **R10-D — `v0.2.0` Phase C-D** | Usability and polish (`R10.7` offline FFmpeg error explanations; `R10.8` searchable recipes, keyboard navigation & accessibility) | **Done** (PR #13) |
 | **R11 — `v0.2.0` Phase D** | Integration, verification, Windows packaging, and GitHub Release `v0.2.0` | **Released (`v0.2.0`, 2026-12-05)** |
 | **W1–W7 — Website** | Astro + Starlight website, interactive demos, and GitHub Pages deployment | **Released (PR #12 `8a6f8cb`)** |
-| **R12 — Stabilization & Overhaul** | Post-release artifact/SBOM fixes, README/docs overhaul, visual assets, and website `v0.2.0` sync | **In Progress** |
-| **`v0.3.0`** | Visual media editing (visual timelines, trim/cut/crop previews) | **Next Planned Release** |
-| **`v0.4.0`** | Performance optimization and parallel encoding | Planned |
+| **R12 — Stabilization & Overhaul** | Post-release artifact/SBOM fixes, README/docs overhaul, visual assets, and website `v0.2.0` sync | **Done (PR #15 `d7b36c7`)** |
+| **`v0.3.0`** | Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails) | **Ready for Release Approval** |
+| **`v0.4.0`** | Performance optimization and parallel encoding | **Next Planned Release** |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | Planned |
 | **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | Planned |
 | **`v1.0.0`** | Mature production-ready release | Planned |
 
 ---
 
-## Active Milestone: R12 — Post-`v0.2.0` Stabilization, Docs Overhaul & Website Sync (In Progress)
+## Active Milestone: R13 — `v0.3.0` Visual Media Editing (Ready for Release Approval)
 
-**Goal:** Stabilize post-release artifact/SBOM generation, bring repository documentation and governance up to date for `v0.2.0`, add visual assets, and synchronize the live website with `v0.2.0`, preparing the baseline for **`v0.3.0` — Visual Media Editing**.
+**Goal:** Deliver integrated in-app visual media editing (`R13-A`..`R13-E`) while preserving `-n` overwrite protection, explicit execution, and Electron sandbox security, preparing the baseline for **`v0.4.0` — Performance Optimization & Parallel Encoding**.
 
-1. **R12-A (Verified on `fix/r12a-post-release-stabilization`):** Fixed `artifactName` templates in `package.json` to match GitHub Release filenames without spaces, included bundled `electron` in `scripts/release-artifacts.mjs` SBOM output, and documented Windows SmartScreen / SHA-256 verification in `SECURITY.md`.
-2. **R12-B (In Progress on `docs/r12b-repository-overhaul`):** Overhauled `README.md`, updated `PROGRESS.md`, `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, added permanent R12 governance in `AGENTS.md`, and added `npm run check:docs` (`scripts/check-docs.mjs`) to CI.
-3. **R12-C & R12-D (Planned):** Capture verified UI screenshots/visual assets and synchronize `website/` content and fallback data with `v0.2.0`.
+1. **R13-A..D (Verified on `feat/r13d-audio-enhancements` `a07bb34`):** Implemented `mediaforge-media:` range streaming protocol, `MediaPreviewPlayer`, interactive timeline/trimming, visual crop/rotate/flip, and audio track/volume/fade/waveform/thumbnail support (`198/198` unit tests + E2E passing).
+2. **R13-E (In Progress on `feat/r13e-release-prep`):** Updated `docs/design/r13-v0.3.0-specification.md`, Mermaid diagrams, `CHANGELOG.md`, `ROADMAP.md`, `PROGRESS.md`, `README.md`, and `website/` fallback data ahead of `v0.3.0` version bump and Windows packaging.
 
 ---
 

@@ -19,15 +19,15 @@
     },
     {
       "milestone": "v0.3.0",
-      "focus": "Visual media editing (visual timelines, trim/cut/crop previews)",
-      "statusBadge": "planned",
-      "statusLabel": "Next Planned Release"
+      "focus": "Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails)",
+      "statusBadge": "in-development",
+      "statusLabel": "Ready for Release Approval"
     },
     {
       "milestone": "v0.4.0 – v1.0.0",
       "focus": "Parallel encoding, node-based workflows, toolkit knowledge center, mature v1.0.0",
       "statusBadge": "planned",
-      "statusLabel": "Planned"
+      "statusLabel": "Next Planned (v0.4.0)"
     }
   ]
 }

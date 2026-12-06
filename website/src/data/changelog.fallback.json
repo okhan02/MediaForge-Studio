@@ -2,6 +2,27 @@
   "source": "fallback",
   "releases": [
     {
+      "version": "0.3.0",
+      "date": "2026-12-06",
+      "status": "in-development",
+      "statusLabel": "Release Candidate (R13)",
+      "sections": [
+        {
+          "heading": "Added",
+          "items": [
+            {
+              "text": "**Visual Media Editing (R13-A..D):** Integrated in-app `<video>`/`<audio>` preview via `mediaforge-media:` opaque-token range streaming with FFplay fallback, interactive timeline & In/Out trimming with frame stepping, draggable/resizable visual crop & rotate/flip transforms, audio track selection/volume/fade-in/fade-out, and clickable timeline thumbnails + SVG waveform.",
+              "subitems": []
+            },
+            {
+              "text": "**Repository & Website Improvements (R12-A..D):** Normalized `artifactName` templates, included bundled `electron` in `sbom.cdx.json`, added `docs/screenshots/v0.2.0/`, demo GIF, editable Mermaid diagrams, `npm run check:docs` CI gate, and `News & Updates` website page.",
+              "subitems": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.2.0",
       "date": "2026-12-06",
       "status": "published",

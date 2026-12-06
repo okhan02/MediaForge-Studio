@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-06 08:00 (UTC+05:00) |
-| Current version / release | `v0.2.0` (published `2026-12-05T22:34:06Z` at tag `v0.2.0` -> `16b88c5`) |
-| Current branch and commit | `docs/r12b-repository-overhaul` (branched from `fix/r12a-post-release-stabilization` `c23978e`, ahead of `main` `8a6f8cb`) |
-| Working tree | R12-A release-artifact/SBOM/SECURITY stabilization committed (`c23978e`); R12-B repository & docs overhaul in progress on `docs/r12b-repository-overhaul`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `8a6f8cb` (PR #14 `v0.2.0` + PR #12 `website-foundation` merged); `fix/r12a-post-release-stabilization` and `docs/r12b-repository-overhaul` local |
-| Latest CI state | `main` CI & Deploy Website PASS (`8a6f8cb`, PR #12 merged); Dependabot PRs #5 & #8 FAIL |
-| Active milestone | `R12` — Post-`v0.2.0` Stabilization (`R12-A`), Repository Overhaul (`R12-B`), Visual Assets (`R12-C`), Website Sync (`R12-D`), & `R13` (`v0.3.0`) Design Spec |
-| Overall status | **PUBLISHED `v0.2.0` / R12-A..D COMPLETE ON `feat/r12d-website-synchronization`** — Ready for final verification & owner review |
-| Next owner decision | Review and approve R12 stabilization/overhaul PRs after R12-B/C/D verification |
+| Last updated (local date/time and timezone) | 2026-12-06 09:10 (UTC+05:00) |
+| Current version / release | `v0.2.0` published (`16b88c5`); `v0.3.0` release candidate in prep on `feat/r13e-release-prep` |
+| Current branch and commit | `feat/r13e-release-prep` (stacked on `feat/r13d-audio-enhancements` `a07bb34`, ahead of `main` `d7b36c7`) |
+| Working tree | R13-A/B/C/D (`v0.3.0` visual editing) implemented and verified (`198/198` tests); R13-E docs/diagrams/website prep in progress; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `d7b36c7` (PR #15 R12 merged); R13 branches local |
+| Latest CI state | `main` CI (`47603470802`) & Deploy Website (`47603470824`) PASS (`d7b36c7`) |
+| Active milestone | `R13` — `v0.3.0` Visual Media Editing (`R13-A`..`R13-E`) |
+| Overall status | **R13-A..D VERIFIED (`198/198` tests) / R13-E IN PROGRESS** — Preparing `v0.3.0` release candidate |
+| Next owner decision | Review and approve `v0.3.0` release candidate (`feat/r13e-release-prep`) after version bump, packaging, and final verification |
 
 ## Owner and agent responsibilities
 
@@ -45,7 +45,12 @@
 | R12-A | Post-`v0.2.0` release-artifact, SBOM (`electron`), & `SECURITY.md` stabilization | DONE LOCALLY (2026-12-06) | Committed on `fix/r12a-post-release-stabilization` (`c23978e`); `typecheck`, `167/167` tests, `build`, `test:e2e` PASS | Merge via PR with owner approval |
 | R12-B | Repository & documentation overhaul (`README.md`, `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `scripts/check-docs.mjs`) | DONE LOCALLY (2026-12-06) | Committed on `docs/r12b-repository-overhaul` (`f9ab935`); verified by `@app-auditor` (`typecheck`, `167/167` tests, `build`, `check:docs` PASS) | Merge via PR with owner approval |
 | R12-C | Visual documentation (`v0.2.0` screenshots, demo GIF, Mermaid architecture/workflow diagrams) & `OperationBuilder` `savePreset` fix | DONE LOCALLY (2026-12-06) | Committed on `docs/r12c-visual-documentation` (`5dad3f4`, `167cf8e`, `f5afefd`); `168/168` tests, `typecheck`, `build`, `test:e2e`, `check:docs` PASS | Merge via PR with owner approval |
-| R12-D | Website `v0.2.0` synchronization, News & Updates page, visual assets, & `R13` (`v0.3.0`) design specification | DONE LOCALLY (2026-12-06) | Committed on `feat/r12d-website-synchronization`; `website` checks (`check:releases`, `check:docs`, `check:demos`), `check:docs`, and `git diff --check` PASS | Final verification & owner approval to push/merge |
+| R12-D | Website `v0.2.0` synchronization, News & Updates page, visual assets, & `R13` (`v0.3.0`) design specification | DONE (2026-12-06) | Merged via PR #15 (`d7b36c7`); `CI` & `Deploy Website` PASS; live at `https://okhan02.github.io/MediaForge-Studio/` | Complete |
+| R13-A | `v0.3.0` Integrated Media Preview Foundation (`mediaforge-media:` range protocol + `MediaPreviewPlayer`) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13a-media-preview` (`79dbb1f`, `558155b`); `179/179` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
+| R13-B | `v0.3.0` Visual Timeline & Trimming (In/Out markers, frame stepping, keyframe-copy warning, trim-aware compression) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13b-visual-timeline` (`2436c30`); `185/185` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
+| R13-C | `v0.3.0` Visual Crop & Transformation (crop overlay, rotate/flip, coordinate mapping, `vfFilters` ordering) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13c-visual-crop` (`4bd4651`); `193/193` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
+| R13-D | `v0.3.0` Audio & Editing Enhancements (`streamIndex`, `volume`, `afade`, `previewAssets.ts` waveform & thumbnails) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13d-audio-enhancements` (`a07bb34`); `198/198` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
+| R13-E | `v0.3.0` Docs, diagrams, website prep, version bump & release packaging | IN PROGRESS (2026-12-06) | Branch `feat/r13e-release-prep` (from `a07bb34`) | Version bump, `package:win`, `release:artifacts`, final verification |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 

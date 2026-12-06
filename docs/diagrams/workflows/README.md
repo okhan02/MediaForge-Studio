@@ -1,30 +1,33 @@
-# MediaForge Studio — Workflow Diagrams (`v0.2.0`)
+# MediaForge Studio — Workflow Diagrams (`v0.3.0`)
 
-Editable Mermaid workflow diagrams grounded in the `v0.2.0` codebase.
+Editable Mermaid workflow diagrams grounded in the `v0.3.0` codebase.
 
 ---
 
 ## 1. Media Import, Inspection & Operation Configuration
 
-- **Represents:** File selection/drop, `ffprobe` metadata extraction, recipe compatibility checking, and live command preview without auto-execution.
-- **Source modules:** `src/App.tsx`, `src/components/MediaInspector.tsx`, `src/components/RecipeLibrary.tsx`, `src/components/OperationBuilder.tsx`, `src/components/CommandPreview.tsx`, `electron/ffmpeg/prober.ts`, `shared/recipeCompatibility.ts`, `shared/mediaReport.ts`
-- **Version:** `v0.2.0`
+- **Represents:** File selection/drop, `ffprobe` metadata extraction, `mediaforge-media:` local preview + waveform/thumbnail extraction, visual timeline/crop/audio editing, and live command preview without auto-execution.
+- **Source modules:** `src/App.tsx`, `src/components/MediaInspector.tsx`, `src/components/MediaPreviewPlayer.tsx`, `src/components/RecipeLibrary.tsx`, `src/components/OperationBuilder.tsx`, `src/components/CommandPreview.tsx`, `electron/ffmpeg/prober.ts`, `electron/ffmpeg/previewAssets.ts`, `electron/security/mediaProtocol.ts`, `shared/recipeCompatibility.ts`
+- **Version:** `v0.3.0`
 - **Status:** `Current`
 
 ```mermaid
 sequenceDiagram
   actor User
-  participant UI as Renderer (App / Inspector / Builder)
+  participant UI as Renderer (Preview / Builder)
   participant IPC as Preload + ipcValidator
+  participant Proto as mediaProtocol + previewAssets
   participant Probe as prober.ts (ffprobe)
   participant Build as commandBuilder.ts
 
   User->>UI: Drop or select media file
   UI->>IPC: ffmpeg:probe(filePath)
   IPC->>Probe: execFile(ffprobe, -show_format -show_streams -show_chapters)
-  Probe-->>UI: MediaProbeResult (streams, HDR status, chapters, tags, provenance)
-  UI->>UI: checkRecipeCompatibility(recipe, probeResult, envInfo)
-  User->>UI: Pick recipe/preset or edit Operation Builder
+  Probe-->>UI: MediaProbeResult (streams, fps, dimensions, HDR, provenance)
+  UI->>IPC: preview:register-media + preview:thumbnails + preview:waveform
+  IPC->>Proto: Issue opaque token + extract JPEG strip & PCM peaks
+  Proto-->>UI: mediaforge-media://local/<token> (HTTP 206 Range) + visual assets
+  User->>UI: Adjust Trim In/Out, Crop/Rotate/Flip, Audio Track/Volume/Fade
   UI->>IPC: ffmpeg:build-command(config, shellSyntax)
   IPC->>Build: buildFfmpegCommand(config)
   Build-->>UI: PowerShell / Bash args + explanations + warnings (no FFmpeg execution)
@@ -36,7 +39,7 @@ sequenceDiagram
 
 - **Represents:** Deterministic target-size bitrate budgeting, 1-pass vs. sequential 2-pass execution, temp passlog cleanup, and output verification.
 - **Source modules:** `shared/compression.ts`, `electron/ffmpeg/commandBuilder.ts`, `electron/ffmpeg/runner.ts`, `electron/ffmpeg/prober.ts`, `src/components/OperationBuilder.tsx`
-- **Version:** `v0.2.0`
+- **Version:** `v0.3.0`
 - **Status:** `Current`
 
 ```mermaid
@@ -60,7 +63,7 @@ flowchart TD
 
 - **Represents:** Job lifecycle states (`queued`, `running`, `completed`, `failed`, `cancelled`, `interrupted`), atomic persistence without auto-execution on startup, and `SIGINT`/`SIGKILL` cancellation.
 - **Source modules:** `shared/types.ts`, `electron/ffmpeg/runner.ts`, `electron/queueStore.ts`, `src/components/BatchQueue.tsx`
-- **Version:** `v0.2.0`
+- **Version:** `v0.3.0`
 - **Status:** `Current`
 
 ```mermaid
@@ -83,7 +86,7 @@ stateDiagram-v2
 
 - **Represents:** Custom preset JSON bundle validation/persistence and terminal job recording into exportable Processing History.
 - **Source modules:** `shared/presets.ts`, `electron/presets.ts`, `shared/historyReport.ts`, `electron/historyStore.ts`, `src/components/RecipeLibrary.tsx`, `src/components/BatchQueue.tsx`
-- **Version:** `v0.2.0`
+- **Version:** `v0.3.0`
 - **Status:** `Current`
 
 ```mermaid
