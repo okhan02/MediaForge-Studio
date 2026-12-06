@@ -5,7 +5,7 @@ import { withBase } from '../data/navigation';
 
 <SiteLayout
   title="Features — MediaForge Studio"
-  description="Explore MediaForge Studio's Media Inspector, 33 recipes across 8 categories, Target-Size Compression, Live Command Preview, Batch Queue, and Safety Guarantees."
+  description="Explore MediaForge Studio v0.4.0: synthetic encoder benchmarks, SSIM/PSNR/VMAF quality analysis, controlled parallel encoding, and its safety-first media workflow."
 >
   <section class="mf-page-header">
     <div class="mf-page-header-inner">
@@ -17,6 +17,14 @@ import { withBase } from '../data/navigation';
   </section>
 
   <section class="mf-container">
+    <div class="mf-callout" style="margin-bottom: 1.5rem;">
+      <strong>v0.4.0 is available:</strong> Hardware probing and synthetic encoder benchmarks, SSIM/PSNR/optional VMAF quality checks, and bounded parallel encoding. The next milestone, v0.5.0 node-based workflows and watch folders, is planned.
+    </div>
+    <div class="mf-grid-3" style="margin-bottom: 2rem;">
+      <article class="mf-card"><span class="mf-badge mf-badge-success">v0.4.0</span><h2>Hardware Probe &amp; Synthetic Benchmarking</h2><p>Detect supported hardware encoders and benchmark them against in-memory synthetic video. The benchmark uses <code>testsrc2</code> and a null output, so it does not read or write user media files.</p><a href={withBase('/docs/features/')}>Feature and architecture details →</a></article>
+      <article class="mf-card"><span class="mf-badge mf-badge-success">v0.4.0</span><h2>Media Quality Analysis</h2><p>Compare media with built-in SSIM and PSNR metrics, plus optional VMAF when supported by the local FFmpeg build. Inputs are normalized for resolution and sample aspect ratio.</p><a href={withBase('/docs/guides/operation-builder/')}>Quality analysis guide →</a></article>
+      <article class="mf-card"><span class="mf-badge mf-badge-success">v0.4.0</span><h2>Controlled Parallel Encoding</h2><p>Set queue concurrency from one to four workers for CPU jobs and up to two for hardware encoding, within the app’s supported limits.</p><a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch queue guide →</a></article>
+    </div>
     <div class="mf-grid-2">
       <article class="mf-card">
         <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
@@ -66,7 +74,7 @@ import { withBase } from '../data/navigation';
         <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
         <h3>Batch Queue &amp; Processing History</h3>
         <p style="margin-bottom: 0.85rem;">
-          Run multi-file batches sequentially with real-time <code>-progress pipe:1</code> telemetry, cancellation, live logs, offline error explanations, and post-run <code>ffprobe</code> verification. Queued jobs persist safely across restarts without auto-executing FFmpeg, and Processing History exports JSON/Text/CSV reports.
+          Run multi-file batches with configurable bounded concurrency, real-time <code>-progress pipe:1</code> telemetry, per-job cancellation, live logs, offline error explanations, and post-run <code>ffprobe</code> verification. Queued jobs persist safely across restarts without auto-executing FFmpeg, and Processing History exports JSON/Text/CSV reports.
         </p>
         <a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch Queue &amp; History Guide →</a>
       </article>
