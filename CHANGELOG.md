@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
+### Added
+- **R14-A Hardware Probe & Synthetic Benchmarking:** Extended `electron/ffmpeg/detector.ts` with `vaapi`/`videotoolbox` detection and `benchmarkEncoders` (in-memory `testsrc2` `lavfi` -> `-f null -` via `execFile`, zero user-file I/O), `BENCHMARKABLE_VIDEO_ENCODERS` + `validateBenchmarkEncodersInput` in `ipcValidator.ts`, `ffmpeg:benchmark-encoders` IPC, and an **Encoder Benchmark** section in `SettingsModal.tsx`.
+- **R14-B Media Quality Analysis:** Added `electron/ffmpeg/qualityAnalyzer.ts` (`detectLibvmaf`, `buildQualityFilterGraph`, `parseSsimOutput`, `parsePsnrOutput`, `parseVmafOutput`, `analyzeQuality`) supporting built-in `ssim`/`psnr` and optional `libvmaf`, `validateQualityAnalysisInput` in `ipcValidator.ts`, `ffmpeg:analyze-quality` IPC, and `QualityModal.tsx` (`Quality Check` sidebar button).
+- **R14-C Controlled Parallel Encoding:** Upgraded `JobQueueManager` in `electron/ffmpeg/runner.ts` from single-worker to bounded multi-worker scheduling (`activeJobs: Map<string, ActiveJobRuntime>`, `maxConcurrency` `1..4`, `maxHardwareConcurrency` `1..2` for NVENC/QSV/AMF/VAAPI/VideoToolbox, per-job temp passlogs, targeted `cancelJob(jobId)`, concurrent `shutdownAll()`), plus Settings controls and active worker count badge in `BatchQueue.tsx`.
+- **R14 (`v0.4.0`) Design Specification:** Added `docs/design/r14-v0.4.0-specification.md`.
+
+### Fixed
+- **R14-B Quality Analyzer Stream Normalization & Streaming:** Updated `buildQualityFilterGraph` in `electron/ffmpeg/qualityAnalyzer.ts` to normalize distorted stream resolution and SAR to the reference stream (`scale2ref=flags=bicubic` + `setsar=1`), replaced `execFileAsync` (60s / `maxBuffer`) with `spawn(..., shell: false)` using `-nostats`, 512 KB bounded tail buffers, and a 10-minute timeout, added `extractQualityErrorReason`, and cleaned Electron IPC error wrappers in `src/components/QualityModal.tsx`.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

@@ -2,6 +2,23 @@
   "source": "fallback",
   "releases": [
     {
+      "version": "0.4.0",
+      "date": "2026-12-06",
+      "status": "in-development",
+      "statusLabel": "Release Candidate (R14)",
+      "sections": [
+        {
+          "heading": "Added",
+          "items": [
+            {
+              "text": "**Hardware Benchmarking, Quality Analysis & Parallel Encoding (R14-A..C):** Synthetic in-memory `testsrc2` encoder benchmarking in Settings (`NVENC`, `QSV`, `AMF`, `VAAPI`, `VideoToolbox`), `Quality Check` modal for SSIM/PSNR/optional VMAF with `scale2ref`/`setsar=1` stream normalization, and bounded multi-worker `JobQueueManager` (`1–4` CPU / `1–2` GPU concurrent jobs).",
+              "subitems": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.3.0",
       "date": "2026-12-06",
       "status": "published",

@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-06 10:36 (UTC+05:00) |
-| Current version / release | `v0.3.0` (published `2026-12-06T04:57:05Z` at tag `v0.3.0` -> `2797038`) |
-| Current branch and commit | `chore/v0.3.0-post-release-sync` (branched from `main` `2797038`) |
-| Working tree | Post-`v0.3.0` docs/website/workflow sync on `chore/v0.3.0-post-release-sync`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `2797038` (PR #16 `v0.3.0` merged, tag `v0.3.0` published) |
-| Latest CI state | `main` CI & Deploy Website (`47610772974`) PASS (`2797038`) |
-| Active milestone | `R14` (`v0.4.0`) — Planning & Technical Research (following published `v0.3.0`) |
-| Overall status | **PUBLISHED `v0.3.0` / POST-RELEASE SYNC IN PROGRESS** — `v0.3.0` live on GitHub Releases (`4` assets) and GitHub Pages (`HTTP 200`) |
-| Next owner decision | Review `R14` (`v0.4.0`) technical scope after post-release sync PR merges |
+| Last updated (local date/time and timezone) | 2026-12-06 19:36 (UTC+05:00) |
+| Current version / release | `v0.3.0` published (`2797038`); `v0.4.0` release candidate in prep on `feat/r14d-release-prep` |
+| Current branch and commit | `feat/r14d-release-prep` (stacked on `feat/r14c-parallel-encoding` `693543b`, ahead of `main` `32ba51a`) |
+| Working tree | R14-A/B/C (`v0.4.0` benchmarking, quality analysis with `scale2ref`/`setsar=1`, parallel encoding) implemented and verified (`213/213` tests); R14-D docs/diagrams/website prep in progress; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `32ba51a` (PR #17 post-`v0.3.0` sync merged); R14 branches local |
+| Latest CI state | `main` CI (`47613991105`) & Deploy Website (`47613991164`) PASS (`32ba51a`) |
+| Active milestone | `R14` — `v0.4.0` Performance Optimization, Hardware Benchmarking, Quality Analysis & Parallel Encoding (`R14-A`..`R14-D`) |
+| Overall status | **R14-A..C VERIFIED (`213/213` tests) / R14-D IN PROGRESS** — Preparing `v0.4.0` release candidate |
+| Next owner decision | Review and approve `v0.4.0` release candidate (`feat/r14d-release-prep`) after version bump, packaging, and final verification |
 
 ## Owner and agent responsibilities
 
@@ -50,7 +50,11 @@
 | R13-B | `v0.3.0` Visual Timeline & Trimming (In/Out markers, frame stepping, keyframe-copy warning, trim-aware compression) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13b-visual-timeline` (`2436c30`); `185/185` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
 | R13-C | `v0.3.0` Visual Crop & Transformation (crop overlay, rotate/flip, coordinate mapping, `vfFilters` ordering) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13c-visual-crop` (`4bd4651`); `193/193` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
 | R13-D | `v0.3.0` Audio & Editing Enhancements (`streamIndex`, `volume`, `afade`, `previewAssets.ts` waveform & thumbnails) | DONE LOCALLY (2026-12-06) | Committed on `feat/r13d-audio-enhancements` (`a07bb34`); `198/198` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r13e-release-prep` |
-| R13-E | `v0.3.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-06) | Merged via PR #16 (`2797038`); tag `v0.3.0` & GitHub Release published (`2026-12-06T04:57:05Z`); `Deploy Website` (`47610772974`) PASS | Complete |
+| R13-E | `v0.3.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-06) | Merged via PR #16 (`2797038`); tag `v0.3.0` & GitHub Release published (`2026-12-06T04:57:05Z`); `Deploy Website` (`47610772974`) PASS; post-release sync merged via PR #17 (`32ba51a`) | Complete |
+| R14-A | `v0.4.0` Hardware Probe & Synthetic Benchmarking (`detector.ts`, `SettingsModal.tsx`) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14a-hardware-benchmark` (`f0d4bba`); `203/203` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
+| R14-B | `v0.4.0` Media Quality Analysis (`qualityAnalyzer.ts` SSIM/PSNR/VMAF + `scale2ref`/`setsar=1` + `QualityModal`) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14b-quality-analysis` (`25a840b`) + fix (`693543b`); `213/213` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
+| R14-C | `v0.4.0` Controlled Parallel Encoding (`JobQueueManager` `1..4` CPU / `1..2` GPU, multi-worker shutdown) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14c-parallel-encoding` (`be948da`); `211/211` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
+| R14-D | `v0.4.0` Docs, diagrams, website prep, version bump & release packaging | IN PROGRESS (2026-12-06) | Branch `feat/r14d-release-prep` (from `693543b`) | Version bump, `package:win`, `release:artifacts`, final verification |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 

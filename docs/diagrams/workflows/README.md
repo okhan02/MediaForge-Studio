@@ -1,6 +1,6 @@
-# MediaForge Studio — Workflow Diagrams (`v0.3.0`)
+# MediaForge Studio — Workflow Diagrams (`v0.4.0`)
 
-Editable Mermaid workflow diagrams grounded in the `v0.3.0` codebase.
+Editable Mermaid workflow diagrams grounded in the `v0.4.0` codebase.
 
 ---
 
@@ -61,20 +61,20 @@ flowchart TD
 
 ## 3. Persistent Queue State Transitions, Cancellation & Interrupted-Job Recovery
 
-- **Represents:** Job lifecycle states (`queued`, `running`, `completed`, `failed`, `cancelled`, `interrupted`), atomic persistence without auto-execution on startup, and `SIGINT`/`SIGKILL` cancellation.
-- **Source modules:** `shared/types.ts`, `electron/ffmpeg/runner.ts`, `electron/queueStore.ts`, `src/components/BatchQueue.tsx`
-- **Version:** `v0.3.0`
+- **Represents:** Multi-worker job lifecycle (`queued`, `running`, `completed`, `failed`, `cancelled`, `interrupted`), GPU session caps, atomic persistence without auto-execution on startup, and `SIGINT`/`SIGKILL` cancellation.
+- **Source modules:** `shared/types.ts`, `electron/ffmpeg/runner.ts`, `electron/queueStore.ts`, `electron/settings.ts`, `src/components/BatchQueue.tsx`
+- **Version:** `v0.4.0`
 - **Status:** `Current`
 
 ```mermaid
 stateDiagram-v2
   [*] --> queued: queue:enqueue
-  queued --> running: Explicit Start Queue / Resume Queue
+  queued --> running: Explicit Start / Resume (up to maxConcurrency 1..4, GPU cap 1..2)
   queued --> queued: queue:reorder (queued jobs only)
-  running --> completed: Exit 0 + ffprobe verify
+  running --> completed: Exit 0 + ffprobe verify (re-drain scheduler)
   running --> failed: Non-zero exit / validation error
-  running --> cancelled: cancelJob (SIGINT + SIGKILL fallback + partial cleanup)
-  running --> interrupted: App quit (shutdownAll) / startup recovery
+  running --> cancelled: cancelJob(jobId) (SIGINT + SIGKILL fallback + partial cleanup)
+  running --> interrupted: shutdownAll() concurrent termination / startup recovery
   failed --> queued: queue:retry (re-validates output & -n)
   cancelled --> queued: queue:retry
   interrupted --> queued: queue:retry
@@ -103,4 +103,24 @@ flowchart LR
     Record --> View["BatchQueue Processing History tab + ErrorExplanationCard"]
     View --> ExportHist["history:export (JSON / TXT / CSV via shared/historyReport.ts)"]
   end
+```
+
+---
+
+## 5. Hardware Benchmarking & Media Quality Analysis (`v0.4.0`)
+
+- **Represents:** Synthetic `lavfi` encoder benchmarking and reference-vs-distorted SSIM/PSNR/VMAF quality comparison with resolution/SAR normalization.
+- **Source modules:** `electron/ffmpeg/detector.ts`, `electron/ffmpeg/qualityAnalyzer.ts`, `electron/security/ipcValidator.ts`, `src/components/SettingsModal.tsx`, `src/components/QualityModal.tsx`
+- **Version:** `v0.4.0`
+- **Status:** `Current`
+
+```mermaid
+flowchart LR
+  BenchUI["SettingsModal: Run Benchmark"] -->|ffmpeg:benchmark-encoders| BenchVal["ipcValidator (BENCHMARKABLE_VIDEO_ENCODERS)"]
+  BenchVal --> Synth["detector.ts: execFile(ffmpeg, -f lavfi testsrc2 -f null -)"]
+  Synth --> BenchOut["EncoderBenchmarkResult { usable, fps, speedFactor, errorReason }"]
+
+  QualUI["QualityModal: Analyze Quality"] -->|ffmpeg:analyze-quality| QualVal["ipcValidator (validateLocalInputFile on both paths)"]
+  QualVal --> Norm["qualityAnalyzer.ts: scale2ref=flags=bicubic + setsar=1 + ssim/psnr/libvmaf"]
+  Norm -->|spawn(..., -nostats, 10m timeout)| QualOut["QualityAnalysisResult { ssimAll, psnrAvg, vmafMean, warnings }"]
 ```

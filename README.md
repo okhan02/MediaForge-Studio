@@ -20,7 +20,13 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 
 ---
 
-## v0.3.0 Visual Media Editing Highlights (Upcoming Release Candidate)
+## v0.4.0 Performance & Quality Highlights (Upcoming Release Candidate)
+
+- **Synthetic Hardware Encoder Benchmarking:** Test runtime usability of detected encoders (`NVENC`, `QSV`, `AMF`, `VAAPI`, `VideoToolbox`, `libx264`, etc.) via in-memory `testsrc2` `lavfi` probes (`-f null -`, zero user-file I/O) from **Settings** to measure FPS, speed factor, and driver errors.
+- **Media Quality Analysis (`Quality Check`):** Compare reference vs. encoded videos using built-in **SSIM** and **PSNR** (plus **VMAF** when `libvmaf` is detected), with automatic `scale2ref`/`setsar=1` resolution/SAR normalization and 10-minute bounded streaming execution.
+- **Controlled Parallel Batch Encoding:** Run up to `1–4` batch jobs concurrently (`maxConcurrency`) with a dedicated `1–2` hardware GPU session cap (`maxHardwareConcurrency`), per-job isolated passlogs, targeted cancellation, and safe multi-worker shutdown.
+
+## v0.3.0 Visual Media Editing Highlights
 
 - **Integrated Media Preview (`mediaforge-media:`):** Preview compatible media directly inside Operation Builder via a session-scoped opaque token allowlist and HTTP `206 Partial Content` range streaming, with automatic **Preview in FFplay** fallback for unsupported containers/codecs.
 - **Visual Timeline & Trimming:** Set **In / Out** markers on an interactive timeline, step by `±1f` / `±1s` / `±5s`, preview selections, and feed trimmed durations into Target-Size Compression.
@@ -117,8 +123,8 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 Items below are **planned** and not yet implemented (see [ROADMAP.md](ROADMAP.md) for details):
 
-- **`v0.3.0` (Release Candidate Prepared):** Visual media editing (in-app preview, visual timelines, trim/cut/crop, rotate/flip, audio volume/fade, waveform & thumbnails) — see [R13 Specification](docs/design/r13-v0.3.0-specification.md)
-- **`v0.4.0` (Next Planned):** Performance optimization and parallel encoding
+- **`v0.4.0` (Release Candidate Prepared):** Performance optimization, synthetic hardware benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding — see [R14 Specification](docs/design/r14-v0.4.0-specification.md)
+- **`v0.5.0` (Next Planned):** Node-based visual FFmpeg workflow engine & watch folders
 - **`v0.5.0`:** Node-based visual FFmpeg workflow engine & watch folders
 - **`v0.6.0`:** Toolkit knowledge center and optional AI integrations
 - **`v1.0.0`:** Mature production-ready release
