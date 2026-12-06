@@ -495,6 +495,12 @@ export interface FileDialogFilter {
   extensions: string[];
 }
 
+export interface PreviewMediaRegistration {
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
 export interface MediaForgeApi {
   getSettings: () => Promise<AppSettings>;
   saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
@@ -503,6 +509,7 @@ export interface MediaForgeApi {
   saveFile: (defaultPath?: string) => Promise<string | null>;
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) => Promise<FfmpegEnvironment>;
   probeFile: (filePath: string) => Promise<MediaProbeResult>;
+  registerPreviewMedia: (filePath: string) => Promise<PreviewMediaRegistration>;
   previewInFfplay: (
     filePath: string
   ) => Promise<{

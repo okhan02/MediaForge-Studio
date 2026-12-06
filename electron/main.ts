@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  protocol,
   session,
   shell,
   type IpcMainInvokeEvent,
@@ -10,6 +11,7 @@ import {
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import type {
   AppSettings,
   BuiltCommand,
@@ -21,6 +23,7 @@ import type {
   OperationConfig,
   PresetExportResult,
   PresetImportResult,
+  PreviewMediaRegistration,
   ProcessingHistoryEntry,
   QueueJob,
   SavePresetInput,
@@ -49,6 +52,11 @@ import {
 } from './presets';
 import { loadPersistedQueue, savePersistedQueue } from './queueStore';
 import { validateLocalInputFile } from './security/pathSafety';
+import {
+  MediaTokenRegistry,
+  getMediaMimeType,
+  parseByteRange,
+} from './security/mediaProtocol';
 import {
   assertAuthorizedSender,
   isAuthorizedSenderFrame,
@@ -112,6 +120,19 @@ function broadcast(channel: string, payload: unknown): void {
 }
 
 const previewManager = new PreviewProcessManager();
+const mediaTokenRegistry = new MediaTokenRegistry();
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'mediaforge-media',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+    },
+  },
+]);
 
 const queueManager = new JobQueueManager({
   getEnvironment: () => getEnvironment(),
@@ -159,6 +180,7 @@ function buildContentSecurityPolicy(devServerUrl?: string): string {
       `style-src 'self' 'unsafe-inline' ${devOrigin}`,
       `img-src 'self' data: blob: ${devOrigin}`,
       `font-src 'self' data: ${devOrigin}`,
+      `media-src 'self' mediaforge-media: ${devOrigin}`,
       `connect-src 'self' ${devOrigin} ${wsOrigin}`,
       "object-src 'none'",
       "base-uri 'self'",
@@ -173,6 +195,7 @@ function buildContentSecurityPolicy(devServerUrl?: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
+    "media-src 'self' mediaforge-media:",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -338,6 +361,23 @@ function registerIpcHandlers(): void {
     }
     return probeFile(env.ffprobe.path, validatedPath);
   });
+
+  registerSecureHandler(
+    'preview:register-media',
+    (_event, filePath: string): PreviewMediaRegistration => {
+      const validatedPath = validateMediaFilePath(filePath);
+      const inputCheck = validateLocalInputFile(validatedPath);
+      if (!inputCheck.valid) {
+        throw new Error(inputCheck.error);
+      }
+      const token = mediaTokenRegistry.register(inputCheck.canonicalPath);
+      return {
+        url: `mediaforge-media://local/${token}`,
+        mimeType: getMediaMimeType(inputCheck.canonicalPath),
+        sizeBytes: inputCheck.fileSizeBytes ?? 0,
+      };
+    }
+  );
 
   registerSecureHandler(
     'ffmpeg:preview-ffplay',
@@ -910,8 +950,82 @@ app.on('web-contents-created', (_event, contents) => {
   hardenWebContents(contents);
 });
 
+function registerMediaProtocol(): void {
+  protocol.handle('mediaforge-media', async (request) => {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(request.url);
+    } catch {
+      return new Response('Bad request', { status: 400 });
+    }
+
+    if (parsedUrl.hostname !== 'local') {
+      return new Response('Not found', { status: 404 });
+    }
+
+    const token = parsedUrl.pathname.replace(/^\/+/, '');
+    const canonicalPath = mediaTokenRegistry.resolve(token);
+    if (!canonicalPath) {
+      return new Response('Not found', { status: 404 });
+    }
+
+    let stat: fs.Stats;
+    try {
+      stat = await fs.promises.stat(canonicalPath);
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+
+    if (!stat.isFile()) {
+      return new Response('Not found', { status: 404 });
+    }
+
+    const mimeType = getMediaMimeType(canonicalPath);
+    const parsedRange = parseByteRange(request.headers.get('range'), stat.size);
+
+    if (parsedRange.kind === 'unsatisfiable') {
+      return new Response(null, {
+        status: 416,
+        headers: {
+          'Content-Range': `bytes */${stat.size}`,
+        },
+      });
+    }
+
+    if (parsedRange.kind === 'partial') {
+      const contentLength = parsedRange.end - parsedRange.start + 1;
+      const stream = fs.createReadStream(canonicalPath, {
+        start: parsedRange.start,
+        end: parsedRange.end,
+      });
+      const webStream = Readable.toWeb(stream) as unknown as ReadableStream;
+      return new Response(webStream, {
+        status: 206,
+        headers: {
+          'Content-Type': mimeType,
+          'Content-Length': String(contentLength),
+          'Content-Range': `bytes ${parsedRange.start}-${parsedRange.end}/${stat.size}`,
+          'Accept-Ranges': 'bytes',
+        },
+      });
+    }
+
+    const stream = fs.createReadStream(canonicalPath);
+    const webStream = Readable.toWeb(stream) as unknown as ReadableStream;
+    return new Response(webStream, {
+      status: 200,
+      headers: {
+        'Content-Type': mimeType,
+        'Content-Length': String(stat.size),
+        'Accept-Ranges': 'bytes',
+      },
+    });
+  });
+}
+
 app.whenReady().then(() => {
   configureSessionSecurity();
+  registerMediaProtocol();
   registerIpcHandlers();
 
   if (!isE2eMode) {
@@ -945,6 +1059,7 @@ app.on('before-quit', (event) => {
   if (isQuitting) return;
   isQuitting = true;
   event.preventDefault();
+  mediaTokenRegistry.clear();
   void Promise.all([
     queueManager.shutdownAll(),
     previewManager.shutdownAll(),
