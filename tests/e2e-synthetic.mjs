@@ -203,6 +203,7 @@ function main() {
       'safeNoOverwriteCommand',
       'subtitleCommandValid',
       'batchEncodeVerified',
+      'transformEncodeVerified',
     ];
 
     for (const key of requiredAssertions) {

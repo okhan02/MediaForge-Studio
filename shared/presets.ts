@@ -12,6 +12,8 @@ import type {
   SavePresetInput,
   SubtitleMode,
   VideoCodecOption,
+  VideoRotation,
+  VideoTransformConfig,
 } from './types';
 
 export const PRESET_BUNDLE_SCHEMA_VERSION = 1 as const;
@@ -120,8 +122,11 @@ const ALLOWED_PATCH_KEYS = new Set([
   'audio',
   'subtitles',
   'compression',
+  'transform',
   'overwrite',
 ]);
+const VIDEO_ROTATIONS = new Set<VideoRotation>([0, 90, 180, 270]);
+const CROP_ASPECT_PRESETS = new Set(['free', '16:9', '9:16', '4:3', '1:1'] as const);
 
 export class PresetValidationError extends Error {
   constructor(message: string) {
@@ -468,6 +473,51 @@ export function validatePresetConfigPatch(
       targetSizeBytes,
       containerOverheadPercent,
     };
+  }
+
+  if (obj.transform !== undefined) {
+    const tObj = assertPlainObject(obj.transform, 'configPatch.transform');
+    const rotate = tObj.rotate as VideoRotation;
+    if (typeof rotate !== 'number' || !VIDEO_ROTATIONS.has(rotate)) {
+      throw new PresetValidationError('configPatch.transform.rotate must be 0, 90, 180, or 270.');
+    }
+    if (typeof tObj.flipHorizontal !== 'boolean') {
+      throw new PresetValidationError('configPatch.transform.flipHorizontal must be a boolean.');
+    }
+    if (typeof tObj.flipVertical !== 'boolean') {
+      throw new PresetValidationError('configPatch.transform.flipVertical must be a boolean.');
+    }
+    const cropObj = assertPlainObject(tObj.crop, 'configPatch.transform.crop');
+    if (typeof cropObj.enabled !== 'boolean') {
+      throw new PresetValidationError('configPatch.transform.crop.enabled must be a boolean.');
+    }
+    const assertIntMin = (val: unknown, label: string, min: number): number => {
+      if (typeof val !== 'number' || !Number.isFinite(val) || !Number.isInteger(val) || val < min) {
+        throw new PresetValidationError(`${label} must be a finite integer >= ${min}.`);
+      }
+      return val;
+    };
+    const transform: VideoTransformConfig = {
+      rotate,
+      flipHorizontal: tObj.flipHorizontal,
+      flipVertical: tObj.flipVertical,
+      crop: {
+        enabled: cropObj.enabled,
+        x: assertIntMin(cropObj.x, 'configPatch.transform.crop.x', 0),
+        y: assertIntMin(cropObj.y, 'configPatch.transform.crop.y', 0),
+        width: assertIntMin(cropObj.width, 'configPatch.transform.crop.width', 2),
+        height: assertIntMin(cropObj.height, 'configPatch.transform.crop.height', 2),
+        aspectPreset:
+          cropObj.aspectPreset !== undefined
+            ? assertEnum(
+                cropObj.aspectPreset,
+                'configPatch.transform.crop.aspectPreset',
+                CROP_ASPECT_PRESETS
+              )
+            : undefined,
+      },
+    };
+    result.transform = transform;
   }
 
   return result;

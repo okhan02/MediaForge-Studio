@@ -20,6 +20,7 @@ import {
 import type {
   AudioCodecOption,
   BuiltCommand,
+  CropAspectPreset,
   CustomPreset,
   EncodingPreset,
   FfmpegEnvironment,
@@ -31,7 +32,10 @@ import type {
   SavePresetInput,
   SubtitleMode,
   VideoCodecOption,
+  VideoRotation,
+  VideoTransformConfig,
 } from '../../shared/types';
+import { applyAspectRatioPreset, roundDownEven } from '../utils/cropUtils';
 import { RECIPE_CATEGORIES } from '../../shared/recipes';
 import { buildPresetConfigPatch } from '../../shared/presets';
 import {
@@ -535,7 +539,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
         </div>
       )}
 
-      {/* Integrated Media Preview & Timeline (R13-A / R13-B) */}
+      {/* Integrated Media Preview & Timeline (R13-A / R13-B / R13-C) */}
       {config.inputPath.trim() && (
         <MediaPreviewPlayer
           inputPath={config.inputPath}
@@ -544,10 +548,17 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           trim={config.trim}
           fps={primaryVideo?.fps}
           showKeyframeCopyWarning={shouldWarnKeyframeCopy(config)}
+          transform={config.transform}
           onTrimChange={(nextTrim) =>
             onChange((prev) => ({
               ...prev,
               trim: nextTrim,
+            }))
+          }
+          onTransformChange={(nextTransform) =>
+            onChange((prev) => ({
+              ...prev,
+              transform: nextTransform,
             }))
           }
         />
@@ -1195,6 +1206,230 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
             />
           </div>
         </div>
+      </section>
+
+      {/* Crop & Transform Card (R13-C) */}
+      <section className="card stack-md" data-testid="transform-controls">
+        <div className="card-header" style={{ marginBottom: 0 }}>
+          <h2 className="card-title">
+            <Scissors size={15} />
+            Crop &amp; Transform
+          </h2>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={!config.transform}
+            onClick={() =>
+              onChange((prev) => ({
+                ...prev,
+                transform: undefined,
+              }))
+            }
+            data-testid="transform-reset-btn"
+          >
+            Reset Transform
+          </button>
+        </div>
+
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+          <div className="row" style={{ gap: 6 }}>
+            <span className="field-label" style={{ marginBottom: 0 }}>Rotate:</span>
+            {([0, 90, 180, 270] as VideoRotation[]).map((deg) => {
+              const currentRotate = config.transform?.rotate ?? 0;
+              const label =
+                deg === 0 ? '0°' : deg === 90 ? '90° CW' : deg === 180 ? '180°' : '90° CCW';
+              return (
+                <button
+                  key={deg}
+                  type="button"
+                  className={`btn btn-sm ${currentRotate === deg ? 'btn-primary' : ''}`}
+                  onClick={() =>
+                    onChange((prev) => {
+                      const srcW = roundDownEven(primaryVideo?.width ?? prev.sourceMeta?.width ?? 640);
+                      const srcH = roundDownEven(primaryVideo?.height ?? prev.sourceMeta?.height ?? 360);
+                      const cur = prev.transform ?? {
+                        rotate: 0,
+                        flipHorizontal: false,
+                        flipVertical: false,
+                        crop: { enabled: false, x: 0, y: 0, width: srcW, height: srcH, aspectPreset: 'free' },
+                      };
+                      return { ...prev, transform: { ...cur, rotate: deg } };
+                    })
+                  }
+                  data-testid={`transform-rotate-${deg}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="row" style={{ gap: 6 }}>
+            <span className="field-label" style={{ marginBottom: 0 }}>Flip:</span>
+            <button
+              type="button"
+              className={`btn btn-sm ${config.transform?.flipHorizontal ? 'btn-primary' : ''}`}
+              onClick={() =>
+                onChange((prev) => {
+                  const srcW = roundDownEven(primaryVideo?.width ?? prev.sourceMeta?.width ?? 640);
+                  const srcH = roundDownEven(primaryVideo?.height ?? prev.sourceMeta?.height ?? 360);
+                  const cur = prev.transform ?? {
+                    rotate: 0,
+                    flipHorizontal: false,
+                    flipVertical: false,
+                    crop: { enabled: false, x: 0, y: 0, width: srcW, height: srcH, aspectPreset: 'free' },
+                  };
+                  return { ...prev, transform: { ...cur, flipHorizontal: !cur.flipHorizontal } };
+                })
+              }
+              data-testid="transform-flip-h"
+            >
+              Flip H
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${config.transform?.flipVertical ? 'btn-primary' : ''}`}
+              onClick={() =>
+                onChange((prev) => {
+                  const srcW = roundDownEven(primaryVideo?.width ?? prev.sourceMeta?.width ?? 640);
+                  const srcH = roundDownEven(primaryVideo?.height ?? prev.sourceMeta?.height ?? 360);
+                  const cur = prev.transform ?? {
+                    rotate: 0,
+                    flipHorizontal: false,
+                    flipVertical: false,
+                    crop: { enabled: false, x: 0, y: 0, width: srcW, height: srcH, aspectPreset: 'free' },
+                  };
+                  return { ...prev, transform: { ...cur, flipVertical: !cur.flipVertical } };
+                })
+              }
+              data-testid="transform-flip-v"
+            >
+              Flip V
+            </button>
+          </div>
+
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={Boolean(config.transform?.crop.enabled)}
+              onChange={(e) =>
+                onChange((prev) => {
+                  const rawW = primaryVideo?.width ?? prev.sourceMeta?.width ?? 640;
+                  const rawH = primaryVideo?.height ?? prev.sourceMeta?.height ?? 360;
+                  const rot = prev.transform?.rotate ?? 0;
+                  const effW = roundDownEven(rot === 90 || rot === 270 ? rawH : rawW);
+                  const effH = roundDownEven(rot === 90 || rot === 270 ? rawW : rawH);
+                  const cur: VideoTransformConfig = prev.transform ?? {
+                    rotate: 0,
+                    flipHorizontal: false,
+                    flipVertical: false,
+                    crop: { enabled: false, x: 0, y: 0, width: effW, height: effH, aspectPreset: 'free' },
+                  };
+                  return {
+                    ...prev,
+                    transform: {
+                      ...cur,
+                      crop: {
+                        ...cur.crop,
+                        enabled: e.target.checked,
+                        width: cur.crop.width >= 2 ? cur.crop.width : effW,
+                        height: cur.crop.height >= 2 ? cur.crop.height : effH,
+                      },
+                    },
+                  };
+                })
+              }
+              data-testid="transform-crop-enabled"
+            />
+            Enable Crop
+          </label>
+        </div>
+
+        {config.transform?.crop.enabled && (
+          <div className="stack-sm">
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <span className="field-label" style={{ marginBottom: 0 }}>Aspect:</span>
+              {(['free', '16:9', '9:16', '4:3', '1:1'] as CropAspectPreset[]).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={`btn btn-sm ${
+                    (config.transform?.crop.aspectPreset ?? 'free') === preset ? 'btn-primary' : ''
+                  }`}
+                  onClick={() =>
+                    onChange((prev) => {
+                      if (!prev.transform) return prev;
+                      const rawW = primaryVideo?.width ?? prev.sourceMeta?.width ?? 640;
+                      const rawH = primaryVideo?.height ?? prev.sourceMeta?.height ?? 360;
+                      const rot = prev.transform.rotate;
+                      const effW = rot === 90 || rot === 270 ? rawH : rawW;
+                      const effH = rot === 90 || rot === 270 ? rawW : rawH;
+                      const adjusted = applyAspectRatioPreset(prev.transform.crop, preset, effW, effH);
+                      return {
+                        ...prev,
+                        transform: {
+                          ...prev.transform,
+                          crop: {
+                            ...prev.transform.crop,
+                            ...adjusted,
+                            aspectPreset: preset,
+                          },
+                        },
+                      };
+                    })
+                  }
+                  data-testid={`transform-aspect-${preset}`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid-4">
+              {(
+                [
+                  ['x', 'Crop X', 'transform-crop-x', 0],
+                  ['y', 'Crop Y', 'transform-crop-y', 0],
+                  ['width', 'Crop Width', 'transform-crop-w', 2],
+                  ['height', 'Crop Height', 'transform-crop-h', 2],
+                ] as const
+              ).map(([field, label, testId, minVal]) => (
+                <div className="field" key={field}>
+                  <label className="field-label" htmlFor={testId}>
+                    {label}
+                  </label>
+                  <input
+                    id={testId}
+                    type="number"
+                    min={minVal}
+                    step={field === 'width' || field === 'height' ? 2 : 1}
+                    className="input mono"
+                    value={config.transform?.crop[field] ?? minVal}
+                    onChange={(e) => {
+                      const val = Number.parseInt(e.target.value, 10);
+                      if (!Number.isFinite(val)) return;
+                      onChange((prev) => {
+                        if (!prev.transform) return prev;
+                        return {
+                          ...prev,
+                          transform: {
+                            ...prev.transform,
+                            crop: {
+                              ...prev.transform.crop,
+                              [field]: Math.max(minVal, val),
+                              aspectPreset: 'free',
+                            },
+                          },
+                        };
+                      });
+                    }}
+                    data-testid={testId}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Video & Audio Grid */}

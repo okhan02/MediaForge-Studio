@@ -698,6 +698,61 @@ export function buildFfmpegCommand(
   }
 
   const vfFilters: string[] = [];
+
+  if (config.transform) {
+    const { rotate, flipHorizontal, flipVertical, crop } = config.transform;
+
+    if (rotate === 90) {
+      vfFilters.push('transpose=1');
+    } else if (rotate === 180) {
+      vfFilters.push('hflip', 'vflip');
+    } else if (rotate === 270) {
+      vfFilters.push('transpose=2');
+    }
+
+    if (flipHorizontal) {
+      vfFilters.push('hflip');
+    }
+    if (flipVertical) {
+      vfFilters.push('vflip');
+    }
+
+    if (crop?.enabled) {
+      const { x, y, width, height } = crop;
+      const validInts =
+        Number.isInteger(x) &&
+        Number.isInteger(y) &&
+        Number.isInteger(width) &&
+        Number.isInteger(height) &&
+        x >= 0 &&
+        y >= 0 &&
+        width >= 2 &&
+        height >= 2;
+      if (!validInts) {
+        addError(
+          'INVALID_CROP_PARAMS',
+          'Crop requires finite integers with x >= 0, y >= 0, width >= 2, and height >= 2.'
+        );
+      } else {
+        const rawW = config.sourceMeta?.width;
+        const rawH = config.sourceMeta?.height;
+        const effectiveW = rotate === 90 || rotate === 270 ? rawH : rawW;
+        const effectiveH = rotate === 90 || rotate === 270 ? rawW : rawH;
+        if (
+          (effectiveW !== undefined && x + width > effectiveW) ||
+          (effectiveH !== undefined && y + height > effectiveH)
+        ) {
+          addError(
+            'CROP_OUT_OF_BOUNDS',
+            `Crop rectangle (${width}x${height} at ${x},${y}) exceeds source dimensions (${effectiveW ?? '?'}x${effectiveH ?? '?'}).`
+          );
+        } else {
+          vfFilters.push(`crop=${width}:${height}:${x}:${y}`);
+        }
+      }
+    }
+  }
+
   if (config.video.resolution !== 'original' && RESOLUTION_PRESETS.has(config.video.resolution)) {
     if (config.video.resolution === '2160p') vfFilters.push('scale=-2:2160');
     else if (config.video.resolution === '1080p') vfFilters.push('scale=-2:1080');
@@ -743,7 +798,7 @@ export function buildFfmpegCommand(
   if (vfFilters.length > 0 && (config.video.codec === 'copy' || config.video.codec === 'none')) {
     addError(
       'VIDEO_FILTER_WITH_COPY',
-      'Video filters (scale, speed, burn-in subtitles) require re-encoding and cannot be used with -c:v copy or -vn.'
+      'Video filters (crop, rotate, flip, scale, speed, burn-in subtitles) require re-encoding and cannot be used with -c:v copy or -vn.'
     );
   }
 

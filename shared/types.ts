@@ -216,6 +216,27 @@ export interface SourceStreamMeta {
   subtitleCodecs?: string[];
   durationSec?: number;
   sizeBytes?: number;
+  width?: number;
+  height?: number;
+}
+
+export type CropAspectPreset = 'free' | '16:9' | '9:16' | '4:3' | '1:1';
+export type VideoRotation = 0 | 90 | 180 | 270;
+
+export interface VideoCropConfig {
+  enabled: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  aspectPreset?: CropAspectPreset;
+}
+
+export interface VideoTransformConfig {
+  rotate: VideoRotation;
+  flipHorizontal: boolean;
+  flipVertical: boolean;
+  crop: VideoCropConfig;
 }
 
 export interface OperationConfig {
@@ -265,6 +286,7 @@ export interface OperationConfig {
     targetSizeBytes: number;
     containerOverheadPercent?: number;
   };
+  transform?: VideoTransformConfig;
 }
 
 export interface CommandFlagExplanation {

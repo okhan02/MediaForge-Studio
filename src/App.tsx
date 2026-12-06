@@ -82,14 +82,17 @@ const MEDIA_FILTERS = [
 ];
 
 function extractSourceMeta(probe: MediaProbeResult): SourceStreamMeta {
+  const primaryVideo = probe.videoStreams[0];
   return {
-    videoCodec: probe.videoStreams[0]?.codecName,
+    videoCodec: primaryVideo?.codecName,
     audioCodec: probe.audioStreams[0]?.codecName,
     subtitleCodecs: probe.subtitleStreams
       .map((s) => s.codecName)
       .filter((c): c is string => Boolean(c)),
     durationSec: probe.format.durationSec,
     sizeBytes: probe.format.sizeBytes || probe.fileSizeBytes,
+    width: primaryVideo?.width,
+    height: primaryVideo?.height,
   };
 }
 

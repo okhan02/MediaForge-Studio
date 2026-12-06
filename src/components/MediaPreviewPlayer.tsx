@@ -16,7 +16,15 @@ import type {
   MediaProbeResult,
   OperationConfig,
   PreviewMediaRegistration,
+  VideoTransformConfig,
 } from '../../shared/types';
+import {
+  clientRectToSourceCrop,
+  computeRenderedVideoBox,
+  sourceCropToOverlayRect,
+  type BoxRect,
+  type CropRect,
+} from '../utils/cropUtils';
 import {
   computeSelectedDuration,
   computeStepTime,
@@ -34,7 +42,9 @@ export interface MediaPreviewPlayerProps {
   trim?: OperationConfig['trim'];
   fps?: number;
   showKeyframeCopyWarning?: boolean;
+  transform?: VideoTransformConfig;
   onTrimChange?: (nextTrim: OperationConfig['trim']) => void;
+  onTransformChange?: (nextTransform: VideoTransformConfig) => void;
   onPreviewInFfplay?: (filePath: string) => Promise<void> | void;
 }
 
@@ -45,10 +55,22 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   trim,
   fps,
   showKeyframeCopyWarning = false,
+  transform,
   onTrimChange,
+  onTransformChange,
   onPreviewInFfplay,
 }) => {
   const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
+  const videoWrapRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    mode: 'move' | 'resize';
+    startX: number;
+    startY: number;
+    initialOverlay: CropRect;
+    renderedBox: BoxRect;
+    sourceWidth: number;
+    sourceHeight: number;
+  } | null>(null);
 
   const [registration, setRegistration] = useState<PreviewMediaRegistration | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,6 +83,14 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [ffplayStatus, setFfplayStatus] = useState<string | null>(null);
+  const [videoDims, setVideoDims] = useState<{ width: number; height: number }>({
+    width: probeResult?.videoStreams[0]?.width ?? 0,
+    height: probeResult?.videoStreams[0]?.height ?? 0,
+  });
+  const [wrapDims, setWrapDims] = useState<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
 
   const isAudioOnly = hasAudioOnlyStreams(probeResult);
 
@@ -78,6 +108,132 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   );
 
   const frameStepSec = fps && Number.isFinite(fps) && fps > 0 ? 1 / fps : 1 / 30;
+
+  useEffect(() => {
+    const updateWrapDims = () => {
+      const el = videoWrapRef.current;
+      if (el) {
+        setWrapDims({ width: el.clientWidth, height: el.clientHeight });
+      }
+    };
+    updateWrapDims();
+    window.addEventListener('resize', updateWrapDims);
+    return () => window.removeEventListener('resize', updateWrapDims);
+  }, [registration?.url, isAudioOnly]);
+
+  const effectiveSourceW =
+    videoDims.width > 0 ? videoDims.width : probeResult?.videoStreams[0]?.width ?? 0;
+  const effectiveSourceH =
+    videoDims.height > 0 ? videoDims.height : probeResult?.videoStreams[0]?.height ?? 0;
+
+  const renderedBox = useMemo(
+    () =>
+      computeRenderedVideoBox(
+        wrapDims.width,
+        wrapDims.height,
+        effectiveSourceW,
+        effectiveSourceH
+      ),
+    [wrapDims.width, wrapDims.height, effectiveSourceW, effectiveSourceH]
+  );
+
+  const overlayCrop = useMemo(() => {
+    if (!transform?.crop.enabled || effectiveSourceW <= 0 || effectiveSourceH <= 0) {
+      return null;
+    }
+    return sourceCropToOverlayRect(
+      transform.crop,
+      renderedBox,
+      effectiveSourceW,
+      effectiveSourceH
+    );
+  }, [transform?.crop, renderedBox, effectiveSourceW, effectiveSourceH]);
+
+  const videoCssTransform = useMemo(() => {
+    if (!transform) return undefined;
+    const parts: string[] = [];
+    if (transform.rotate !== 0) {
+      parts.push(`rotate(${transform.rotate}deg)`);
+    }
+    if (transform.flipHorizontal) {
+      parts.push('scaleX(-1)');
+    }
+    if (transform.flipVertical) {
+      parts.push('scaleY(-1)');
+    }
+    return parts.length > 0 ? parts.join(' ') : undefined;
+  }, [transform]);
+
+  const startCropDrag = (
+    e: React.PointerEvent<HTMLDivElement>,
+    mode: 'move' | 'resize'
+  ) => {
+    if (!transform || !overlayCrop || effectiveSourceW < 2 || effectiveSourceH < 2) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = {
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      initialOverlay: overlayCrop,
+      renderedBox,
+      sourceWidth: effectiveSourceW,
+      sourceHeight: effectiveSourceH,
+    };
+  };
+
+  const handleCropPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || !transform || !onTransformChange) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    const nextOverlay: CropRect =
+      drag.mode === 'move'
+        ? {
+            x: Math.min(
+              Math.max(0, drag.initialOverlay.x + dx),
+              Math.max(0, drag.renderedBox.width - drag.initialOverlay.width)
+            ),
+            y: Math.min(
+              Math.max(0, drag.initialOverlay.y + dy),
+              Math.max(0, drag.renderedBox.height - drag.initialOverlay.height)
+            ),
+            width: drag.initialOverlay.width,
+            height: drag.initialOverlay.height,
+          }
+        : {
+            x: drag.initialOverlay.x,
+            y: drag.initialOverlay.y,
+            width: Math.max(
+              16,
+              Math.min(drag.renderedBox.width - drag.initialOverlay.x, drag.initialOverlay.width + dx)
+            ),
+            height: Math.max(
+              16,
+              Math.min(drag.renderedBox.height - drag.initialOverlay.y, drag.initialOverlay.height + dy)
+            ),
+          };
+
+    const nextSourceCrop = clientRectToSourceCrop(
+      nextOverlay,
+      drag.renderedBox,
+      drag.sourceWidth,
+      drag.sourceHeight
+    );
+    onTransformChange({
+      ...transform,
+      crop: {
+        ...transform.crop,
+        ...nextSourceCrop,
+        aspectPreset: 'free',
+      },
+    });
+  };
+
+  const endCropDrag = () => {
+    dragStateRef.current = null;
+  };
 
   useEffect(() => {
     const trimmed = inputPath.trim();
@@ -369,34 +525,81 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
               />
             </>
           ) : (
-            <video
-              ref={(el) => {
-                mediaRef.current = el;
-              }}
-              className="preview-video"
-              src={registration.url}
-              preload="metadata"
-              playsInline
-              data-testid="preview-media-element"
-              onLoadedMetadata={(e) => {
-                const d = e.currentTarget.duration;
-                setDuration(Number.isFinite(d) ? d : 0);
-              }}
-              onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget)}
-              onPlay={() => setIsPlaying(true)}
-              onPause={() => {
-                setIsPlaying(false);
-                setIsPlayingSelection(false);
-              }}
-              onEnded={() => {
-                setIsPlaying(false);
-                setIsPlayingSelection(false);
-              }}
-              onError={(e) => {
-                const code = e.currentTarget.error?.code ?? null;
-                setPreviewError(getPreviewErrorMessage(code));
-              }}
-            />
+            <div ref={videoWrapRef} className="preview-video-wrap">
+              <video
+                ref={(el) => {
+                  mediaRef.current = el;
+                }}
+                className="preview-video"
+                style={videoCssTransform ? { transform: videoCssTransform } : undefined}
+                src={registration.url}
+                preload="metadata"
+                playsInline
+                data-testid="preview-media-element"
+                onLoadedMetadata={(e) => {
+                  const vid = e.currentTarget;
+                  const d = vid.duration;
+                  setDuration(Number.isFinite(d) ? d : 0);
+                  if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+                    setVideoDims({ width: vid.videoWidth, height: vid.videoHeight });
+                  }
+                  if (videoWrapRef.current) {
+                    setWrapDims({
+                      width: videoWrapRef.current.clientWidth,
+                      height: videoWrapRef.current.clientHeight,
+                    });
+                  }
+                }}
+                onTimeUpdate={(e) => handleTimeUpdate(e.currentTarget)}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => {
+                  setIsPlaying(false);
+                  setIsPlayingSelection(false);
+                }}
+                onEnded={() => {
+                  setIsPlaying(false);
+                  setIsPlayingSelection(false);
+                }}
+                onError={(e) => {
+                  const code = e.currentTarget.error?.code ?? null;
+                  setPreviewError(getPreviewErrorMessage(code));
+                }}
+              />
+              {overlayCrop && renderedBox.width > 0 && (
+                <div
+                  className="preview-crop-overlay"
+                  style={{
+                    left: renderedBox.left,
+                    top: renderedBox.top,
+                    width: renderedBox.width,
+                    height: renderedBox.height,
+                  }}
+                  data-testid="preview-crop-overlay"
+                >
+                  <div
+                    className="preview-crop-box"
+                    style={{
+                      left: overlayCrop.x,
+                      top: overlayCrop.y,
+                      width: overlayCrop.width,
+                      height: overlayCrop.height,
+                    }}
+                    onPointerDown={(e) => startCropDrag(e, 'move')}
+                    onPointerMove={handleCropPointerMove}
+                    onPointerUp={endCropDrag}
+                    data-testid="preview-crop-box"
+                  >
+                    <div
+                      className="preview-crop-handle"
+                      onPointerDown={(e) => startCropDrag(e, 'resize')}
+                      onPointerMove={handleCropPointerMove}
+                      onPointerUp={endCropDrag}
+                      data-testid="preview-crop-handle-se"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Interactive Timeline Bar */}

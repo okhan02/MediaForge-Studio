@@ -664,7 +664,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         const waitFor = async (predicate, label, timeoutMs = 15000) => {
           const start = Date.now();
           while (Date.now() - start < timeoutMs) {
-            const val = predicate();
+            const val = await predicate();
             if (val) return val;
             await new Promise((r) => setTimeout(r, 100));
           }
@@ -708,6 +708,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let builtCommand = null;
         let subtitleBuiltCommand = null;
         let completedJob = null;
+        let transformJob = null;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -866,6 +867,42 @@ async function runE2eVerification(reportPath: string): Promise<void> {
 
             const jobs = await api.getJobs();
             completedJob = jobs.find((j) => j.status === 'completed') ?? jobs[jobs.length - 1] ?? null;
+
+            // 6. R13-C Crop + Rotate encode & ffprobe dimension verification
+            const enqueuedTransform = await api.enqueueJobs([
+              {
+                label: 'E2E Crop + Rotate',
+                config: {
+                  ...configWithMeta,
+                  outputFileName: 'sample_crop_rot',
+                  sourceMeta: {
+                    ...configWithMeta.sourceMeta,
+                    width: probeResult.videoStreams[0]?.width,
+                    height: probeResult.videoStreams[0]?.height,
+                  },
+                  transform: {
+                    rotate: 90,
+                    flipHorizontal: false,
+                    flipVertical: false,
+                    crop: {
+                      enabled: true,
+                      x: 10,
+                      y: 20,
+                      width: 200,
+                      height: 320,
+                      aspectPreset: 'free',
+                    },
+                  },
+                },
+              },
+            ]);
+            const transformJobId = enqueuedTransform[0]?.id;
+            await api.startQueue();
+            transformJob = await waitFor(async () => {
+              const all = await api.getJobs();
+              const found = all.find((j) => j.id === transformJobId);
+              return found && found.status === 'completed' ? found : null;
+            }, 'Transform job completion', 60000);
           } finally {
             unsubProgress();
             unsubQueue();
@@ -884,6 +921,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           builtCommand,
           subtitleBuiltCommand,
           completedJob,
+          transformJob,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -940,6 +978,11 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           Number(scriptResult?.completedJob?.verification?.outputDurationSec ?? 0) > 0 &&
           Boolean(scriptResult?.domChecks?.queueCompletedDomOk) &&
           Boolean(scriptResult?.domChecks?.verificationDomOk)
+        : true,
+      transformEncodeVerified: e2eMediaPath
+        ? scriptResult?.transformJob?.status === 'completed' &&
+          Boolean(scriptResult?.transformJob?.verification?.verified) &&
+          scriptResult?.transformJob?.verification?.resolution === '200x320'
         : true,
     };
 
