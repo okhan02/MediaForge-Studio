@@ -12,6 +12,11 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 - **Latest Release:** [v0.2.0 on GitHub Releases](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0) (Windows x64 NSIS installer & portable `.exe`)
 - **Project Website:** [okhan02.github.io/MediaForge-Studio](https://okhan02.github.io/MediaForge-Studio/)
 - **Documentation & Guides:** [Getting Started & User Guides](https://okhan02.github.io/MediaForge-Studio/docs/)
+- **Architecture & Workflow Diagrams:** [Architecture](docs/diagrams/architecture/README.md) · [Workflows](docs/diagrams/workflows/README.md)
+
+## Quick Demo
+
+![MediaForge Studio v0.2.0 interactive workflow walkthrough](docs/demos/v0.2.0/mediaforge-v0.2.0-demo.gif)
 
 ---
 
@@ -24,6 +29,22 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 - **Persistent Batch Queue & Processing History:** Run single or multi-file batches sequentially with `-progress pipe:1` telemetry (`Pass 1/2`, `Pass 2/2`, speed, FPS, ETA), `SIGINT` + `SIGKILL` cancellation, live logs, and offline plain-language FFmpeg error explanations. Queued jobs persist across restarts without auto-executing FFmpeg—interrupted jobs recover as `interrupted` with explicit **Resume Queue**, **Retry**, and **Move Up / Move Down** controls. Completed/failed/cancelled/interrupted runs are recorded in **Processing History** with JSON, Text, and CSV export.
 - **Live Command Preview & Environment Detection:** Inspect exact generated commands formatted for **PowerShell** or **Bash** with flag-by-flag explanations and compatibility warnings. Auto-detects `ffmpeg`, `ffprobe`, `ffplay`, and hardware encoders (`NVENC`, `QSV`, `AMF`) from configured paths, `PATH`, or `C:\ffmpeg\bin` (Windows).
 - **Keyboard Shortcuts & Accessibility:** Switch workspaces with `Ctrl+1`–`Ctrl+4`, focus recipe search with `/`, navigate tabs with `ArrowLeft`/`ArrowRight`/`Home`/`End`, dismiss modals or clear search with `Escape`, and use full ARIA `tablist`/`tabpanel`/`dialog` semantics with `:focus-visible` focus rings.
+
+### Screenshots (`v0.2.0`)
+
+| Workspace & Command Preview | Advanced Media Inspector |
+|---|---|
+| ![MediaForge Studio main workspace showing Operation Builder and live PowerShell command preview](docs/screenshots/v0.2.0/01-workspace.png) | ![Advanced Media Inspector displaying FFprobe stream metadata, pixel format, and color details](docs/screenshots/v0.2.0/02-inspector.png) |
+
+| Target-Size Compression Assistant | Categorized Recipe Library (33 Recipes) |
+|---|---|
+| ![Target-Size Compression Assistant planning 1-pass and 2-pass bitrate targets](docs/screenshots/v0.2.0/03-target-size.png) | ![Categorized Recipe Library with compatibility badges and search](docs/screenshots/v0.2.0/04-recipes.png) |
+
+| Batch Queue Live Processing | Processing History & Verification |
+|---|---|
+| ![Batch Queue showing live FFmpeg encoding progress, speed, and ETA](docs/screenshots/v0.2.0/06-queue-processing.png) | ![Processing History tab displaying completed job verification and export options](docs/screenshots/v0.2.0/07-history.png) |
+
+> Additional captures: [Custom Presets](docs/screenshots/v0.2.0/05-presets.png) · [Offline Error Explanation (`-n` No Overwrite)](docs/screenshots/v0.2.0/08-error-explanation.png) · [Settings & FFmpeg Detection](docs/screenshots/v0.2.0/09-settings.png)
 
 ---
 
@@ -41,6 +62,8 @@ flowchart LR
   Runner --> FFmpeg["Local ffmpeg / ffprobe / ffplay"]
   FFmpeg --> Verify["ffprobe Output Verification & History"]
 ```
+
+See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagrams/architecture/README.md) and [Workflow Diagrams](docs/diagrams/workflows/README.md).
 
 ---
 
@@ -127,6 +150,7 @@ MediaForge-Studio/
 ├── shared/            # Shared TypeScript contracts, 33 recipes, presets, error explainer
 ├── src/               # Dark-mode React desktop UI and stylesheets
 ├── scripts/           # esbuild Electron bundler, release artifacts, and doc checks
+├── docs/              # Architecture/workflow Mermaid diagrams, v0.2.0 screenshots, and demo GIF
 ├── tests/             # Vitest unit/security suites and synthetic E2E verification
 ├── website/           # Isolated Astro + Starlight documentation & product website
 └── toolkit/           # Read-only FFmpeg Agent Toolkit reference modules & recipes

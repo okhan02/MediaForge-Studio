@@ -1,0 +1,103 @@
+# MediaForge Studio — Workflow Diagrams (`v0.2.0`)
+
+Editable Mermaid workflow diagrams grounded in the `v0.2.0` codebase.
+
+---
+
+## 1. Media Import, Inspection & Operation Configuration
+
+- **Represents:** File selection/drop, `ffprobe` metadata extraction, recipe compatibility checking, and live command preview without auto-execution.
+- **Source modules:** `src/App.tsx`, `src/components/MediaInspector.tsx`, `src/components/RecipeLibrary.tsx`, `src/components/OperationBuilder.tsx`, `src/components/CommandPreview.tsx`, `electron/ffmpeg/prober.ts`, `shared/recipeCompatibility.ts`, `shared/mediaReport.ts`
+- **Version:** `v0.2.0`
+- **Status:** `Current`
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as Renderer (App / Inspector / Builder)
+  participant IPC as Preload + ipcValidator
+  participant Probe as prober.ts (ffprobe)
+  participant Build as commandBuilder.ts
+
+  User->>UI: Drop or select media file
+  UI->>IPC: ffmpeg:probe(filePath)
+  IPC->>Probe: execFile(ffprobe, -show_format -show_streams -show_chapters)
+  Probe-->>UI: MediaProbeResult (streams, HDR status, chapters, tags, provenance)
+  UI->>UI: checkRecipeCompatibility(recipe, probeResult, envInfo)
+  User->>UI: Pick recipe/preset or edit Operation Builder
+  UI->>IPC: ffmpeg:build-command(config, shellSyntax)
+  IPC->>Build: buildFfmpegCommand(config)
+  Build-->>UI: PowerShell / Bash args + explanations + warnings (no FFmpeg execution)
+```
+
+---
+
+## 2. Target-Size Compression & Two-Pass Encoding Lifecycle
+
+- **Represents:** Deterministic target-size bitrate budgeting, 1-pass vs. sequential 2-pass execution, temp passlog cleanup, and output verification.
+- **Source modules:** `shared/compression.ts`, `electron/ffmpeg/commandBuilder.ts`, `electron/ffmpeg/runner.ts`, `electron/ffmpeg/prober.ts`, `src/components/OperationBuilder.tsx`
+- **Version:** `v0.2.0`
+- **Status:** `Current`
+
+```mermaid
+flowchart TD
+  Input["Source duration + Target Size (MB/GB) + Codec (H.264 / H.265 / AV1)"] --> Calc["shared/compression.ts (audio budget + container overhead)"]
+  Calc --> Feasible{"Bitrate feasible?"}
+  Feasible -->|Warn / Clamp| UIWarn["Show feasibility warning in OperationBuilder"]
+  Feasible -->|Yes| Mode{"1-Pass or 2-Pass?"}
+  Mode -->|1-Pass| Pass1Only["runner.ts: spawn single ffmpeg pass (-n)"]
+  Mode -->|2-Pass| PassLog["Create unique os.tmpdir() passlog directory"]
+  PassLog --> P1["Pass 1/2: -pass 1 -passlogfile ... (null muxer)"]
+  P1 -->|exit 0| P2["Pass 2/2: -pass 2 -passlogfile ... (-n output)"]
+  P2 --> Cleanup["finally: rm passlog dir recursively"]
+  Pass1Only --> Verify["ffprobe output verification (size vs. targetAchieved)"]
+  Cleanup --> Verify
+```
+
+---
+
+## 3. Persistent Queue State Transitions, Cancellation & Interrupted-Job Recovery
+
+- **Represents:** Job lifecycle states (`queued`, `running`, `completed`, `failed`, `cancelled`, `interrupted`), atomic persistence without auto-execution on startup, and `SIGINT`/`SIGKILL` cancellation.
+- **Source modules:** `shared/types.ts`, `electron/ffmpeg/runner.ts`, `electron/queueStore.ts`, `src/components/BatchQueue.tsx`
+- **Version:** `v0.2.0`
+- **Status:** `Current`
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued: queue:enqueue
+  queued --> running: Explicit Start Queue / Resume Queue
+  queued --> queued: queue:reorder (queued jobs only)
+  running --> completed: Exit 0 + ffprobe verify
+  running --> failed: Non-zero exit / validation error
+  running --> cancelled: cancelJob (SIGINT + SIGKILL fallback + partial cleanup)
+  running --> interrupted: App quit (shutdownAll) / startup recovery
+  failed --> queued: queue:retry (re-validates output & -n)
+  cancelled --> queued: queue:retry
+  interrupted --> queued: queue:retry
+```
+
+---
+
+## 4. Preset Import/Export, Processing History & Output Verification
+
+- **Represents:** Custom preset JSON bundle validation/persistence and terminal job recording into exportable Processing History.
+- **Source modules:** `shared/presets.ts`, `electron/presets.ts`, `shared/historyReport.ts`, `electron/historyStore.ts`, `src/components/RecipeLibrary.tsx`, `src/components/BatchQueue.tsx`
+- **Version:** `v0.2.0`
+- **Status:** `Current`
+
+```mermaid
+flowchart LR
+  subgraph Presets["Custom Presets (presets.json)"]
+    Save["OperationBuilder Save Preset"] --> ValPreset["shared/presets.ts (strip __proto__, allowlist fields)"]
+    ValPreset --> StorePreset["electron/presets.ts (atomic temp-file rename, max 500)"]
+    ImportBundle["presets:import JSON"] --> ValPreset
+    StorePreset --> ExportBundle["presets:export JSON bundle"]
+  end
+
+  subgraph History["Processing History (history.json)"]
+    Terminal["Job reaches completed / failed / cancelled / interrupted"] --> Record["historyStore.ts (atomic write, max 500 / 4 MiB)"]
+    Record --> View["BatchQueue Processing History tab + ErrorExplanationCard"]
+    View --> ExportHist["history:export (JSON / TXT / CSV via shared/historyReport.ts)"]
+  end
+```

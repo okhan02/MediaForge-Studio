@@ -1,0 +1,95 @@
+# MediaForge Studio — Architecture Diagrams (`v0.2.0`)
+
+Editable Mermaid architecture diagrams grounded in the `v0.2.0` codebase.
+
+---
+
+## 1. Overall System Architecture & Electron Trust Boundaries
+
+- **Represents:** Process isolation, preload bridge, runtime IPC validation, and main-process service boundaries.
+- **Source modules:** `src/App.tsx`, `src/components/*.tsx`, `electron/preload.ts`, `electron/security/ipcValidator.ts`, `electron/main.ts`, `electron/settings.ts`, `electron/presets.ts`, `electron/queueStore.ts`, `electron/historyStore.ts`, `electron/ffmpeg/*.ts`
+- **Version:** `v0.2.0`
+- **Status:** `Current`
+
+```mermaid
+flowchart TB
+  subgraph Renderer["Sandboxed Renderer (contextIsolation: true, nodeIntegration: false, sandbox: true)"]
+    UI["React UI (src/App.tsx & src/components/*)"]
+    SharedUI["Shared Pure Logic (recipes, compatibility, compression, errorExplainer)"]
+    UI --> SharedUI
+  end
+
+  subgraph Preload["Preload Bridge (electron/preload.ts)"]
+    Bridge["contextBridge.exposeInMainWorld('mediaforge', api)"]
+    Events["Typed Listeners: queue:updated, queue:job-progress, queue:job-log"]
+  end
+
+  subgraph Security["Main-Process Security Gate (electron/security/)"]
+    IPCVal["ipcValidator.ts (registerSecureHandler + assertAuthorizedSender)"]
+    PathSafe["pathSafety.ts (canonicalizePath, reserved-name & traversal checks)"]
+    NavGuard["main.ts (CSP, will-navigate, window.open deny, permission deny-all)"]
+  end
+
+  subgraph MainServices["Main-Process Services & Persistence"]
+    Settings["settings.ts (settings.json)"]
+    Presets["presets.ts (presets.json, atomic write)"]
+    QueueStore["queueStore.ts (queue.json, max 200 jobs)"]
+    HistoryStore["historyStore.ts (history.json, max 500 entries / 4 MiB)"]
+    FFEngine["electron/ffmpeg/* (detector, prober, commandBuilder, runner, previewManager)"]
+  end
+
+  UI -->|window.mediaforge.*| Bridge
+  Bridge -->|ipcRenderer.invoke| IPCVal
+  IPCVal --> PathSafe
+  PathSafe --> MainServices
+  FFEngine -->|push events| Events
+  Events --> UI
+```
+
+---
+
+## 2. FFmpeg & FFprobe Integration, Explicit Execution & Path Safety
+
+- **Represents:** Pure command construction, `-n` overwrite protection, canonical path validation, and `shell: false` process spawning.
+- **Source modules:** `electron/ffmpeg/commandBuilder.ts`, `electron/ffmpeg/detector.ts`, `electron/ffmpeg/prober.ts`, `electron/ffmpeg/runner.ts`, `electron/ffmpeg/previewManager.ts`, `electron/security/pathSafety.ts`, `shared/errorExplainer.ts`
+- **Version:** `v0.2.0`
+- **Status:** `Current`
+
+```mermaid
+flowchart LR
+  Config["OperationConfig (from UI / Recipe / Preset)"] --> Validate["ipcValidator + pathSafety.canonicalizePath"]
+  Validate --> OutputCheck["assertValidOutputTarget (-n default, _1/_2 suffixing)"]
+  OutputCheck --> Builder["commandBuilder.ts (pure args array, escapeFilterPath)"]
+  Builder -->|Preview only| Preview["CommandPreview (PowerShell / Bash + flag explanations)"]
+  Builder -->|Explicit Run Now / Start Queue| PreSpawn["runner.ts pre-spawn revalidation"]
+  PreSpawn -->|spawn(..., shell: false, windowsHide: true)| FFmpeg["Local ffmpeg (-progress pipe:1)"]
+  FFmpeg -->|exit 0| ProbeVerify["prober.ts (ffprobe output & target size verification)"]
+  FFmpeg -->|non-zero exit| Explainer["shared/errorExplainer.ts (offline diagnostics)"]
+  Validate -->|Explicit Preview in FFplay| FFplayMgr["PreviewProcessManager (max 2 concurrent ffplay, detached: false)"]
+```
+
+---
+
+## 3. GitHub CI/CD, Release Artifacts & Website Deployment
+
+- **Represents:** Automated CI checks, Windows packaging + SBOM/checksum generation, and GitHub Pages website deployment.
+- **Source modules:** `.github/workflows/ci.yml`, `.github/workflows/website.yml`, `package.json`, `scripts/build-electron.mjs`, `scripts/check-docs.mjs`, `scripts/release-artifacts.mjs`, `website/scripts/*`
+- **Version:** `v0.2.0`
+- **Status:** `Current`
+
+```mermaid
+flowchart LR
+  Push["Push / PR to main"] --> CI[".github/workflows/ci.yml (ubuntu-latest & windows-latest)"]
+  CI --> Audit["npm audit --omit=dev"]
+  Audit --> Checks["npm run typecheck & npm test & npm run build & npm run check:docs"]
+
+  ReleasePrep["Local / Maintainer Release Build"] --> Pkg["npm run package:win (NSIS + Portable .exe)"]
+  Pkg --> Artifacts["npm run release:artifacts"]
+  Artifacts --> Out["SHA256SUMS.txt + sbom.cdx.json (includes electron)"]
+  Out --> GHRelease["GitHub Release (e.g. v0.2.0)"]
+
+  Push --> WebWF[".github/workflows/website.yml"]
+  WebWF --> WebChecks["website: check:releases, check:docs, check:demos"]
+  WebChecks --> AstroBuild["astro build (sync-releases + sync-docs) -> check:a11y"]
+  AstroBuild --> Pages["GitHub Pages (okhan02.github.io/MediaForge-Studio/)"]
+```
