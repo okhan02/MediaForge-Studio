@@ -2,31 +2,100 @@
 
 # MediaForge Studio
 
-An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay**, built with Electron, React, TypeScript, and Vite around the safety-first workflows of [`toolkit/`](toolkit/README.md).
+[![CI](https://github.com/okhan02/MediaForge-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/okhan02/MediaForge-Studio/actions/workflows/ci.yml)
+[![Deploy Website](https://github.com/okhan02/MediaForge-Studio/actions/workflows/website.yml/badge.svg)](https://github.com/okhan02/MediaForge-Studio/actions/workflows/website.yml)
+[![Release v0.2.0](https://img.shields.io/github/v/release/okhan02/MediaForge-Studio?label=release)](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-## Key Features
+An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay** built with Electron, React, TypeScript, and Vite. MediaForge Studio helps you inspect media streams, configure transcoding and target-size compression visually, review exact PowerShell or Bash commands before execution, and run batch jobs with default `-n` overwrite protection.
 
-- **Advanced Media Inspector (`ffprobe`)**: Drag-and-drop or browse any media file to inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space, confirmed vs. inferred HDR indicators, chapters, tags, provenance (`measured` / `reported` / `estimated` / `inferred`), copyable JSON/text reports, and tracked playback via `ffplay` (capped at 2 concurrent previews with clean termination on quit).
-- **Recipe Library & Compatibility Checks**: 33 curated recipes across 8 workflow categories (`Remux & Trim`, `Convert`, `Compression`, `Editing`, `Audio`, `Subtitles`, `Social & Web`, `Utilities`), instantly searchable across built-in recipes and custom presets (`/` to focus search, `Escape` to clear) and filterable with runtime FFmpeg/encoder and media-stream compatibility badges (`Compatible`, `Warning`, `Incompatible`).
-- **Custom Saved Presets**: Save Operation Builder configurations as named custom presets with descriptions, apply/rename/delete saved presets, and export or import preset bundles as schema-validated JSON files.
-- **Visual Operation Builder & Target-Size Compression Assistant**: Configure stream copy vs. re-encoding across CPU (`libx264`, `libx265`, `libvpx-vp9`, `libaom-av1`) and hardware (`NVENC`, `QSV`, `AMF`) encoders, target output file size (MB/GB) with deterministic 1-pass/2-pass bitrate planning and audio/container overhead budgeting, resolution scaling, trimming, speed adjustment, audio loudness normalization (`loudnorm`), and soft/burned-in subtitles with real-time validation.
-- **Live Command Preview**: Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for **PowerShell** or **Bash**, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
-- **Batch Execution Queue & Processing History**: Run single jobs or multi-file batches sequentially with real-time `-progress pipe:1` progress (including `Pass 1/2` and `Pass 2/2`), speed/FPS/ETA telemetry, cancellation (`SIGINT` + `SIGKILL` fallback with temp passlog cleanup), rolling live log viewer, offline plain-language **FFmpeg error explanations & suggested fixes** on failed or interrupted jobs, and post-run `ffprobe` Verification Summary (including actual output size vs. target). Queued jobs persist safely across restarts without auto-executing FFmpeg—previously running jobs recover as `interrupted` with explicit **Resume Queue**, per-job **Retry**, and **Move Up / Move Down** reorder controls. The **Processing History** sub-tab records completed/failed/cancelled/interrupted outcomes with JSON/Text/CSV report export and remove/clear controls.
-- **Keyboard Shortcuts & Accessibility**: Switch workspaces with `Ctrl+1`–`Ctrl+4`, jump to recipe search with `/`, navigate tabs with `ArrowLeft`/`ArrowRight`/`Home`/`End`, dismiss modals or clear search with `Escape`, and use full ARIA `tablist`/`tabpanel`/`dialog` semantics with `:focus-visible` focus rings.
-- **Environment & Path Settings**: Auto-detects `ffmpeg`, `ffprobe`, and `ffplay` from configured paths, `PATH`, or `C:\ffmpeg\bin` (Windows), plus available hardware encoders.
+- **Latest Release:** [v0.2.0 on GitHub Releases](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0) (Windows x64 NSIS installer & portable `.exe`)
+- **Project Website:** [okhan02.github.io/MediaForge-Studio](https://okhan02.github.io/MediaForge-Studio/)
+- **Documentation & Guides:** [Getting Started & User Guides](https://okhan02.github.io/MediaForge-Studio/docs/)
 
-## Safety Guarantees
+---
 
-- **Overwrite Protection by Default (`-n`)**: Generated commands always include `-n` (refuse to overwrite) and derive a distinct output path (with `_1`, `_2` collision suffixing) unless overwrite (`-y`) is explicitly enabled.
-- **Explicit Execution Gate**: Selecting a recipe, inspecting a file, or editing builder options never runs FFmpeg/FFplay automatically; execution happens only when you click **Preview in FFplay**, **Run Now**, or **Start Queue**.
-- **Sandboxed Electron Architecture**: `BrowserWindow` runs with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`, communicating solely through the typed `contextBridge` API.
+## v0.2.0 Release Highlights
 
-## Prerequisites
+- **Advanced Media Inspector (`ffprobe`) & Tracked `ffplay` Previews:** Inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR indicators, stream dispositions, chapters, sanitized tags, metadata provenance (`measured`, `reported`, `estimated`, `inferred`, `unavailable`), and exportable JSON/text reports. Launch `ffplay` previews tracked by `PreviewProcessManager` (capped at 2 concurrent previews and terminated cleanly on app quit).
+- **Target-Size Compression Assistant:** Plan deterministic 1-pass or sequential 2-pass encodes to hit a target output size (MB/GB) across H.264, H.265, and AV1 (CPU and hardware encoders where detected), accounting for retained/copied audio bitrate and container overhead, with per-job temporary passlog cleanup and post-run `ffprobe` size verification.
+- **Categorized Recipe Library (33 Recipes / 8 Categories):** Searchable recipes across `Remux & Trim`, `Convert`, `Compression`, `Editing`, `Audio`, `Subtitles`, `Social & Web`, and `Utilities`, with runtime encoder and media-stream compatibility badges (`Compatible`, `Warning`, `Incompatible`).
+- **Custom Saved Presets:** Save Operation Builder configurations as named presets, apply/rename/delete them, and import or export schema-validated JSON preset bundles.
+- **Persistent Batch Queue & Processing History:** Run single or multi-file batches sequentially with `-progress pipe:1` telemetry (`Pass 1/2`, `Pass 2/2`, speed, FPS, ETA), `SIGINT` + `SIGKILL` cancellation, live logs, and offline plain-language FFmpeg error explanations. Queued jobs persist across restarts without auto-executing FFmpeg—interrupted jobs recover as `interrupted` with explicit **Resume Queue**, **Retry**, and **Move Up / Move Down** controls. Completed/failed/cancelled/interrupted runs are recorded in **Processing History** with JSON, Text, and CSV export.
+- **Live Command Preview & Environment Detection:** Inspect exact generated commands formatted for **PowerShell** or **Bash** with flag-by-flag explanations and compatibility warnings. Auto-detects `ffmpeg`, `ffprobe`, `ffplay`, and hardware encoders (`NVENC`, `QSV`, `AMF`) from configured paths, `PATH`, or `C:\ffmpeg\bin` (Windows).
+- **Keyboard Shortcuts & Accessibility:** Switch workspaces with `Ctrl+1`–`Ctrl+4`, focus recipe search with `/`, navigate tabs with `ArrowLeft`/`ArrowRight`/`Home`/`End`, dismiss modals or clear search with `Escape`, and use full ARIA `tablist`/`tabpanel`/`dialog` semantics with `:focus-visible` focus rings.
 
-- **Node.js** `20+` (verified with Node `v26.13.0` and npm `12`)
-- **FFmpeg**, **FFprobe**, and **FFplay** installed on `PATH`, in `C:\ffmpeg\bin` (Windows), or configured in the app Settings modal
+---
 
-## Quick Start
+## Processing & Safety Workflow
+
+Every command is constructed from validated structured options in the main process—never by concatenating shell strings—and executes only after explicit user action:
+
+```mermaid
+flowchart LR
+  UI["React UI (Sandboxed Renderer)"] -->|Typed IPC| Bridge["Preload contextBridge"]
+  Bridge --> Validator["ipcValidator + pathSafety"]
+  Validator --> Builder["Pure commandBuilder (-n default)"]
+  Builder --> Preview["PowerShell / Bash Preview"]
+  UI -->|Explicit Run / Start Queue| Runner["runner.ts (shell: false)"]
+  Runner --> FFmpeg["Local ffmpeg / ffprobe / ffplay"]
+  FFmpeg --> Verify["ffprobe Output Verification & History"]
+```
+
+---
+
+## Quick Installation (Windows x64)
+
+1. Ensure **FFmpeg**, **FFprobe**, and **FFplay** are installed on `PATH`, in `C:\ffmpeg\bin`, or configured in MediaForge Studio's **Settings** modal.
+2. Download the latest release from [GitHub Releases (`v0.2.0`)](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0):
+   - **Installer:** `MediaForge.Studio.Setup.0.2.0.exe` (Windows NSIS installer)
+   - **Portable:** `MediaForge.Studio.0.2.0.exe` (standalone portable executable)
+3. Verify the SHA-256 checksum against `SHA256SUMS.txt` in PowerShell before running:
+   ```powershell
+   Get-FileHash .\MediaForge.Studio.Setup.0.2.0.exe -Algorithm SHA256
+   ```
+   A CycloneDX 1.5 SBOM (`sbom.cdx.json`) is also attached to the release.
+
+> [!NOTE]
+> Release executables are currently **unsigned** (no Authenticode certificate), so Windows Defender SmartScreen may show an *"Unknown publisher"* prompt on first launch. Verify the SHA-256 digest against `SHA256SUMS.txt` before proceeding. See [SECURITY.md](SECURITY.md) for details.
+
+---
+
+## Security & Privacy Principles
+
+- **Overwrite Protection by Default (`-n`):** Generated commands include `-n` (refuse to overwrite) and derive distinct output paths with `_1`, `_2` collision suffixing unless overwrite (`-y`) is explicitly enabled.
+- **Explicit Execution Gate:** Inspecting files, selecting recipes, or editing options never spawns `ffmpeg` or `ffplay` automatically; execution starts only when you click **Preview in FFplay**, **Run Now**, or **Start Queue**.
+- **Sandboxed Electron Architecture:** `BrowserWindow` runs with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`, with runtime sender/payload validation across all IPC handlers, canonical path/symlink checks, and strict production CSP.
+- **Local-Only Processing:** Media inspection, command generation, presets, queue persistence, and error explanations run locally with zero telemetry or cloud uploads.
+
+---
+
+## Supported Platforms & Requirements
+
+| Platform | Release Status | Notes |
+|---|---|---|
+| **Windows (x64)** | Verified & Supported | Official NSIS installer and portable `.exe` releases; verified with FFmpeg `9.0.2`. |
+| **macOS / Linux** | Unverified / Unsupported Builds | Source builds and CI unit tests run on `ubuntu-latest`, but packaged desktop installers and runtime behavior on macOS/Linux are not yet verified or distributed. |
+
+**Build / Runtime Prerequisites (from source):**
+- **Node.js** `20+` (verified with Node `v26.13.0` and CI Node `22`)
+- **FFmpeg**, **FFprobe**, and **FFplay** installed on `PATH`, in `C:\ffmpeg\bin` (Windows), or configured in Settings
+
+---
+
+## Planned Roadmap (`v0.3.0`–`v1.0.0`)
+
+Items below are **planned** and not yet implemented (see [ROADMAP.md](ROADMAP.md) for details):
+
+- **`v0.3.0` (Next Planned):** Visual media editing (visual timelines, trim/cut/crop previews)
+- **`v0.4.0`:** Performance optimization and parallel encoding
+- **`v0.5.0`:** Node-based visual FFmpeg workflow engine & watch folders
+- **`v0.6.0`:** Toolkit knowledge center and optional AI integrations
+- **`v1.0.0`:** Mature production-ready release
+
+---
+
+## Developer Quick Start
 
 ```bash
 # Install dependencies
@@ -45,23 +114,27 @@ npm run dev
 | `npm test` | Run Vitest unit and integration test suites |
 | `npm run build` | Build production renderer (`dist/`) and Electron (`dist-electron/`) bundles |
 | `npm run test:e2e` | Run dependency-free synthetic `lavfi` end-to-end verification |
+| `npm run check:docs` | Validate internal markdown links, image paths, version consistency, and diff hygiene |
 | `npm run package` | Build and package an unpacked desktop distribution (`release/`) |
 | `npm run package:win` | Build Windows NSIS installer and portable `.exe` (`release/`) |
 | `npm run release:artifacts` | Generate `release/SHA256SUMS.txt` and CycloneDX `release/sbom.cdx.json` |
 
-## Project Structure
+### Project Structure
 
 ```text
 MediaForge-Studio/
-├── electron/          # Main process, preload bridge, FFmpeg detector/prober/builder/runner
-├── shared/            # Shared TypeScript contracts and starter recipe definitions
+├── electron/          # Main process, preload bridge, security validators, FFmpeg engine
+├── shared/            # Shared TypeScript contracts, 33 recipes, presets, error explainer
 ├── src/               # Dark-mode React desktop UI and stylesheets
-├── scripts/           # esbuild bundler for Electron main & preload (.cjs)
-├── tests/             # Vitest unit tests and synthetic E2E verification
+├── scripts/           # esbuild Electron bundler, release artifacts, and doc checks
+├── tests/             # Vitest unit/security suites and synthetic E2E verification
+├── website/           # Isolated Astro + Starlight documentation & product website
 └── toolkit/           # Read-only FFmpeg Agent Toolkit reference modules & recipes
 ```
 
-## Contributing
+---
+
+## Contributing & Governance
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening a pull request.
 
@@ -69,7 +142,8 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and ou
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Security Policy:** [SECURITY.md](SECURITY.md)
 - **Maintainer Guide:** [AGENTS.md](AGENTS.md)
+- **Progress Log:** [PROGRESS.md](PROGRESS.md)
 
-## License
+## License & Acknowledgments
 
-Licensed under the [Apache License, Version 2.0](LICENSE).
+Licensed under the [Apache License, Version 2.0](LICENSE). Built on top of **FFmpeg**, **Electron**, **React**, **Vite**, and the read-only workflows in [`toolkit/`](toolkit/README.md).

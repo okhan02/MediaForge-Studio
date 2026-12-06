@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **R12-B Repository & Documentation Governance:** Overhauled `README.md` with `v0.2.0` highlights, Mermaid processing workflow, Windows installation/SHA-256 guide, and platform support matrix; added `scripts/check-docs.mjs` (`npm run check:docs`) to `.github/workflows/ci.yml`; updated `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `CONTRIBUTING.md`, and `.github/ISSUE_TEMPLATE/bug_report.md`.
+- **R12-A Release Artifact & Security Documentation Stabilization:** Added `tests/releaseArtifacts.test.ts` and documented Windows SmartScreen / SHA-256 verification in `SECURITY.md`.
+
+### Fixed
+- **R12-A Release Artifacts & SBOM Coverage:** Configured dot-separated `artifactName` templates in `package.json` (`build.nsis` / `build.portable`) so local filenames and `SHA256SUMS.txt` match GitHub Release asset names, and updated `scripts/release-artifacts.mjs` to include bundled `electron` in `sbom.cdx.json`.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

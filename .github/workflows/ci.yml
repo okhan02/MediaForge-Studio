@@ -38,3 +38,6 @@ jobs:
 
       - name: Build production bundles
         run: npm run build
+
+      - name: Check documentation links & version consistency
+        run: npm run check:docs

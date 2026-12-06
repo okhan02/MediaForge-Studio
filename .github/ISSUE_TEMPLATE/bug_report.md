@@ -26,7 +26,7 @@ Paste the command shown in the Command Preview panel (redact private file paths 
 
 ## Environment
 - OS: [e.g. Windows 11, macOS 15, Ubuntu 24.04]
-- MediaForge Studio version: [e.g. 0.1.0]
+- MediaForge Studio version: [e.g. 0.2.0]
 - FFmpeg / FFprobe version: [e.g. 9.0.2]
 - Hardware encoders available: [e.g. nvenc / qsv / amf / CPU only]
 
