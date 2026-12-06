@@ -287,4 +287,4 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - `npm run check:a11y`: PASS; 10 WCAG AA contrast pairs and 20 built HTML pages.
 - Local browser review: PASS; day and night themes rendered, mobile layout at 375 px had no page overflow, and the screenshot dialog opened/closed with Escape. The 100% zoom control rendered the 1440 px source width on desktop and mobile while containing overflow inside the dialog.
 - `git diff --check`: PASS.
-- Git handoff: work is on `feat/website-design-system` from `origin/main` (`09c368a`). No merge or deployment has been performed. The owner must review the visual preview before merge.
+- Git handoff: implementation commit `f4b6d0e` is on `feat/website-design-system` from `origin/main` (`09c368a`). Draft PR #26 is open for visual review: https://github.com/okhan02/MediaForge-Studio/pull/26. No merge or deployment has been performed. Draft PR #25 is a parallel implementation of this request.
