@@ -1,9 +1,14 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { socialCard } from './src/data/social-card.mjs';
+
+const site = 'https://okhan02.github.io';
+const base = '/MediaForge-Studio';
+const socialImage = new URL(base + socialCard.path, site).toString();
 
 export default defineConfig({
-  site: 'https://okhan02.github.io',
-  base: '/MediaForge-Studio',
+  site,
+  base,
   integrations: [
     starlight({
       title: 'MediaForge Studio',
@@ -12,21 +17,13 @@ export default defineConfig({
       head: [
         { tag: 'meta', attrs: { name: 'theme-color', content: '#0d1117' } },
         { tag: 'meta', attrs: { property: 'og:site_name', content: 'MediaForge Studio' } },
-        {
-          tag: 'meta',
-          attrs: {
-            property: 'og:image',
-            content: 'https://okhan02.github.io/MediaForge-Studio/banner.jpg',
-          },
-        },
+        { tag: 'meta', attrs: { property: 'og:image', content: socialImage } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: String(socialCard.width) } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: String(socialCard.height) } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: socialCard.alt } },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
-        {
-          tag: 'meta',
-          attrs: {
-            name: 'twitter:image',
-            content: 'https://okhan02.github.io/MediaForge-Studio/banner.jpg',
-          },
-        },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: socialImage } },
+        { tag: 'meta', attrs: { name: 'twitter:image:alt', content: socialCard.alt } },
       ],
       customCss: ['./src/styles/custom.css'],
       components: {
