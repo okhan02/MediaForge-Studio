@@ -1,0 +1,32 @@
+---
+import { withBase } from '../data/navigation';
+
+const nodes = [
+  { name: 'Watch Folder', detail: 'Input', icon: 'M3 7h7l2 2h9v10H3Z' },
+  { name: 'Transcode Node', detail: 'Process', icon: 'm8 6-6 6 6 6m8-12 6 6-6 6m-2-16-4 20' },
+  { name: 'Verify Output', detail: 'Check', icon: 'M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6Zm-4 9 3 3 5-6' },
+];
+---
+
+<section class="mf-container mf-section-spaced" aria-labelledby="blueprint-title">
+  <div class="mf-blueprint">
+    <div>
+      <p class="mf-kicker">v0.5.0 · Planned</p>
+      <h2 id="blueprint-title" class="mf-section-title">Build workflows as graphs.</h2>
+      <p>Watch folders and a node-based FFmpeg workflow editor are planned. This sketch shows how a future workflow could connect the steps.</p>
+      <a class="mf-text-link" href={withBase('/roadmap/')}>Read the roadmap <span aria-hidden="true">→</span></a>
+    </div>
+    <ol class="mf-blueprint-nodes" aria-label="Concept for a three-node workflow">
+      {nodes.map(({ name, detail, icon }, index) => (
+        <li>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+            <small>{detail}</small>
+            <strong>{name}</strong>
+          </div>
+          {index < nodes.length - 1 && <svg class="mf-blueprint-wire" viewBox="0 0 26 22" aria-hidden="true"><path d="M0 4c14 0 12 14 26 14" /></svg>}
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

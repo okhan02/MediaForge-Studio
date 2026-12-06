@@ -31,7 +31,7 @@ const pageName = pathParts.length > 1 ? pathParts.at(-1) : 'home';
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0d1117" />
+    <meta name="theme-color" content="#0b0f19" />
     <script is:inline>
       (() => {
         try {
@@ -40,7 +40,7 @@ const pageName = pathParts.length > 1 ? pathParts.at(-1) : 'home';
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
           localStorage.setItem('starlight-theme', theme);
-          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#151a19' : '#f2f0e8');
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0f19' : '#f8fafc');
         } catch {}
       })();
     </script>
