@@ -10,6 +10,7 @@
     "dev": "astro dev",
     "prebuild": "npm run sync:releases && npm run sync:docs",
     "build": "astro build",
+    "postbuild": "node scripts/check-rendered-demos.mjs",
     "preview": "astro preview",
     "check:releases": "node scripts/check-releases.mjs",
     "check:docs": "node scripts/check-docs.mjs",

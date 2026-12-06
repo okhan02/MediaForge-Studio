@@ -265,3 +265,9 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - The comparison uses one 960 × 540 `testsrc2` frame and its H.264 CRF 38 encode. FFmpeg measured SSIM 0.986741, PSNR 39.970531 dB, and VMAF 90.479178 for that sample.
 - Added a screenshot viewer with native-size zoom, numbered annotations, and a Day/Night frame. The homepage uses a 13.17-second WebM/AV1 loop with an MP4/H.264 fallback and a WebP poster. Both the screenshot and walkthrough are labeled v0.2.0. No v0.4.0 capture was available in the website source or release assets.
 - Verification: `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The build produced 20 pages, and the accessibility script verified 26 theme contrast pairs. The browser check covered desktop and a 360 px viewport, copy, slider keyboard controls, screenshot zoom and annotation, Escape and focus return, theme persistence into docs, reduced motion, and playback in both encodings. npm reported eight dependency audit findings and three blocked install scripts.
+
+## Windows Demo Path Regression — 2026-12-07
+
+- Preserved the literal backslashes in the Command Preview Playground’s default Windows input. Added a post-build check of the input in `dist/demos/index.html` so the website build catches markup regressions that the command simulation checks cannot see.
+- The new check failed against the previous HTML with `C:VideosMy Vacation (2026) — clip.mkv` and passed after rebuilding with the fix.
+- `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The build produced 20 pages, and the accessibility check covered 26 contrast pairs. npm reported eight dependency audit findings and three blocked install scripts.
