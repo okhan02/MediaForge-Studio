@@ -12,6 +12,8 @@ export function getDefaultSettings(): AppSettings {
     defaultOutputSuffix: '_forge',
     shellSyntax: process.platform === 'win32' ? 'powershell' : 'bash',
     overwriteByDefault: false,
+    maxConcurrency: 1,
+    maxHardwareConcurrency: 1,
   };
 }
 
@@ -42,6 +44,20 @@ export function normalizeSettings(input?: Partial<AppSettings> | null): AppSetti
     typeof raw.overwriteByDefault === 'boolean'
       ? raw.overwriteByDefault
       : defaults.overwriteByDefault;
+  const maxConcurrency =
+    typeof raw.maxConcurrency === 'number' &&
+    Number.isInteger(raw.maxConcurrency) &&
+    raw.maxConcurrency >= 1 &&
+    raw.maxConcurrency <= 4
+      ? raw.maxConcurrency
+      : defaults.maxConcurrency;
+  const maxHardwareConcurrency =
+    typeof raw.maxHardwareConcurrency === 'number' &&
+    Number.isInteger(raw.maxHardwareConcurrency) &&
+    raw.maxHardwareConcurrency >= 1 &&
+    raw.maxHardwareConcurrency <= 2
+      ? raw.maxHardwareConcurrency
+      : defaults.maxHardwareConcurrency;
 
   return {
     ffmpegPath,
@@ -51,6 +67,8 @@ export function normalizeSettings(input?: Partial<AppSettings> | null): AppSetti
     defaultOutputSuffix,
     shellSyntax,
     overwriteByDefault,
+    maxConcurrency,
+    maxHardwareConcurrency,
   };
 }
 

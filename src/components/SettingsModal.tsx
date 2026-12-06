@@ -291,6 +291,55 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
 
+            <div className="grid-2">
+              <div className="field">
+                <label className="field-label" htmlFor="settings-max-concurrency">
+                  Max Parallel Jobs (CPU / Total)
+                  <span className="field-hint">1 = sequential (default), max 4</span>
+                </label>
+                <select
+                  id="settings-max-concurrency"
+                  className="select"
+                  value={draft.maxConcurrency ?? 1}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      maxConcurrency: Number.parseInt(e.target.value, 10),
+                    }))
+                  }
+                  data-testid="settings-max-concurrency"
+                >
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n} value={n}>
+                      {n} {n === 1 ? 'worker (sequential)' : 'workers'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field">
+                <label className="field-label" htmlFor="settings-max-hw-concurrency">
+                  Max Hardware GPU Jobs
+                  <span className="field-hint">Caps NVENC/QSV/AMF sessions (1–2)</span>
+                </label>
+                <select
+                  id="settings-max-hw-concurrency"
+                  className="select"
+                  value={draft.maxHardwareConcurrency ?? 1}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      maxHardwareConcurrency: Number.parseInt(e.target.value, 10),
+                    }))
+                  }
+                  data-testid="settings-max-hw-concurrency"
+                >
+                  <option value={1}>1 GPU session</option>
+                  <option value={2}>2 GPU sessions</option>
+                </select>
+              </div>
+            </div>
+
             <div className="card-elevated stack-sm" data-testid="settings-benchmark-card">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div>

@@ -314,6 +314,10 @@ function registerIpcHandlers(): void {
   registerSecureHandler('app:save-settings', async (_event, patch: Partial<AppSettings>) => {
     const validatedPatch = validateSettingsPatch(patch);
     const updated = saveSettings(validatedPatch);
+    queueManager.setConcurrency({
+      maxConcurrency: updated.maxConcurrency,
+      maxHardwareConcurrency: updated.maxHardwareConcurrency,
+    });
     cachedEnv = await detectFfmpegEnvironment(updated);
     return updated;
   });
@@ -807,6 +811,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let previewThumbnails = null;
         let benchmarkResult = null;
         let qualityResult = null;
+        let parallelJobs = null;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -1052,6 +1057,41 @@ async function runE2eVerification(reportPath: string): Promise<void> {
                 metrics: ['ssim', 'psnr'],
               });
             }
+
+            // 10. R14-C Parallel queue execution (maxConcurrency: 2)
+            const prevSettings = await api.getSettings();
+            await api.saveSettings({ maxConcurrency: 2 });
+            try {
+              const enqueuedParallel = await api.enqueueJobs([
+                {
+                  label: 'E2E Parallel 1',
+                  config: {
+                    ...configWithMeta,
+                    outputFileName: 'sample_parallel_1',
+                    video: { ...configWithMeta.video, preset: 'ultrafast' },
+                  },
+                },
+                {
+                  label: 'E2E Parallel 2',
+                  config: {
+                    ...configWithMeta,
+                    outputFileName: 'sample_parallel_2',
+                    video: { ...configWithMeta.video, preset: 'ultrafast' },
+                  },
+                },
+              ]);
+              const pIds = enqueuedParallel.map((j) => j.id);
+              await api.startQueue();
+              parallelJobs = await waitFor(async () => {
+                const all = await api.getJobs();
+                const matched = all.filter((j) => pIds.includes(j.id));
+                return matched.length === 2 && matched.every((j) => j.status === 'completed')
+                  ? matched
+                  : null;
+              }, 'Parallel queue completion', 60000);
+            } finally {
+              await api.saveSettings({ maxConcurrency: prevSettings.maxConcurrency ?? 1 });
+            }
           } finally {
             unsubProgress();
             unsubQueue();
@@ -1076,6 +1116,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           previewThumbnails,
           benchmarkResult,
           qualityResult,
+          parallelJobs,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -1155,6 +1196,14 @@ async function runE2eVerification(reportPath: string): Promise<void> {
       qualityVerified: e2eMediaPath
         ? Number(scriptResult?.qualityResult?.ssimAll ?? 0) > 0.5 &&
           Number(scriptResult?.qualityResult?.psnrAvg ?? 0) > 15
+        : true,
+      parallelQueueVerified: e2eMediaPath
+        ? Array.isArray(scriptResult?.parallelJobs) &&
+          scriptResult.parallelJobs.length === 2 &&
+          scriptResult.parallelJobs.every(
+            (j: { status?: string; verification?: { verified?: boolean } }) =>
+              j.status === 'completed' && Boolean(j.verification?.verified)
+          )
         : true,
     };
 
@@ -1264,6 +1313,12 @@ app.whenReady().then(() => {
   configureSessionSecurity();
   registerMediaProtocol();
   registerIpcHandlers();
+
+  const initialSettings = loadSettings();
+  queueManager.setConcurrency({
+    maxConcurrency: initialSettings.maxConcurrency,
+    maxHardwareConcurrency: initialSettings.maxHardwareConcurrency,
+  });
 
   if (!isE2eMode) {
     const { jobs, recoveredInterruptedJobs } = loadPersistedQueue();

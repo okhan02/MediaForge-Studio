@@ -207,6 +207,7 @@ function main() {
       'audioEnhancementsVerified',
       'benchmarkVerified',
       'qualityVerified',
+      'parallelQueueVerified',
     ];
 
     for (const key of requiredAssertions) {

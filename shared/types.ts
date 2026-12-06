@@ -8,6 +8,8 @@ export interface AppSettings {
   defaultOutputSuffix: string;  // default "_forge" when operation has no specific suffix
   shellSyntax: ShellSyntax;     // default 'powershell' on win32, 'bash' otherwise
   overwriteByDefault: boolean;  // default false (-n enforced)
+  maxConcurrency?: number;      // default 1, bounded 1..4
+  maxHardwareConcurrency?: number; // default 1, bounded 1..2
 }
 
 export interface BinaryStatus {

@@ -300,17 +300,88 @@ function cleanupPartialOutput(
   }
 }
 
+export function isHardwareJob(job: Pick<QueueJob, 'config'>): boolean {
+  const codec = job.config.video.codec;
+  return (
+    codec.endsWith('_nvenc') ||
+    codec.endsWith('_qsv') ||
+    codec.endsWith('_amf') ||
+    codec.endsWith('_vaapi') ||
+    codec.endsWith('_videotoolbox')
+  );
+}
+
+interface ActiveJobRuntime {
+  jobId: string;
+  child: ChildProcess | null;
+  killTimer: NodeJS.Timeout | null;
+  isHardware: boolean;
+  cancelled: boolean;
+}
+
 export class JobQueueManager {
   private readonly deps: JobQueueDependencies;
   private jobs: QueueJob[] = [];
   private jobLogBytes = new Map<string, number>();
-  private runningJobId: string | null = null;
-  private activeChild: ChildProcess | null = null;
+  private activeJobs = new Map<string, ActiveJobRuntime>();
+  private maxConcurrency = 1;
+  private maxHardwareConcurrency = 1;
   private isProcessing = false;
-  private killTimer: NodeJS.Timeout | null = null;
+  private isShuttingDown = false;
 
   constructor(deps: JobQueueDependencies) {
     this.deps = deps;
+  }
+
+  // Backward-compatible accessors for existing single-worker unit test hooks
+  private get runningJobId(): string | null {
+    return this.activeJobs.keys().next().value ?? null;
+  }
+
+  private set runningJobId(jobId: string | null) {
+    if (!jobId) {
+      this.activeJobs.clear();
+      return;
+    }
+    if (!this.activeJobs.has(jobId)) {
+      this.activeJobs.set(jobId, {
+        jobId,
+        child: null,
+        killTimer: null,
+        isHardware: false,
+        cancelled: false,
+      });
+    }
+  }
+
+  private get activeChild(): ChildProcess | null {
+    return this.activeJobs.values().next().value?.child ?? null;
+  }
+
+  private set activeChild(child: ChildProcess | null) {
+    const first = this.activeJobs.values().next().value;
+    if (first) {
+      first.child = child;
+    }
+  }
+
+  setConcurrency(options: { maxConcurrency?: number; maxHardwareConcurrency?: number }): void {
+    if (
+      typeof options.maxConcurrency === 'number' &&
+      Number.isInteger(options.maxConcurrency)
+    ) {
+      this.maxConcurrency = Math.max(1, Math.min(4, options.maxConcurrency));
+    }
+    if (
+      typeof options.maxHardwareConcurrency === 'number' &&
+      Number.isInteger(options.maxHardwareConcurrency)
+    ) {
+      this.maxHardwareConcurrency = Math.max(1, Math.min(2, options.maxHardwareConcurrency));
+    }
+  }
+
+  getActiveWorkerCount(): number {
+    return this.activeJobs.size;
   }
 
   private cloneJob(job: QueueJob): QueueJob {
@@ -458,20 +529,69 @@ export class JobQueueManager {
     return created.map((j) => ({ ...j, args: [...j.args], logs: [...j.logs] }));
   }
 
+  private pickNextEligibleJob(): QueueJob | undefined {
+    if (this.isShuttingDown) return undefined;
+    if (this.activeJobs.size >= this.maxConcurrency) return undefined;
+
+    let activeHardware = 0;
+    for (const runtime of this.activeJobs.values()) {
+      if (runtime.isHardware) activeHardware += 1;
+    }
+
+    return this.jobs.find((job) => {
+      if (job.status !== 'queued') return false;
+      if (isHardwareJob(job) && activeHardware >= this.maxHardwareConcurrency) {
+        return false;
+      }
+      return true;
+    });
+  }
+
   async startQueue(): Promise<void> {
-    if (this.isProcessing) return;
+    if (this.isProcessing || this.isShuttingDown) return;
+    const settings = this.deps.getSettings();
+    this.setConcurrency({
+      maxConcurrency: settings.maxConcurrency,
+      maxHardwareConcurrency: settings.maxHardwareConcurrency,
+    });
     this.isProcessing = true;
 
+    const inFlight = new Set<Promise<void>>();
+
     try {
-      while (true) {
-        const nextJob = this.jobs.find((j) => j.status === 'queued');
-        if (!nextJob) break;
-        await this.executeJob(nextJob);
+      while (!this.isShuttingDown) {
+        let launched = false;
+        while (true) {
+          const nextJob = this.pickNextEligibleJob();
+          if (!nextJob) break;
+          launched = true;
+          const runtime: ActiveJobRuntime = {
+            jobId: nextJob.id,
+            child: null,
+            killTimer: null,
+            isHardware: isHardwareJob(nextJob),
+            cancelled: false,
+          };
+          this.activeJobs.set(nextJob.id, runtime);
+          const workerPromise = this.executeJob(nextJob).finally(() => {
+            inFlight.delete(workerPromise);
+          });
+          inFlight.add(workerPromise);
+        }
+
+        if (inFlight.size === 0) {
+          if (!launched) break;
+          continue;
+        }
+
+        await Promise.race(inFlight);
+      }
+      if (inFlight.size > 0) {
+        await Promise.allSettled(inFlight);
       }
     } finally {
       this.isProcessing = false;
-      this.runningJobId = null;
-      this.activeChild = null;
+      this.activeJobs.clear();
     }
   }
 
@@ -613,23 +733,31 @@ export class JobQueueManager {
   }
 
   private async executeJob(job: QueueJob): Promise<void> {
-    if (job.status !== 'queued') return;
-    await this.executeJobInternal(job);
-    const status = job.status as string;
-    if (
-      status === 'completed' ||
-      status === 'failed' ||
-      status === 'cancelled' ||
-      status === 'interrupted'
-    ) {
-      this.notifyJobTerminal(job);
+    try {
+      if (job.status !== 'queued') return;
+      await this.executeJobInternal(job);
+      const status = job.status as string;
+      if (
+        status === 'completed' ||
+        status === 'failed' ||
+        status === 'cancelled' ||
+        status === 'interrupted'
+      ) {
+        this.notifyJobTerminal(job);
+      }
+    } finally {
+      const runtime = this.activeJobs.get(job.id);
+      if (runtime?.killTimer) {
+        clearTimeout(runtime.killTimer);
+        runtime.killTimer = null;
+      }
+      this.activeJobs.delete(job.id);
     }
   }
 
   private async executeJobInternal(job: QueueJob): Promise<void> {
     if (job.status !== 'queued') return;
 
-    this.runningJobId = job.id;
     job.status = 'running';
     job.startedAt = new Date().toISOString();
     job.error = undefined;
@@ -643,7 +771,6 @@ export class JobQueueManager {
         'FFmpeg executable not found. Check Settings -> FFmpeg Path.';
       job.finishedAt = new Date().toISOString();
       this.appendLog(job, `[MediaForge] ${job.error}`);
-      this.runningJobId = null;
       this.emitQueueUpdated();
       return;
     }
@@ -654,7 +781,6 @@ export class JobQueueManager {
       job.error = inputCheck.error;
       job.finishedAt = new Date().toISOString();
       this.appendLog(job, `[MediaForge] ${job.error}`);
-      this.runningJobId = null;
       this.emitQueueUpdated();
       return;
     }
@@ -666,7 +792,6 @@ export class JobQueueManager {
         job.error = `Subtitle file invalid: ${subCheck.error}`;
         job.finishedAt = new Date().toISOString();
         this.appendLog(job, `[MediaForge] ${job.error}`);
-        this.runningJobId = null;
         this.emitQueueUpdated();
         return;
       }
@@ -704,10 +829,9 @@ export class JobQueueManager {
       }
     }
 
-    // Pre-spawn race guard: do not spawn ffmpeg if cancelled during probe
-    if ((job.status as string) === 'cancelled') {
+    // Pre-spawn race guard: do not spawn ffmpeg if cancelled or interrupted during probe
+    if ((job.status as string) === 'cancelled' || (job.status as string) === 'interrupted') {
       job.finishedAt = job.finishedAt ?? new Date().toISOString();
-      this.runningJobId = null;
       this.emitQueueUpdated();
       return;
     }
@@ -725,7 +849,6 @@ export class JobQueueManager {
       job.error = outputCheck.error;
       job.finishedAt = new Date().toISOString();
       this.appendLog(job, `[MediaForge] ${job.error}`);
-      this.runningJobId = null;
       this.emitQueueUpdated();
       return;
     }
@@ -743,7 +866,6 @@ export class JobQueueManager {
       job.status = 'failed';
       job.error = `Unable to create output directory: ${err instanceof Error ? err.message : String(err)}`;
       job.finishedAt = new Date().toISOString();
-      this.runningJobId = null;
       this.emitQueueUpdated();
       return;
     }
@@ -907,7 +1029,10 @@ export class JobQueueManager {
         windowsHide: true,
         shell: false,
       });
-      this.activeChild = child;
+      const runtime = this.activeJobs.get(job.id);
+      if (runtime) {
+        runtime.child = child;
+      }
 
       let stderrRemainder = '';
       let settled = false;
@@ -915,13 +1040,13 @@ export class JobQueueManager {
       const finish = (ok: boolean): void => {
         if (settled) return;
         settled = true;
-        if (this.killTimer) {
-          clearTimeout(this.killTimer);
-          this.killTimer = null;
+        const active = this.activeJobs.get(job.id);
+        if (active?.killTimer) {
+          clearTimeout(active.killTimer);
+          active.killTimer = null;
         }
-        this.activeChild = null;
-        if (!ok || !passOptions || passOptions.pass === 2) {
-          this.runningJobId = null;
+        if (active) {
+          active.child = null;
         }
         resolve({ ok });
       };
@@ -983,10 +1108,15 @@ export class JobQueueManager {
 
         job.exitCode = code;
 
-        if ((job.status as string) === 'cancelled') {
+        if ((job.status as string) === 'cancelled' || (job.status as string) === 'interrupted') {
           onCleanupOutput();
-          job.finishedAt = new Date().toISOString();
-          this.appendLog(job, '[MediaForge] Job cancelled by user.');
+          job.finishedAt = job.finishedAt ?? new Date().toISOString();
+          this.appendLog(
+            job,
+            (job.status as string) === 'interrupted'
+              ? '[MediaForge] Job interrupted by application shutdown.'
+              : '[MediaForge] Job cancelled by user.'
+          );
           this.emitQueueUpdated();
           finish(false);
           return;
@@ -1141,25 +1271,29 @@ export class JobQueueManager {
 
     if (job.status === 'running') {
       job.status = 'cancelled';
-      if (this.runningJobId === job.id && this.activeChild) {
-        const child = this.activeChild;
-        try {
-          child.kill('SIGINT');
-        } catch {
-          // Ignore kill error if process already exited
-        }
-        if (this.killTimer) {
-          clearTimeout(this.killTimer);
-        }
-        this.killTimer = setTimeout(() => {
+      const runtime = this.activeJobs.get(job.id);
+      if (runtime) {
+        runtime.cancelled = true;
+        if (runtime.child) {
+          const child = runtime.child;
           try {
-            if (!hasChildExited(child)) {
-              child.kill('SIGKILL');
-            }
+            child.kill('SIGINT');
           } catch {
-            // Ignore
+            // Ignore kill error if process already exited
           }
-        }, 2500);
+          if (runtime.killTimer) {
+            clearTimeout(runtime.killTimer);
+          }
+          runtime.killTimer = setTimeout(() => {
+            try {
+              if (!hasChildExited(child)) {
+                child.kill('SIGKILL');
+              }
+            } catch {
+              // Ignore
+            }
+          }, 2500);
+        }
       }
       this.emitQueueUpdated();
       return true;
@@ -1193,59 +1327,80 @@ export class JobQueueManager {
   }
 
   async shutdownAll(): Promise<void> {
+    this.isShuttingDown = true;
     const now = new Date().toISOString();
-    const child = this.activeChild;
-    const runningJob = this.jobs.find((j) => j.id === this.runningJobId);
+    const activeEntries = [...this.activeJobs.values()];
+    const runningChildren: ChildProcess[] = [];
 
-    if (runningJob && runningJob.status === 'running') {
-      runningJob.status = 'interrupted';
-      runningJob.finishedAt = now;
-      runningJob.error = 'Interrupted when app closed; ready to retry';
+    let markedAny = false;
+    for (const runtime of activeEntries) {
+      if (runtime.killTimer) {
+        clearTimeout(runtime.killTimer);
+        runtime.killTimer = null;
+      }
+      if (runtime.child) {
+        runningChildren.push(runtime.child);
+      }
+      const runningJob = this.jobs.find((j) => j.id === runtime.jobId);
+      if (runningJob && runningJob.status === 'running') {
+        runningJob.status = 'interrupted';
+        runningJob.finishedAt = now;
+        runningJob.error = 'Interrupted when app closed; ready to retry';
+        markedAny = true;
+        this.notifyJobTerminal(runningJob);
+      }
+    }
+
+    if (markedAny) {
       this.emitQueueUpdated();
-      this.notifyJobTerminal(runningJob);
     } else {
       this.deps.persistQueue?.(this.getJobs());
     }
 
-    if (!child) return;
+    if (runningChildren.length === 0) return;
 
-    await new Promise<void>((resolve) => {
-      let done = false;
-      let fallback: ReturnType<typeof setTimeout> | undefined;
-      const finish = (): void => {
-        if (done) return;
-        done = true;
-        if (fallback) {
-          clearTimeout(fallback);
-        }
-        resolve();
-      };
+    await Promise.all(
+      runningChildren.map(
+        (child) =>
+          new Promise<void>((resolve) => {
+            let done = false;
+            let fallback: ReturnType<typeof setTimeout> | undefined;
+            const finish = (): void => {
+              if (done) return;
+              done = true;
+              if (fallback) {
+                clearTimeout(fallback);
+              }
+              resolve();
+            };
 
-      if (hasChildExited(child)) {
-        finish();
-        return;
-      }
+            if (hasChildExited(child)) {
+              finish();
+              return;
+            }
 
-      child.once('close', finish);
+            child.once('close', finish);
 
-      try {
-        child.kill('SIGINT');
-      } catch {
-        finish();
-        return;
-      }
+            try {
+              child.kill('SIGINT');
+            } catch {
+              finish();
+              return;
+            }
 
-      fallback = setTimeout(() => {
-        try {
-          if (!done && !hasChildExited(child)) {
-            child.kill('SIGKILL');
-          }
-        } catch {
-          // Ignore
-        }
-        finish();
-      }, 1000);
-      fallback.unref();
-    });
+            fallback = setTimeout(() => {
+              try {
+                if (!done && !hasChildExited(child)) {
+                  child.kill('SIGKILL');
+                }
+              } catch {
+                // Ignore
+              }
+              finish();
+            }, 1000);
+            fallback.unref();
+          })
+      )
+    );
   }
 }

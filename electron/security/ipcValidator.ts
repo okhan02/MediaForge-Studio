@@ -134,6 +134,8 @@ const SETTINGS_KEYS: ReadonlySet<keyof AppSettings> = new Set([
   'defaultOutputSuffix',
   'shellSyntax',
   'overwriteByDefault',
+  'maxConcurrency',
+  'maxHardwareConcurrency',
 ]);
 
 const URL_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//;
@@ -388,6 +390,28 @@ export function validateSettingsPatch(patch: unknown): Partial<AppSettings> {
   }
   if (obj.overwriteByDefault !== undefined) {
     validated.overwriteByDefault = assertBoolean(obj.overwriteByDefault, 'overwriteByDefault');
+  }
+  if (obj.maxConcurrency !== undefined) {
+    const val = assertFiniteNumberInRange(obj.maxConcurrency, 'maxConcurrency', 1, 4);
+    if (!Number.isInteger(val)) {
+      throw new IpcValidationError('OUT_OF_RANGE', 'maxConcurrency must be an integer between 1 and 4.');
+    }
+    validated.maxConcurrency = val;
+  }
+  if (obj.maxHardwareConcurrency !== undefined) {
+    const val = assertFiniteNumberInRange(
+      obj.maxHardwareConcurrency,
+      'maxHardwareConcurrency',
+      1,
+      2
+    );
+    if (!Number.isInteger(val)) {
+      throw new IpcValidationError(
+        'OUT_OF_RANGE',
+        'maxHardwareConcurrency must be an integer between 1 and 2.'
+      );
+    }
+    validated.maxHardwareConcurrency = val;
   }
 
   return validated;
