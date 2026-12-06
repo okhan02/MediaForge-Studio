@@ -6,6 +6,7 @@ import type {
   MediaForgeApi,
   OperationConfig,
   ProgressUpdate,
+  QualityAnalysisRequest,
   QueueJob,
   SavePresetInput,
   ShellSyntax,
@@ -26,6 +27,12 @@ const api: MediaForgeApi = {
 
   detectEnvironment: (overrideSettings?: Partial<AppSettings>) =>
     ipcRenderer.invoke('ffmpeg:detect', overrideSettings),
+
+  benchmarkEncoders: (encoders?: string[]) =>
+    ipcRenderer.invoke('ffmpeg:benchmark-encoders', encoders),
+
+  analyzeMediaQuality: (request: QualityAnalysisRequest) =>
+    ipcRenderer.invoke('ffmpeg:analyze-quality', request),
 
   probeFile: (filePath: string) => ipcRenderer.invoke('ffmpeg:probe', filePath),
 

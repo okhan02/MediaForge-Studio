@@ -14,6 +14,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import type {
   AppSettings,
+  BenchmarkEncodersResult,
   BuiltCommand,
   CustomPreset,
   FfmpegEnvironment,
@@ -27,13 +28,15 @@ import type {
   PreviewThumbnailItem,
   PreviewWaveformResult,
   ProcessingHistoryEntry,
+  QualityAnalysisRequest,
+  QualityAnalysisResult,
   QueueJob,
   SavePresetInput,
   ShellSyntax,
 } from '../shared/types';
 import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } from '../shared/recipes';
 import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
-import { detectFfmpegEnvironment } from './ffmpeg/detector';
+import { benchmarkEncoders, detectFfmpegEnvironment } from './ffmpeg/detector';
 import { PreviewProcessManager } from './ffmpeg/previewManager';
 import {
   MAX_THUMBNAIL_COUNT,
@@ -41,6 +44,7 @@ import {
   extractAudioWaveformPeaks,
   extractTimelineThumbnails,
 } from './ffmpeg/previewAssets';
+import { analyzeQuality } from './ffmpeg/qualityAnalyzer';
 import { probeFile } from './ffmpeg/prober';
 import { JobQueueManager } from './ffmpeg/runner';
 import {
@@ -67,8 +71,10 @@ import {
 } from './security/mediaProtocol';
 import {
   assertAuthorizedSender,
+  BENCHMARKABLE_VIDEO_ENCODERS,
   isAuthorizedSenderFrame,
   sanitizeIpcError,
+  validateBenchmarkEncodersInput,
   validateBuildCommandOptions,
   validateEnqueueItems,
   validateHistoryEntryId,
@@ -80,6 +86,7 @@ import {
   validateOperationConfig,
   validatePresetId,
   validatePresetIdList,
+  validateQualityAnalysisInput,
   validateReorderJobIds,
   validateSaveFileDefaultPath,
   validateSavePresetPayload,
@@ -307,6 +314,10 @@ function registerIpcHandlers(): void {
   registerSecureHandler('app:save-settings', async (_event, patch: Partial<AppSettings>) => {
     const validatedPatch = validateSettingsPatch(patch);
     const updated = saveSettings(validatedPatch);
+    queueManager.setConcurrency({
+      maxConcurrency: updated.maxConcurrency,
+      maxHardwareConcurrency: updated.maxHardwareConcurrency,
+    });
     cachedEnv = await detectFfmpegEnvironment(updated);
     return updated;
   });
@@ -356,6 +367,43 @@ function registerIpcHandlers(): void {
       const validatedOverride =
         overrideSettings !== undefined ? validateSettingsPatch(overrideSettings) : undefined;
       return getEnvironment(validatedOverride, true);
+    }
+  );
+
+  registerSecureHandler(
+    'ffmpeg:benchmark-encoders',
+    async (_event, encoders?: string[]): Promise<BenchmarkEncodersResult> => {
+      const validatedEncoders = validateBenchmarkEncodersInput(encoders);
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        throw new Error(
+          env.ffmpeg.error ?? 'ffmpeg executable is not available. Check Settings.'
+        );
+      }
+      const detectedVideoEncoders = env.encoders
+        .filter((e) => e.type === 'video' && BENCHMARKABLE_VIDEO_ENCODERS.has(e.name))
+        .map((e) => e.name);
+      const targets =
+        validatedEncoders && validatedEncoders.length > 0
+          ? validatedEncoders
+          : detectedVideoEncoders.length > 0
+          ? detectedVideoEncoders
+          : ['libx264', 'h264_nvenc', 'h264_qsv', 'h264_amf'];
+      return benchmarkEncoders(env.ffmpeg.path, targets, env.encoders);
+    }
+  );
+
+  registerSecureHandler(
+    'ffmpeg:analyze-quality',
+    async (_event, request: QualityAnalysisRequest): Promise<QualityAnalysisResult> => {
+      const validated = validateQualityAnalysisInput(request);
+      const env = await getEnvironment();
+      if (!env.ffmpeg.available || !env.ffmpeg.path) {
+        throw new Error(
+          env.ffmpeg.error ?? 'ffmpeg executable is not available. Check Settings.'
+        );
+      }
+      return analyzeQuality(env.ffmpeg.path, validated);
     }
   );
 
@@ -761,6 +809,9 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let audioJob = null;
         let previewWaveform = null;
         let previewThumbnails = null;
+        let benchmarkResult = null;
+        let qualityResult = null;
+        let parallelJobs = null;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -989,6 +1040,58 @@ async function runE2eVerification(reportPath: string): Promise<void> {
               const found = all.find((j) => j.id === audioJobId);
               return found && found.status === 'completed' ? found : null;
             }, 'Audio fade job completion', 60000);
+
+            // 8. R14-A Synthetic encoder benchmark for libx264
+            if (typeof api.benchmarkEncoders === 'function') {
+              benchmarkResult = await api.benchmarkEncoders(['libx264']);
+            }
+
+            // 9. R14-B SSIM + PSNR quality analysis on source vs encoded output
+            if (
+              typeof api.analyzeMediaQuality === 'function' &&
+              completedJob?.outputPath
+            ) {
+              qualityResult = await api.analyzeMediaQuality({
+                referencePath: mediaPath,
+                distortedPath: completedJob.outputPath,
+                metrics: ['ssim', 'psnr'],
+              });
+            }
+
+            // 10. R14-C Parallel queue execution (maxConcurrency: 2)
+            const prevSettings = await api.getSettings();
+            await api.saveSettings({ maxConcurrency: 2 });
+            try {
+              const enqueuedParallel = await api.enqueueJobs([
+                {
+                  label: 'E2E Parallel 1',
+                  config: {
+                    ...configWithMeta,
+                    outputFileName: 'sample_parallel_1',
+                    video: { ...configWithMeta.video, preset: 'ultrafast' },
+                  },
+                },
+                {
+                  label: 'E2E Parallel 2',
+                  config: {
+                    ...configWithMeta,
+                    outputFileName: 'sample_parallel_2',
+                    video: { ...configWithMeta.video, preset: 'ultrafast' },
+                  },
+                },
+              ]);
+              const pIds = enqueuedParallel.map((j) => j.id);
+              await api.startQueue();
+              parallelJobs = await waitFor(async () => {
+                const all = await api.getJobs();
+                const matched = all.filter((j) => pIds.includes(j.id));
+                return matched.length === 2 && matched.every((j) => j.status === 'completed')
+                  ? matched
+                  : null;
+              }, 'Parallel queue completion', 60000);
+            } finally {
+              await api.saveSettings({ maxConcurrency: prevSettings.maxConcurrency ?? 1 });
+            }
           } finally {
             unsubProgress();
             unsubQueue();
@@ -1011,6 +1114,9 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           audioJob,
           previewWaveform,
           previewThumbnails,
+          benchmarkResult,
+          qualityResult,
+          parallelJobs,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -1080,6 +1186,24 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           scriptResult.previewThumbnails.length > 0 &&
           scriptResult?.audioJob?.status === 'completed' &&
           Boolean(scriptResult?.audioJob?.verification?.verified)
+        : true,
+      benchmarkVerified:
+        Array.isArray(scriptResult?.benchmarkResult?.results) &&
+        scriptResult.benchmarkResult.results.length === 1 &&
+        scriptResult.benchmarkResult.results[0]?.encoder === 'libx264' &&
+        scriptResult.benchmarkResult.results[0]?.usable === true &&
+        Number(scriptResult.benchmarkResult.results[0]?.fps ?? 0) > 0,
+      qualityVerified: e2eMediaPath
+        ? Number(scriptResult?.qualityResult?.ssimAll ?? 0) > 0.5 &&
+          Number(scriptResult?.qualityResult?.psnrAvg ?? 0) > 15
+        : true,
+      parallelQueueVerified: e2eMediaPath
+        ? Array.isArray(scriptResult?.parallelJobs) &&
+          scriptResult.parallelJobs.length === 2 &&
+          scriptResult.parallelJobs.every(
+            (j: { status?: string; verification?: { verified?: boolean } }) =>
+              j.status === 'completed' && Boolean(j.verification?.verified)
+          )
         : true,
     };
 
@@ -1189,6 +1313,12 @@ app.whenReady().then(() => {
   configureSessionSecurity();
   registerMediaProtocol();
   registerIpcHandlers();
+
+  const initialSettings = loadSettings();
+  queueManager.setConcurrency({
+    maxConcurrency: initialSettings.maxConcurrency,
+    maxHardwareConcurrency: initialSettings.maxHardwareConcurrency,
+  });
 
   if (!isE2eMode) {
     const { jobs, recoveredInterruptedJobs } = loadPersistedQueue();

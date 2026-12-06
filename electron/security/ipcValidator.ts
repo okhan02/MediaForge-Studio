@@ -8,6 +8,8 @@ import type {
   HistoryExportFormat,
   OperationConfig,
   OutputContainer,
+  QualityAnalysisRequest,
+  QualityMetric,
   ResolutionPreset,
   SavePresetInput,
   ShellSyntax,
@@ -132,6 +134,8 @@ const SETTINGS_KEYS: ReadonlySet<keyof AppSettings> = new Set([
   'defaultOutputSuffix',
   'shellSyntax',
   'overwriteByDefault',
+  'maxConcurrency',
+  'maxHardwareConcurrency',
 ]);
 
 const URL_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//;
@@ -386,6 +390,28 @@ export function validateSettingsPatch(patch: unknown): Partial<AppSettings> {
   }
   if (obj.overwriteByDefault !== undefined) {
     validated.overwriteByDefault = assertBoolean(obj.overwriteByDefault, 'overwriteByDefault');
+  }
+  if (obj.maxConcurrency !== undefined) {
+    const val = assertFiniteNumberInRange(obj.maxConcurrency, 'maxConcurrency', 1, 4);
+    if (!Number.isInteger(val)) {
+      throw new IpcValidationError('OUT_OF_RANGE', 'maxConcurrency must be an integer between 1 and 4.');
+    }
+    validated.maxConcurrency = val;
+  }
+  if (obj.maxHardwareConcurrency !== undefined) {
+    const val = assertFiniteNumberInRange(
+      obj.maxHardwareConcurrency,
+      'maxHardwareConcurrency',
+      1,
+      2
+    );
+    if (!Number.isInteger(val)) {
+      throw new IpcValidationError(
+        'OUT_OF_RANGE',
+        'maxHardwareConcurrency must be an integer between 1 and 2.'
+      );
+    }
+    validated.maxHardwareConcurrency = val;
   }
 
   return validated;
@@ -1017,4 +1043,105 @@ export function validateHistoryExportFormat(format: unknown): HistoryExportForma
     return 'json';
   }
   return assertEnum(format, 'format', HISTORY_EXPORT_FORMATS);
+}
+
+export const BENCHMARKABLE_VIDEO_ENCODERS: ReadonlySet<string> = new Set([
+  'libx264',
+  'libx265',
+  'libvpx-vp9',
+  'libaom-av1',
+  'h264_nvenc',
+  'hevc_nvenc',
+  'av1_nvenc',
+  'h264_qsv',
+  'hevc_qsv',
+  'av1_qsv',
+  'h264_amf',
+  'hevc_amf',
+  'av1_amf',
+  'h264_vaapi',
+  'hevc_vaapi',
+  'h264_videotoolbox',
+  'hevc_videotoolbox',
+]);
+
+/**
+ * Validates `ffmpeg:benchmark-encoders` input array against a strict video encoder allowlist.
+ */
+export function validateBenchmarkEncodersInput(raw: unknown): string[] | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (!Array.isArray(raw)) {
+    throw new IpcValidationError('INVALID_PAYLOAD', 'encoders must be an array.');
+  }
+  if (raw.length > 20) {
+    throw new IpcValidationError('OUT_OF_RANGE', 'encoders exceeds maximum of 20 items.');
+  }
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < raw.length; i += 1) {
+    const val = raw[i];
+    if (typeof val !== 'string' || !BENCHMARKABLE_VIDEO_ENCODERS.has(val)) {
+      throw new IpcValidationError(
+        'INVALID_ENUM',
+        `Unsupported benchmark encoder at index ${i}.`
+      );
+    }
+    if (!seen.has(val)) {
+      seen.add(val);
+      unique.push(val);
+    }
+  }
+  return unique;
+}
+
+export const QUALITY_METRICS: ReadonlySet<QualityMetric> = new Set(['ssim', 'psnr', 'vmaf']);
+
+/**
+ * Validates `ffmpeg:analyze-quality` payload: both local paths, distinct files, and valid metric enums.
+ */
+export function validateQualityAnalysisInput(raw: unknown): QualityAnalysisRequest {
+  const obj = assertPlainObject(raw, 'qualityRequest');
+  const referencePath = validateMediaFilePath(obj.referencePath);
+  const distortedPath = validateMediaFilePath(obj.distortedPath);
+
+  const normRef = path.resolve(referencePath);
+  const normDist = path.resolve(distortedPath);
+  const samePath =
+    process.platform === 'win32'
+      ? normRef.toLowerCase() === normDist.toLowerCase()
+      : normRef === normDist;
+  if (samePath) {
+    throw new IpcValidationError(
+      'INVALID_PATH',
+      'Reference and distorted media paths must point to different files.'
+    );
+  }
+
+  if (!Array.isArray(obj.metrics) || obj.metrics.length === 0) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      'metrics must be a non-empty array of quality metrics.'
+    );
+  }
+  if (obj.metrics.length > 3) {
+    throw new IpcValidationError('OUT_OF_RANGE', 'metrics exceeds maximum of 3 items.');
+  }
+
+  const metrics: QualityMetric[] = [];
+  const seen = new Set<QualityMetric>();
+  for (const item of obj.metrics) {
+    const metric = assertEnum(item, 'metrics[]', QUALITY_METRICS);
+    if (!seen.has(metric)) {
+      seen.add(metric);
+      metrics.push(metric);
+    }
+  }
+
+  return {
+    referencePath,
+    distortedPath,
+    metrics,
+  };
 }

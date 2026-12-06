@@ -414,6 +414,16 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
           <History size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
           Processing History <span className="filter-tab-count">{historyEntries.length}</span>
         </button>
+
+        {runningCount > 0 && (
+          <span
+            className="badge badge-accent"
+            style={{ marginLeft: 'auto' }}
+            data-testid="queue-active-workers"
+          >
+            {runningCount} active {runningCount === 1 ? 'worker' : 'workers'}
+          </span>
+        )}
       </div>
 
       {activeView === 'queue' ? (

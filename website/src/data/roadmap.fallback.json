@@ -24,10 +24,16 @@
       "statusLabel": "Published (2026-12-06)"
     },
     {
-      "milestone": "v0.4.0 – v1.0.0",
-      "focus": "Parallel encoding, node-based workflows, toolkit knowledge center, mature v1.0.0",
+      "milestone": "v0.4.0",
+      "focus": "Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding",
+      "statusBadge": "in-development",
+      "statusLabel": "Ready for Release Approval"
+    },
+    {
+      "milestone": "v0.5.0 – v1.0.0",
+      "focus": "Node-based visual FFmpeg workflows, watch folders, toolkit knowledge center, mature v1.0.0",
       "statusBadge": "planned",
-      "statusLabel": "Next Planned (v0.4.0)"
+      "statusLabel": "Next Planned (v0.5.0)"
     }
   ]
 }
