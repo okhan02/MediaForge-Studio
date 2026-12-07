@@ -20,6 +20,11 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 
 ---
 
+## v0.5.0 Visual Workflows & Watch Folders Highlights
+
+- **Node-Based Visual Workflow Engine (`shared/workflows.ts` & `WorkflowEditor.tsx`):** Build reusable DAG pipelines (`input` -> `trim` -> `transform` -> `audio` -> `output`) on an interactive SVG canvas with cycle/self-loop/disconnected-graph detection, live compiled `-n` FFmpeg command preview, JSON import/export (`workflowStore.ts`), and batch enqueueing without auto-execution.
+- **Loop-Safe Watch Folders (`WatchFolderManager`):** Monitor local folders with `validateWatchFolderPaths` loop prevention (refusing `outputDir` equal to or nested inside `watchDir`), dotfile/temp filtering, `stabilityMs` file-size debounce, processed-file deduplication, and `autoStart: false` default.
+
 ## v0.4.0 Performance & Quality Highlights
 
 - **Synthetic Hardware Encoder Benchmarking:** Test runtime usability of detected encoders (`NVENC`, `QSV`, `AMF`, `VAAPI`, `VideoToolbox`, `libx264`, etc.) via in-memory `testsrc2` `lavfi` probes (`-f null -`, zero user-file I/O) from **Settings** to measure FPS, speed factor, and driver errors.
@@ -84,11 +89,11 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 1. Ensure **FFmpeg**, **FFprobe**, and **FFplay** are installed on `PATH`, in `C:\ffmpeg\bin`, or configured in MediaForge Studio's **Settings** modal.
 2. Open the [latest GitHub release](https://github.com/okhan02/MediaForge-Studio/releases/latest). Under **Assets**, choose:
-   - **Installer:** The `.exe` with `.Setup.` in its name (`MediaForge.Studio.Setup.0.4.0.exe` in v0.4.0).
-   - **Portable:** The `.exe` without `.Setup.` in its name (`MediaForge.Studio.0.4.0.exe` in v0.4.0).
-3. Before running the file, calculate its SHA-256 hash in PowerShell and compare it with the entry for that exact filename in `SHA256SUMS.txt` from the same release. For example, if you downloaded the v0.4.0 installer:
+   - **Installer:** The `.exe` with `.Setup.` in its name (`MediaForge.Studio.Setup.0.5.0.exe` in v0.5.0).
+   - **Portable:** The `.exe` without `.Setup.` in its name (`MediaForge.Studio.0.5.0.exe` in v0.5.0).
+3. Before running the file, calculate its SHA-256 hash in PowerShell and compare it with the entry for that exact filename in `SHA256SUMS.txt` from the same release. For example, if you downloaded the v0.5.0 installer:
    ```powershell
-   Get-FileHash -LiteralPath '.\MediaForge.Studio.Setup.0.4.0.exe' -Algorithm SHA256
+   Get-FileHash -LiteralPath '.\MediaForge.Studio.Setup.0.5.0.exe' -Algorithm SHA256
    ```
    A CycloneDX 1.5 SBOM (`sbom.cdx.json`) is also attached to the release.
 
@@ -119,12 +124,11 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 ---
 
-## Planned Roadmap (`v0.5.0`–`v1.0.0`)
+## Planned Roadmap (`v0.6.0`–`v1.0.0`)
 
 Items below are **planned** and not yet implemented (see [ROADMAP.md](ROADMAP.md) for details):
 
-- **`v0.5.0` (Next Planned):** Node-based visual FFmpeg workflow engine & watch folders
-- **`v0.6.0`:** Toolkit knowledge center and optional AI integrations
+- **`v0.6.0` (Next Planned):** Toolkit knowledge center and optional AI integrations
 - **`v1.0.0`:** Mature production-ready release
 
 ---

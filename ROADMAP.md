@@ -17,6 +17,7 @@
 - **R12 — Post-`v0.2.0` Stabilization, Repository Overhaul & Website Sync (Merged 2026-12-06, PR #15 `d7b36c7`):** Completed `R12-A` release-artifact filename/SBOM fixes, `R12-B` repository documentation & `check:docs` governance, `R12-C` visual assets & Mermaid diagrams, and `R12-D` website `v0.2.0` sync.
 - **R13 — `v0.3.0` Visual Media Editing (Published 2026-12-06, PR #16 `2797038`):** Implemented `R13-A` (`mediaforge-media:` safe local-media protocol + `MediaPreviewPlayer`), `R13-B` (interactive timeline, In/Out markers, frame stepping), `R13-C` (visual crop overlay, rotate/flip, coordinate mapping), `R13-D` (audio track selection, volume, fade in/out, thumbnail strip & SVG waveform), and `R13-E` (docs, diagrams, and `v0.3.0` GitHub Release with `MediaForge.Studio.Setup.0.3.0.exe`, `MediaForge.Studio.0.3.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 - **R14 — `v0.4.0` Performance Optimization, Benchmarking, Quality Analysis & Parallel Encoding (Published 2026-12-06, PR #19 `3cfe8c2`):** Implemented `R14-A` (synthetic `lavfi` encoder benchmarking in `detector.ts` + Settings UI), `R14-B` (`qualityAnalyzer.ts` SSIM/PSNR/VMAF with `scale2ref`/`setsar=1` normalization + `QualityModal`), `R14-C` (bounded multi-worker `JobQueueManager` `1..4` CPU / `1..2` GPU), and `R14-D` (`v0.4.0` GitHub Release with `MediaForge.Studio.Setup.0.4.0.exe`, `MediaForge.Studio.0.4.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
+- **R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Ready for Release Approval):** Implemented `R15-A` (`shared/workflows.ts` DAG validator & compiler with `-n` default), `R15-B/C` (`WorkflowEditor.tsx` SVG canvas & atomic `workflowStore.ts` import/export), `R15-D` (`WatchFolderManager` with `validateWatchFolderPaths` loop prevention, `stabilityMs` debounce, and `autoStart: false` default), and `R15-E` (docs, diagrams, and release prep).
 
 ---
 
@@ -33,18 +34,18 @@
 | **R12 — Stabilization & Overhaul** | Post-release artifact/SBOM fixes, README/docs overhaul, visual assets, and website `v0.2.0` sync | **Done (PR #15 `d7b36c7`)** |
 | **`v0.3.0`** | Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails) | **Released (`v0.3.0`, 2026-12-06)** |
 | **`v0.4.0`** | Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding (`R14-A`..`R14-D`) | **Released (`v0.4.0`, 2026-12-06)** |
-| **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | **Next Planned Release** |
-| **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | Planned |
+| **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders (`R15-A`..`R15-E`) | **Ready for Release Approval** |
+| **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | **Next Planned Release** |
 | **`v1.0.0`** | Mature production-ready release | Planned |
 
 ---
 
-## Active Milestone: R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Planning)
+## Active Milestone: R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Ready for Release Approval)
 
-**Goal:** Build on the published `v0.4.0` baseline (`3cfe8c2`) to design node-based visual FFmpeg workflows and watch folders for **`v0.5.0`**.
+**Goal:** Deliver a node-based visual FFmpeg workflow DAG editor/compiler and loop-safe watch folders (`R15-A`..`R15-E`) while preserving `-n` overwrite protection and Electron sandbox security, preparing the baseline for **`v0.6.0` — Toolkit Knowledge Center & Optional AI Integrations**.
 
-1. **Published Baseline (`v0.4.0`, 2026-12-06):** Synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis (`scale2ref`/`setsar=1`), controlled parallel batch encoding (`1..4` CPU / `1..2` GPU), `213/213` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
-2. **Next Planned (`R15` / `v0.5.0`):** Node-based visual FFmpeg workflow engine and watch folders.
+1. **R15-A..D (Verified on `feat/r15d-watch-folders` `6181f30`):** Implemented `shared/workflows.ts` DAG compiler, `WorkflowEditor.tsx` + `workflowStore.ts`, and `WatchFolderManager` (`228/228` unit tests + E2E passing).
+2. **R15-E (In Progress on `feat/r15e-release-prep`):** Updated `docs/design/r15-v0.5.0-specification.md`, Mermaid diagrams, `CHANGELOG.md`, `ROADMAP.md`, `PROGRESS.md`, `README.md`, and `website/` fallback data ahead of `v0.5.0` version bump and Windows packaging.
 
 ---
 

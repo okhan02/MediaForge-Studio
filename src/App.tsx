@@ -8,6 +8,7 @@ import {
   Settings,
   Upload,
   Activity,
+  GitBranch,
 } from 'lucide-react';
 import type {
   AppSettings,
@@ -26,6 +27,7 @@ import type {
   SavePresetInput,
   ShellSyntax,
   SourceStreamMeta,
+  WorkflowDefinition,
 } from '../shared/types';
 import {
   applyRecipeToConfig,
@@ -40,14 +42,16 @@ import { CommandPreview } from './components/CommandPreview';
 import { BatchQueue } from './components/BatchQueue';
 import { SettingsModal } from './components/SettingsModal';
 import { QualityModal } from './components/QualityModal';
+import { WorkflowEditor } from './components/WorkflowEditor';
 
-type AppTab = 'inspector' | 'recipes' | 'builder' | 'queue';
+type AppTab = 'inspector' | 'recipes' | 'builder' | 'workflows' | 'queue';
 
 const APP_TABS: ReadonlyArray<{ id: AppTab; label: string; shortcut: string }> = [
   { id: 'inspector', label: 'Media Inspector', shortcut: 'Ctrl+1' },
   { id: 'recipes', label: 'Recipe Library', shortcut: 'Ctrl+2' },
   { id: 'builder', label: 'Operation Builder', shortcut: 'Ctrl+3' },
-  { id: 'queue', label: 'Batch Queue', shortcut: 'Ctrl+4' },
+  { id: 'workflows', label: 'Workflows', shortcut: 'Ctrl+4' },
+  { id: 'queue', label: 'Batch Queue', shortcut: 'Ctrl+5' },
 ];
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -122,6 +126,7 @@ export function App() {
   const [isDragging, setIsDragging] = useState(false);
   const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
   const [activePresetId, setActivePresetId] = useState<string | undefined>(undefined);
+  const [savedWorkflows, setSavedWorkflows] = useState<WorkflowDefinition[]>([]);
 
   const dragCounterRef = useRef(0);
   const buildSeqRef = useRef(0);
@@ -129,6 +134,7 @@ export function App() {
     inspector: null,
     recipes: null,
     builder: null,
+    workflows: null,
     queue: null,
   });
 
@@ -138,13 +144,14 @@ export function App() {
 
     const init = async () => {
       try {
-        const [loadedSettings, detectedEnv, initialJobs, loadedPresets, loadedHistory] =
+        const [loadedSettings, detectedEnv, initialJobs, loadedPresets, loadedHistory, loadedWorkflows] =
           await Promise.all([
             window.mediaforge.getSettings(),
             window.mediaforge.detectEnvironment(),
             window.mediaforge.getJobs(),
             window.mediaforge.listPresets(),
             window.mediaforge.listHistory(),
+            window.mediaforge.listWorkflows(),
           ]);
         if (!mounted) return;
         setSettings(loadedSettings);
@@ -155,6 +162,7 @@ export function App() {
           initialJobs.some((j) => j.status === 'queued' || j.status === 'interrupted')
         );
         setCustomPresets(loadedPresets);
+        setSavedWorkflows(loadedWorkflows);
         if (loadedSettings.overwriteByDefault) {
           setOperationConfig((prev) => ({
             ...prev,
@@ -298,7 +306,8 @@ export function App() {
           '1': 'inspector',
           '2': 'recipes',
           '3': 'builder',
-          '4': 'queue',
+          '4': 'workflows',
+          '5': 'queue',
         };
         const target = tabMap[e.key];
         if (target) {
@@ -604,6 +613,26 @@ export function App() {
 
           <button
             ref={(el) => {
+              tabRefs.current.workflows = el;
+            }}
+            id="main-tab-workflows"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'workflows'}
+            aria-controls="main-panel-workflows"
+            tabIndex={activeTab === 'workflows' ? 0 : -1}
+            className={`nav-tab ${activeTab === 'workflows' ? 'active' : ''}`}
+            onClick={() => setActiveTab('workflows')}
+            onKeyDown={(e) => handleMainTabKeyDown(e, 3)}
+            title="Workflows (Ctrl+4)"
+            data-testid="tab-workflows"
+          >
+            <GitBranch size={16} />
+            <span>Workflows</span>
+          </button>
+
+          <button
+            ref={(el) => {
               tabRefs.current.queue = el;
             }}
             id="main-tab-queue"
@@ -614,8 +643,8 @@ export function App() {
             tabIndex={activeTab === 'queue' ? 0 : -1}
             className={`nav-tab ${activeTab === 'queue' ? 'active' : ''}`}
             onClick={() => setActiveTab('queue')}
-            onKeyDown={(e) => handleMainTabKeyDown(e, 3)}
-            title="Batch Queue (Ctrl+4)"
+            onKeyDown={(e) => handleMainTabKeyDown(e, 4)}
+            title="Batch Queue (Ctrl+5)"
             data-testid="tab-queue"
           >
             <ListOrdered size={16} />
@@ -769,6 +798,53 @@ export function App() {
                 }));
               }}
               onSavePreset={handleSavePreset}
+            />
+          )}
+
+          {activeTab === 'workflows' && (
+            <WorkflowEditor
+              savedWorkflows={savedWorkflows}
+              probeResult={probeResult}
+              settings={settings}
+              inputPath={operationConfig.inputPath}
+              outputDir={operationConfig.outputDir ?? ''}
+              onBrowseInput={() => void handleBrowseMediaFile(false)}
+              onSaveWorkflow={async (wf) => {
+                const saved = await window.mediaforge.saveWorkflow(wf);
+                setSavedWorkflows((prev) => {
+                  const idx = prev.findIndex((item) => item.id === saved.id);
+                  if (idx >= 0) {
+                    const next = [...prev];
+                    next[idx] = saved;
+                    return next;
+                  }
+                  return [...prev, saved];
+                });
+                return saved;
+              }}
+              onDeleteWorkflow={async (workflowId) => {
+                const removed = await window.mediaforge.deleteWorkflow(workflowId);
+                if (removed) {
+                  setSavedWorkflows((prev) => prev.filter((item) => item.id !== workflowId));
+                }
+                return removed;
+              }}
+              onExportWorkflow={async (wf) => {
+                await window.mediaforge.exportWorkflow(wf);
+              }}
+              onImportWorkflow={async () => {
+                const result = await window.mediaforge.importWorkflow();
+                if (!result.canceled && result.workflow) {
+                  const imported = result.workflow;
+                  setSavedWorkflows((prev) => [...prev, imported]);
+                  return imported;
+                }
+                return null;
+              }}
+              onEnqueueWorkflow={async (config, label) => {
+                await window.mediaforge.enqueueJobs([{ label, config }]);
+                setActiveTab('queue');
+              }}
             />
           )}
 

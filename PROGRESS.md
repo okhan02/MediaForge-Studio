@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-06 21:06 (UTC+05:00) |
-| Current version / release | `v0.4.0` (published `2026-12-06T15:58:49Z` at tag `v0.4.0` -> `3cfe8c2`) |
-| Current branch and commit | `chore/v0.4.0-post-release-sync` (branched from `main` `3cfe8c2`) |
-| Working tree | Post-`v0.4.0` docs/website sync on `chore/v0.4.0-post-release-sync`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `3cfe8c2` (PR #19 `v0.4.0` merged, tag `v0.4.0` published) |
-| Latest CI state | `main` CI (`47668841111`) & Deploy Website (`47670184693`) PASS (`3cfe8c2`) |
-| Active milestone | `R15` (`v0.5.0`) — Planning (following published `v0.4.0`) |
-| Overall status | **PUBLISHED `v0.4.0` / POST-RELEASE SYNC IN PROGRESS** — `v0.4.0` live on GitHub Releases (`4` assets) and GitHub Pages (`HTTP 200`) |
-| Next owner decision | Review `chore/v0.4.0-post-release-sync` and `R15` (`v0.5.0`) scope |
+| Last updated (local date/time and timezone) | 2026-12-07 16:28 (UTC+05:00) |
+| Current version / release | `v0.4.0` published (`3cfe8c2`); `v0.5.0` release candidate in prep on `feat/r15e-release-prep` |
+| Current branch and commit | `feat/r15e-release-prep` (stacked on `feat/r15d-watch-folders` `6181f30`, ahead of `main` `c18d6d1`) |
+| Working tree | R15-A/B/C/D (`v0.5.0` visual workflows & watch folders) implemented and verified (`228/228` tests); R15-E docs/diagrams/website prep in progress; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `c18d6d1` (PR #20 post-`v0.4.0` sync merged); R15 branches local |
+| Latest CI state | `main` CI (`47681939551`) & Deploy Website (`47681939531`) PASS (`c18d6d1`) |
+| Active milestone | `R15` — `v0.5.0` Node-Based Visual Workflows & Watch Folders (`R15-A`..`R15-E`) |
+| Overall status | **R15-A..D VERIFIED (`228/228` tests) / R15-E IN PROGRESS** — Preparing `v0.5.0` release candidate |
+| Next owner decision | Review and approve `v0.5.0` release candidate (`feat/r15e-release-prep`) after version bump, packaging, and final verification |
 
 ## Owner and agent responsibilities
 
@@ -54,7 +54,11 @@
 | R14-A | `v0.4.0` Hardware Probe & Synthetic Benchmarking (`detector.ts`, `SettingsModal.tsx`) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14a-hardware-benchmark` (`f0d4bba`); `203/203` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
 | R14-B | `v0.4.0` Media Quality Analysis (`qualityAnalyzer.ts` SSIM/PSNR/VMAF + `scale2ref`/`setsar=1` + `QualityModal`) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14b-quality-analysis` (`25a840b`) + fix (`693543b`); `213/213` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
 | R14-C | `v0.4.0` Controlled Parallel Encoding (`JobQueueManager` `1..4` CPU / `1..2` GPU, multi-worker shutdown) | DONE LOCALLY (2026-12-06) | Committed on `feat/r14c-parallel-encoding` (`be948da`); `211/211` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r14d-release-prep` |
-| R14-D | `v0.4.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-06) | Merged via PR #19 (`3cfe8c2`); tag `v0.4.0` & GitHub Release published (`2026-12-06T15:58:49Z`); `CI` (`47668841111`) & `Deploy Website` (`47670184693`) PASS | Complete |
+| R14-D | `v0.4.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-06) | Merged via PR #19 (`3cfe8c2`); tag `v0.4.0` & GitHub Release published (`2026-12-06T15:58:49Z`); `CI` (`47668841111`) & `Deploy Website` (`47670184693`) PASS; post-release sync merged via PR #20 (`c18d6d1`) | Complete |
+| R15-A | `v0.5.0` Workflow Graph Model & Compiler (`shared/workflows.ts`, `ipcValidator.ts`) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15a-workflow-engine` (`7f77f20`); `218/218` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
+| R15-B/C | `v0.5.0` Visual Workflow Editor UI & Atomic Store (`WorkflowEditor.tsx`, `workflowStore.ts`) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15b-workflow-editor` (`5da79b7`); `224/224` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
+| R15-D | `v0.5.0` Watch Folders (`WatchFolderManager`, `validateWatchFolderPaths`, `watchStore.ts`, UI) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15d-watch-folders` (`6181f30`); `228/228` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
+| R15-E | `v0.5.0` Docs, diagrams, website prep, version bump & release packaging | IN PROGRESS (2026-12-07) | Branch `feat/r15e-release-prep` (from `6181f30`) | Version bump, `package:win`, `release:artifacts`, final verification |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 

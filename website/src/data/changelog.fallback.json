@@ -2,6 +2,23 @@
   "source": "fallback",
   "releases": [
     {
+      "version": "0.5.0",
+      "date": "2026-12-07",
+      "status": "in-development",
+      "statusLabel": "Release Candidate (R15)",
+      "sections": [
+        {
+          "heading": "Added",
+          "items": [
+            {
+              "text": "**Node-Based Visual Workflows & Watch Folders (R15-A..D):** Pure `shared/workflows.ts` DAG compiler (`input`, `trim`, `transform`, `audio`, `output` with cycle detection and `-n` default), interactive SVG `WorkflowEditor.tsx` with atomic `workflowStore.ts` JSON import/export, and `WatchFolderManager` with `validateWatchFolderPaths` loop prevention, `stabilityMs` debounce, and `autoStart: false` default.",
+              "subitems": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.4.0",
       "date": "2026-12-06",
       "status": "published",
