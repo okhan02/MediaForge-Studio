@@ -77,6 +77,58 @@ export interface QualityAnalysisResult {
   warnings: string[];
 }
 
+export type WorkflowNodeType = 'input' | 'trim' | 'transform' | 'audio' | 'output';
+
+export interface WorkflowNodePosition {
+  x: number;
+  y: number;
+}
+
+export interface WorkflowNode {
+  id: string;
+  type: WorkflowNodeType;
+  label: string;
+  position: WorkflowNodePosition;
+  params: Record<string, unknown>;
+}
+
+export interface WorkflowEdge {
+  id: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+}
+
+export interface WorkflowDefinition {
+  id: string;
+  name: string;
+  description: string;
+  schemaVersion: 1;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkflowValidationResult {
+  valid: boolean;
+  errors: string[];
+  orderedNodeIds: string[];
+}
+
+export interface WorkflowCompileOptions {
+  inputPath: string;
+  outputDir?: string;
+  outputFileName?: string;
+  sourceMeta?: SourceStreamMeta;
+}
+
+export interface WorkflowCompileResult {
+  valid: boolean;
+  errors: string[];
+  orderedNodeIds: string[];
+  config?: OperationConfig;
+}
+
 export type MetadataProvenance =
   | 'measured'
   | 'reported'
