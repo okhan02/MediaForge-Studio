@@ -1,12 +1,13 @@
 ---
 import { withBase } from '../data/navigation';
 
-const root = '/assets/workflow/';
-const screenshot = withBase(root + 'workbench-screenshot.webp');
+const root = '/assets/v0.5.1/';
+const screenshot = withBase(root + '03-timeline-builder.png');
+const demoGif = withBase(root + 'mediaforge-v0.5.1-demo.gif');
 const notes = [
-  { name: 'Media Inspector', detail: 'Open the Inspector from the sidebar to examine streams, metadata, and playback.', x: 8.5, y: 10.5 },
-  { name: 'Operation Builder', detail: 'Configure input and output paths, container, timing, and overwrite behavior.', x: 65, y: 27.5 },
-  { name: 'Command Preview', detail: 'Read and copy the generated command, then expand explanations for individual flags.', x: 46, y: 59 },
+  { name: 'Edit Tool Strip & 2-Lane Timeline', detail: 'Switch between Trim, Crop, Rotate, Flip, and FFplay above the paired filmstrip and amber audio waveform.', x: 38, y: 48 },
+  { name: 'Tabbed Operation Builder', detail: 'Switch between Basic, Codec, and Command tabs with paired range sliders and numeric steppers.', x: 74, y: 34 },
+  { name: 'Pinned Queue & Export Footer', detail: 'Review the -n safe FFmpeg command and add jobs to the Batch Queue or run immediately.', x: 74, y: 86 },
 ];
 ---
 
@@ -14,29 +15,25 @@ const notes = [
   <figure class="mf-window">
     <div class="mf-window-bar">
       <span class="mf-window-dots" aria-hidden="true"></span>
-      <span>Operation Builder · v0.2.0</span>
+      <span>Operation Builder &amp; Timeline · v0.5.1</span>
       <a id="workbench-open" href={screenshot}>Open viewer <span aria-hidden="true">↗</span></a>
     </div>
-    <img src={screenshot} width="1440" height="900" loading="lazy" alt="MediaForge Studio Operation Builder showing input and output settings above the expanded FFmpeg command preview" />
-    <figcaption>Archived desktop screenshot with annotated controls and a full-size view.</figcaption>
+    <img src={screenshot} width="1440" height="900" loading="lazy" alt="MediaForge Studio v0.5.1 showing the Edit Tool Strip, 2-lane filmstrip and waveform timeline, and tabbed Operation Builder" />
+    <figcaption>v0.5.1 desktop screenshot with annotated controls and a full-size interactive viewer.</figcaption>
   </figure>
   <figure class="mf-window">
     <div class="mf-window-bar">
       <span class="mf-window-dots" aria-hidden="true"></span>
-      <span>Walkthrough · v0.2.0</span>
+      <span>Walkthrough · v0.5.1</span>
     </div>
-    <video id="workbench-video" width="960" height="600" controls muted loop playsinline preload="none" poster={withBase(root + 'workbench-demo-poster.webp')} aria-label="Silent MediaForge Studio v0.2.0 workflow walkthrough">
-      <source src={withBase(root + 'workbench-v0.2.0.webm')} type='video/webm; codecs="av01.0.04M.08"' />
-      <source src={withBase(root + 'workbench-v0.2.0.mp4')} type="video/mp4" />
-      <a href={withBase(root + 'workbench-v0.2.0.mp4')}>Download the MP4 walkthrough</a>
-    </video>
-    <figcaption>Silent archive footage. The walkthrough shows media inspection, compression setup, command review, and the batch queue.</figcaption>
+    <img src={demoGif} width="1200" height="750" loading="lazy" alt="Animated walkthrough of MediaForge Studio v0.5.1 Night and Day themes, 2-lane timeline, Workflow Editor, and Batch Queue" />
+    <figcaption>Animated v0.5.1 desktop tour covering Night &amp; Day themes, Quick-Start, 2-lane timeline, Workflow Editor, and Batch Queue.</figcaption>
   </figure>
 </div>
 
 <dialog id="workbench-viewer" class="mf-workbench-dialog" aria-labelledby="workbench-viewer-title">
   <div class="mf-window-bar">
-    <h3 id="workbench-viewer-title">Operation Builder · v0.2.0</h3>
+    <h3 id="workbench-viewer-title">Operation Builder &amp; Timeline · v0.5.1</h3>
     <div class="mf-window-actions">
       <button type="button" id="workbench-zoom" aria-pressed="false" aria-controls="workbench-viewport">100% zoom</button>
       <button type="button" id="workbench-theme" aria-pressed="false">Day frame</button>

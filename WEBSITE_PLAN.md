@@ -6,6 +6,8 @@
 
 ### Homepage reference review
 
+For the daylight homepage, use the supplied transparent daytime desk illustration on a warm cream canvas. The saved theme selects the matching desk. At 1487 × 1058, align the copy and capability panels near the 100 px inset and show the release strip in the first screen. Preserve the dark header, self-hosted display type, and existing product interactions. Verify the artwork, contrast, reflow, and keyboard controls in the local preview.
+
 Use the full night desk scene as the homepage composition. At the 1487 × 1058 desktop review size, the two-line headline sits beside the complete monitor, window, keyboard, mug, mouse, and side equipment. The three linked capability panels and current release strip fit below the desk within the first screen. On smaller screens the text and actions precede the full illustration. The homepage header uses its own explicit layout option. Internal page designs remain a separate review.
 
 The homepage uses the supplied reference composition with a pixel-art CRT workstation, a two-line headline, Inspect / Build / Process modules, and a release strip driven by the stable release catalog. Midnight navy, cyan, and amber carry through the site in dark mode. Light mode uses corresponding high-contrast colors. Pixelify Sans is self-hosted for headings and short labels. Reading and control text stays in sans-serif, with commands in monospace.

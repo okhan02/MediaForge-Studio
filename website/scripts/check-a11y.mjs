@@ -7,6 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const WEBSITE_ROOT = path.resolve(__dirname, '..');
 const CSS_PATH = path.join(WEBSITE_ROOT, 'src', 'styles', 'custom.css');
+const DAYLIGHT_CSS_PATH = path.join(WEBSITE_ROOT, 'src', 'styles', 'home-daylight.css');
 const DIST_DIR = path.join(WEBSITE_ROOT, 'dist');
 
 function hexToRgb(hex) {
@@ -43,6 +44,26 @@ function contrastRatio(hex1, hex2) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function paletteTokens(stylesheet, selector) {
+  const palette = stylesheet.split(selector)[1]?.split('}')[0];
+  assert.ok(palette, `Missing palette for ${selector}`);
+  return Object.fromEntries(
+    [...palette.matchAll(/--mf-([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,6})\s*;/gi)]
+      .map(([, token, color]) => [token, color])
+  );
+}
+
+function assertContrast(tokens, pairs, context, minimum) {
+  for (const [foreground, background] of pairs) {
+    const label = `${context} ${foreground} on ${background}`;
+    const fg = tokens[foreground];
+    const bg = tokens[background];
+    assert.ok(fg && bg, `Missing color token for pair: ${label}`);
+    const ratio = contrastRatio(fg, bg);
+    assert.ok(ratio >= minimum, `WCAG AA contrast failed for ${label} (${fg} on ${bg}): ${ratio.toFixed(2)}:1`);
+  }
+}
+
 // 1. Parse theme tokens from custom.css and assert WCAG 2.1 AA >= 4.5:1
 const css = fs.readFileSync(CSS_PATH, 'utf8');
 const contrastPairs = [
@@ -66,20 +87,81 @@ const contrastPairs = [
 
 const themes = ['dark', 'light'];
 for (const theme of themes) {
-  const palette = css.split(`:root[data-theme='${theme}'] {`)[1]?.split('}')[0];
-  assert.ok(palette, `Missing palette for ${theme}`);
-  const tokens = Object.fromEntries(
-    [...palette.matchAll(/--mf-([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,6})\s*;/gi)]
-      .map(([, token, color]) => [token, color])
-  );
-  for (const [foreground, background] of contrastPairs) {
-    const label = `${theme} ${foreground} on ${background}`;
-    const fg = tokens[foreground];
-    const bg = tokens[background];
-    assert.ok(fg && bg, `Missing color token for pair: ${label}`);
-    const ratio = contrastRatio(fg, bg);
-    assert.ok(ratio >= 4.5, `WCAG AA contrast failed for ${label} (${fg} on ${bg}): ${ratio.toFixed(2)}:1`);
-  }
+  assertContrast(paletteTokens(css, `:root[data-theme='${theme}'] {`), contrastPairs, theme, 4.5);
+}
+
+const daylightCss = fs.readFileSync(DAYLIGHT_CSS_PATH, 'utf8');
+const daylightScope = ":root[data-theme='light'] .mf-body[data-page='home']";
+const daylightPalette = {
+  ...paletteTokens(css, ":root[data-theme='light'] {"),
+  ...paletteTokens(daylightCss, `${daylightScope} {`),
+};
+const daylightTextPairs = [
+  ['text-primary', 'bg-app'],
+  ['text-secondary', 'bg-app'],
+  ['day-body', 'bg-app'],
+  ['accent-light', 'bg-app'],
+  ['day-outline', 'bg-app'],
+  ['day-badge-ink', 'day-badge-surface'],
+  ['text-primary', 'day-content'],
+  ['accent-light', 'day-content'],
+  ['day-body', 'bg-surface'],
+  ['warning', 'bg-surface'],
+  ['accent-light', 'bg-surface'],
+  ['day-outline', 'day-release'],
+  ['text-secondary', 'day-release'],
+  ['warning', 'day-release'],
+  ['accent-light', 'day-release'],
+  ['button-ink', 'accent'],
+  ['button-ink', 'accent-hover'],
+];
+const daylightFocusPairs = [
+  ['accent-light', 'bg-app'],
+  ['accent-light', 'bg-surface'],
+  ['accent-light', 'day-content'],
+  ['accent-light', 'day-release'],
+];
+const daylightHeaderTextPairs = [
+  ['text-primary', 'bg-app'],
+  ['text-primary', 'bg-elevated'],
+  ['text-secondary', 'bg-surface'],
+  ['text-secondary', 'accent-subtle'],
+  ['warning', 'bg-app'],
+  ['accent-light', 'accent-subtle'],
+  ['button-ink', 'accent'],
+  ['button-ink', 'accent-hover'],
+];
+const daylightHeaderFocusPairs = [
+  ['accent-light', 'bg-app'],
+  ['accent-light', 'bg-elevated'],
+  ['accent-light', 'accent-subtle'],
+];
+const daylightHeader = paletteTokens(daylightCss, '.mf-header-home {');
+assertContrast(daylightPalette, daylightTextPairs, 'daylight homepage text', 4.5);
+assertContrast(daylightPalette, daylightFocusPairs, 'daylight homepage focus', 3);
+assertContrast(daylightHeader, daylightHeaderTextPairs, 'daylight navigation text', 4.5);
+assertContrast(daylightHeader, daylightHeaderFocusPairs, 'daylight navigation focus', 3);
+
+function verifyDeskArtwork(html) {
+  const art = html.match(/<[^>]+\sclass=["'][^"']*\bmf-desk-art\b[^"']*["'][^>]*>/i)?.[0];
+  assert.ok(art, 'Homepage: missing themed workstation artwork');
+  assert.match(art, /\srole=["']img["']/i, 'Homepage: workstation artwork needs image semantics');
+  assert.match(art, /\saria-label=["'][^"']+["']/i, 'Homepage: workstation artwork needs a description');
+  const canonical = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1];
+  assert.ok(canonical, 'Homepage: artwork links require a base URL');
+  const base = new URL(canonical);
+  const images = ['day', 'night'].map((mode) => {
+    const source = html.match(new RegExp(`--mf-desk-${mode}\\s*:\\s*url\\((?:&quot;|&#39;|["'])?([^() "'&]+\\.webp)`))?.[1];
+    assert.ok(source, `Homepage: missing ${mode} workstation asset`);
+    const url = new URL(source, base);
+    assert.ok(url.origin === base.origin && url.pathname.startsWith(base.pathname), `Homepage: ${mode} artwork must be local`);
+    const relative = decodeURIComponent(url.pathname.slice(base.pathname.length));
+    const asset = fs.readFileSync(path.join(DIST_DIR, relative));
+    assert.equal(asset.toString('ascii', 0, 4), 'RIFF', `Homepage: invalid ${mode} workstation asset`);
+    assert.equal(asset.toString('ascii', 8, 12), 'WEBP', `Homepage: expected a WebP for the ${mode} workstation`);
+    return asset;
+  });
+  assert.ok(!images[0].equals(images[1]), 'Homepage: day and night need distinct workstation artwork');
 }
 
 // 2. Static HTML accessibility & SEO checks on built website/dist/
@@ -111,6 +193,7 @@ for (const file of htmlFiles) {
     const homeScenes = html.match(/\sdata-home-scene(?=[\s=>])/g) ?? [];
     assert.equal(homeScenes.length, 1, 'Homepage: expected one workstation scene');
     assert.equal(ambientCanvases.length, 0, 'Homepage: unexpected generic ambient canvas');
+    verifyDeskArtwork(html);
     const scenePauseControls = [...html.matchAll(/<button\b([^>]*\sdata-home-scene-pause(?=[\s=>])[^>]*)>([\s\S]*?)<\/button>/gi)];
     assert.equal(scenePauseControls.length, 1, 'Homepage: expected one native scene pause button');
     const [, toggleAttributes, toggleContents] = scenePauseControls[0];
@@ -154,6 +237,8 @@ for (const file of htmlFiles) {
   }
 }
 
+const textPairCount = contrastPairs.length * themes.length + daylightTextPairs.length + daylightHeaderTextPairs.length;
+const focusPairCount = daylightFocusPairs.length + daylightHeaderFocusPairs.length;
 console.log(
-  `check:a11y PASS — verified ${contrastPairs.length * themes.length} WCAG AA contrast pairs (>=4.5:1) and ${htmlFiles.length} built HTML pages.`
+  `check:a11y PASS — verified ${textPairCount} WCAG AA text pairs (>=4.5:1), ${focusPairCount} focus pairs (>=3:1), distinct day/night artwork, and ${htmlFiles.length} built HTML pages.`
 );

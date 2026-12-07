@@ -17,7 +17,10 @@ function refreshThemeControls() {
     button.setAttribute('aria-label', action);
     button.title = action;
   });
-  const background = getComputedStyle(root).getPropertyValue('--mf-bg-app').trim();
+  const homeHeader = document.querySelector<HTMLElement>('.mf-header-home');
+  const background = homeHeader
+    ? getComputedStyle(homeHeader).backgroundColor
+    : getComputedStyle(root).getPropertyValue('--mf-bg-app').trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
 }
 

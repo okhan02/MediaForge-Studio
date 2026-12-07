@@ -3,6 +3,7 @@ import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import InteractiveDemos from '../components/InteractiveDemos.astro';
 import SignalWorkbench from '../components/SignalWorkbench.astro';
+import { withBase } from '../data/navigation';
 import '../styles/home-motion.css';
 ---
 
@@ -35,6 +36,13 @@ import '../styles/home-motion.css';
     <div class="lab-content">
       <div class="lab-signal-station"><SignalWorkbench /></div>
       <div class="lab-control-stations"><InteractiveDemos /></div>
+      <figure class="mf-banner-card" style="margin-top: 1.5rem;">
+        <img src={withBase('/assets/v0.5.1/mediaforge-v0.5.1-demo.gif')} width="1200" height="750" loading="lazy" alt="MediaForge Studio v0.5.1 desktop walkthrough showing Night/Day themes, 2-lane timeline, Workflow Editor, and Batch Queue" />
+        <figcaption class="mf-banner-caption">
+          <span>Desktop App Tour · v0.5.1 (Night &amp; Day Themes)</span>
+          <a href={withBase('/features/#desktop-gallery')}>View all v0.5.1 screenshots →</a>
+        </figcaption>
+      </figure>
     </div>
   </div>
 </SiteLayout>

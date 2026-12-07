@@ -1,10 +1,13 @@
 ---
 import { withBase } from '../data/navigation';
+import '../styles/desk-scene.css';
+
+const nightDesk = withBase('/assets/workflow/mediaforge-night-desk.webp');
+const dayDesk = withBase('/assets/workflow/mediaforge-day-desk.webp');
 ---
 <figure class="mf-desk" data-home-scene>
-  <div class="mf-desk-picture">
-    <img src={withBase('/assets/workflow/mediaforge-night-desk.webp')} width="1672" height="941"
-      fetchpriority="high" alt="Pixel-art MediaForge workstation overlooking a moonlit city. A CRT displays a sample media workflow above a desk with a keyboard, mouse and steaming mug." />
+  <div class="mf-desk-picture" style={`--mf-desk-night: url('${nightDesk}'); --mf-desk-day: url('${dayDesk}')`}>
+    <div class="mf-desk-art" role="img" aria-label="Pixel-art MediaForge workstation with a sample media workflow on a CRT, a keyboard, mouse and steaming mug."></div>
     <span class="mf-desk-indicator" aria-hidden="true"></span>
   </div>
   <button type="button" class="mf-desk-toggle" data-home-scene-pause aria-label="Pause desk animation" aria-pressed="false" hidden>
