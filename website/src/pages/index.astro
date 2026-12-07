@@ -1,128 +1,133 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import DeskScene from '../components/DeskScene.astro';
 import WorkflowPipeline from '../components/WorkflowPipeline.astro';
 import QualityShowcase from '../components/QualityShowcase.astro';
 import WorkbenchShowcase from '../components/WorkbenchShowcase.astro';
 import RoadmapBlueprint from '../components/RoadmapBlueprint.astro';
+import SignalWorkbench from '../components/SignalWorkbench.astro';
 import { withBase } from '../data/navigation';
+import { getLatestPublishedRelease } from '../data/releases';
 import '../styles/home-showcase.css';
+import '../styles/home-motion.css';
+import '../styles/home-16bit.css';
 
+const release = getLatestPublishedRelease();
+const releaseSubtitle = release?.name.split(' — ').slice(1).join(' — ');
 const capabilities = [
   {
     name: 'Inspect',
-    title: 'Understand your media',
-    description: 'Review streams, formats, color details, chapters, and metadata. Preview with FFplay before choosing what to change.',
+    description: 'Explore streams, codecs, resolution and color. Preview the source with FFplay.',
     link: 'Media Inspector guide',
     href: '/docs/guides/media-inspector/',
+    icon: 'M1 1h18v3H1zm0 3h2v13H1zm2 3h14v1H3zm0 6h8v1H3zm0 4h8v2H3zM5 3h2v4H5zm5 0h2v4h-2zm5 0h2v4h-2zM5 14h2v3H5zm11-10h3v4h-3z',
+    detail: 'M13 9h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2zm0 3v1h-1v3h1v1h1v1h3v-1h1v-1h1v-3h-1v-1h-1v-1h-3v1zm6 6h2v2h2v2h-2v-1h-2z',
   },
   {
-    name: 'Prepare',
-    title: 'Build a repeatable workflow',
-    description: 'Start with curated recipes, adjust operation settings, and save custom presets for work you want to repeat.',
+    name: 'Build',
+    description: 'Shape an FFmpeg command with guided recipes and save your settings for the next job.',
     link: 'Recipes and presets',
     href: '/docs/guides/recipes-and-presets/',
+    icon: 'M10 1h4v1h3v2h3v2h3v3h-3v2h-3v2h-3v1h-4v-1H7v-2H4V9H1V6h3V4h3V2h3zm0 2v1H7v2H4v2h3v2h3v1h4v-1h3V8h3V6h-3V4h-3V3zm-9 12h3v2h3v2h3v1h4v-1h3v-2h3v-2h3v3h-3v2h-3v2h-3v1h-4v-1H7v-2H4v-2H1z',
+    detail: 'M1 11h3v2h3v2h3v1h4v-1h3v-2h3v-2h3v3h-3v2h-3v2h-3v1h-4v-1H7v-2H4v-2H1z',
   },
   {
-    name: 'Review',
-    title: 'Know what will run',
-    description: 'See the generated command, verify the target path, and preserve existing output by default.',
+    name: 'Process',
+    description: 'Review the output, run your queue and follow each job with overwrite protection on.',
     link: 'How safety works',
     href: '/docs/safety/',
+    icon: 'M9 1h6v3h2V3h3v3h1v3h2v6h-2v3h-1v3h-3v-1h-2v3H9v-3H7v1H4v-3H3v-3H1V9h2V6h1V3h3v1h2zm2 4v3H7v3H5v2h2v3h4v3h2v-3h4v-3h2v-2h-2V8h-4V5zM9 9h6v6H9zm2 2v2h2v-2z',
   },
 ];
 ---
-<SiteLayout title="MediaForge Studio — Safety-First FFmpeg Desktop Workbench" description="A desktop media workbench for FFmpeg, FFprobe, and FFplay. Inspect media, plan conversions, preview commands, and run jobs with overwrite protection.">
+<SiteLayout home title="MediaForge Studio — Safety-First FFmpeg Desktop Workbench" description="A desktop media workbench for FFmpeg, FFprobe, and FFplay. Inspect media, plan conversions, preview commands, and run jobs with overwrite protection.">
   <section class="mf-hero mf-home-hero" aria-labelledby="home-title">
     <div class="mf-hero-grid">
       <div class="mf-hero-copy">
-        <p class="mf-eyebrow"><span class="mf-status-dot" aria-hidden="true"></span> Open source · Apache-2.0 · v0.4.0</p>
-        <h1 id="home-title">Media workflows,<br /><span>with nothing hidden.</span></h1>
-        <p class="mf-lead">Inspect media, shape a conversion, and review the exact FFmpeg command before a job runs. MediaForge Studio protects existing output by default.</p>
+        <p class="mf-eyebrow mf-home-badge">Media workbench{release ? ` // ${release.tagName}` : ''}</p>
+        <h1 id="home-title"><span data-hero-line>Your media.</span> <span data-hero-line>Your workflow.</span></h1>
+        <p class="mf-lead">Inspect, convert and compress your media with FFmpeg. Review every command before you run it.</p>
         <div class="mf-actions mf-hero-actions">
-          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Get v0.4.0 <span aria-hidden="true">↗</span></a>
-          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Read the quick start</a>
+          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6 1h4v6h3L8 12 3 7h3zM1 12h3v1h8v-1h3v4H1z"/></svg> Get the app</a>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/features/')}>Explore features <span aria-hidden="true">›</span></a>
         </div>
-        <p class="mf-hero-note">Windows desktop app · Installer and portable download</p>
       </div>
-      <WorkflowPipeline />
+      <DeskScene />
     </div>
   </section>
 
-  <section class="mf-container mf-section-spaced" aria-labelledby="capabilities-title">
-    <div class="mf-section-heading">
-      <h2 class="mf-section-title" id="capabilities-title">From source to safe output.</h2>
-      <a class="mf-text-link" href={withBase('/features/')}>Explore features <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="mf-grid-3 mf-capability-grid">
-      {capabilities.map(({ name, title, description, link, href }) => (
-        <article class="mf-card mf-capability-card">
-          <div class:list={['mf-bento-art', `mf-bento-${name.toLowerCase()}`]} aria-hidden="true">
-            {name === 'Inspect' && (
-              <>
-                <svg viewBox="0 0 220 55" preserveAspectRatio="none" focusable="false"><path d="M0 29h22l5-6 6 11 6-21 7 26 7-9 6-23 8 40 9-36 9 32 8-39 7 43 8-25 7 9 7-8 9 11 8-16 7 12 8-20 7 31 7-21 7 9 9-7 7 3h29" /></svg>
-                <span class="mf-art-chip">VIDEO · 1080p</span><span class="mf-art-chip">AUDIO · 48 kHz</span>
-              </>
-            )}
-            {name === 'Prepare' && (
-              <div class="mf-art-faders">
-                <span>Codec <i style="--position:34%"></i></span>
-                <span>Quality <i style="--position:70%"></i></span>
-                <span>Bitrate <i style="--position:52%"></i></span>
-              </div>
-            )}
-            {name === 'Review' && (
-              <div class="mf-art-protected">
-                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z" /><path d="M9 11h6v5H9zm1 0V9a2 2 0 0 1 4 0v2" /></svg>
-                <div><small>Protected output</small><code>output.mp4</code></div>
-              </div>
-            )}
+  <section class="mf-container mf-home-modules" aria-label="From source to safe output">
+    <div class="mf-grid-3">
+      {capabilities.map(({ name, description, link, href, icon, detail }) => (
+        <article class="mf-card mf-home-module" data-motion-feature>
+          <div class="mf-home-module-heading">
+            <span class="mf-home-module-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges" fill="currentColor" fill-rule="evenodd">
+                <path d={icon} />
+                {detail && <path class="mf-home-icon-detail" d={detail} />}
+              </svg>
+            </span>
+            <h2><a href={withBase(href)} aria-label={`${name} — ${link}`}>{name}</a></h2>
           </div>
-          <p class="mf-card-index">{name}</p>
-          <h3>{title}</h3>
-          <p class="mf-capability-desc">{description}</p>
-          <a href={withBase(href)}>{link} <span aria-hidden="true">↗</span></a>
+          <p>{description}</p>
         </article>
       ))}
     </div>
   </section>
 
-  <section class="mf-release-band" aria-labelledby="release-title">
-    <div class="mf-release-inner">
-      <div>
-        <p class="mf-kicker">Current release</p>
-        <h2 id="release-title">MediaForge Studio <span>v0.4.0</span></h2>
-        <p>Benchmark encoders, compare video quality, and control parallel jobs. Windows downloads include published checksums and a software bill of materials.</p>
+  {release && (
+    <section class="mf-container mf-home-release" aria-labelledby="release-title">
+      <div class="mf-home-release-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges" fill="currentColor" fill-rule="evenodd">
+          <path d="M16 2h2v19h-2v-2h-3v-2h-3v4H5v-6H3v-1H1V9h2V7h6V6h4V4h3zm0 4h-3v2h-3v6h3v2h3zM3 9v4h5V9zm4 6v4h1v-4zm13-5h2v4h-2z" />
+        </svg>
+        <span class="mf-kicker">Release</span>
+        <h2 id="release-title">MediaForge Studio {release.tagName} is available</h2>
       </div>
-      <div class="mf-release-links">
-        <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Get v0.4.0</a>
-        <a class="mf-text-link" href={withBase('/news/')}>Read release notes <span aria-hidden="true">→</span></a>
+      <div class="mf-home-release-info">
+        {releaseSubtitle && <p>{releaseSubtitle}</p>}
+        <a class="mf-text-link" href={release.url}>Read release notes <span aria-hidden="true">↗</span></a>
       </div>
-    </div>
-  </section>
+    </section>
+  )}
 
-  <section class="mf-container mf-section-spaced" aria-labelledby="quality-title">
-    <div class="mf-section-heading">
-      <div><p class="mf-kicker">New in v0.4.0</p><h2 class="mf-section-title" id="quality-title">Measure quality. Set your pace.</h2></div>
-      <a class="mf-text-link" href={withBase('/features/')}>Explore v0.4.0 features <span aria-hidden="true">→</span></a>
-    </div>
-    <QualityShowcase />
+  <section class="mf-container mf-home-pipeline" aria-labelledby="home-workflow-title">
+    <div><h2 class="mf-section-title" id="home-workflow-title">From source to safe output.</h2><div class="mf-actions"><a href={withBase('/docs/getting-started/')}>Read the quick start</a><a href="#signal-workbench">Try the signal workbench ↓</a></div></div>
+    <WorkflowPipeline />
   </section>
+  <SignalWorkbench />
 
-  <section class="mf-container mf-section-spaced mf-workbench-section" aria-labelledby="showcase-title">
+  <section class="mf-container mf-section-spaced mf-workbench-section" aria-labelledby="showcase-title" data-mf-tabs>
     <div class="mf-section-heading">
-      <h2 class="mf-section-title" id="showcase-title">Inside the desktop workbench.</h2>
+      <h2 class="mf-section-title" id="showcase-title">Inside the workbench.</h2>
       <a class="mf-text-link" href={withBase('/demos/')}>Try the interactive demos <span aria-hidden="true">→</span></a>
     </div>
-    <WorkbenchShowcase />
+    <div class="mf-tabs" role="tablist" aria-label="Workbench demonstrations" hidden>
+      <button id="desktop-tab" type="button" role="tab" aria-controls="desktop-panel">Desktop viewer</button>
+      <button id="quality-tab" type="button" role="tab" aria-controls="quality-panel">Quality and queue</button>
+    </div>
+    <div id="desktop-panel" data-mf-tab-panel>
+      <WorkbenchShowcase />
+    </div>
+    <div id="quality-panel" data-mf-tab-panel>
+      <QualityShowcase />
+      <a class="mf-text-link" href={withBase('/features/')}>Explore v0.4.0 features <span aria-hidden="true">→</span></a>
+    </div>
   </section>
 
   <RoadmapBlueprint />
 
-  <section class="mf-container mf-bottom-cta">
-    <h2>Start with the basics.</h2>
-    <p>Set up FFmpeg and try your first MediaForge workflow.</p>
+  <section class="mf-container mf-bottom-cta" data-mf-reveal>
+    <p class="mf-kicker">Open source · Apache-2.0</p>
+    <h2 class="mf-section-title">Help shape the workbench.</h2>
+    <p>Explore the source, report an issue, or learn how to contribute.</p>
     <div class="mf-actions">
       <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Open getting started</a>
+      <a class="mf-btn mf-btn-primary" href={withBase('/community/')}>Explore the community</a>
     </div>
   </section>
 </SiteLayout>
+
+<script>
+  import '../demos/homeMotion';
+</script>

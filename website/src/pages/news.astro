@@ -1,13 +1,19 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { withBase } from '../data/navigation';
+import { formatReleaseDate, getLatestPublishedRelease } from '../data/releases';
+import '../styles/release-pages.css';
+
+const latest = getLatestPublishedRelease();
 ---
 
 <SiteLayout
   title="News & Updates — MediaForge Studio"
-  description="MediaForge Studio release announcements and updates, including the published v0.4.0 benchmarks, quality analysis, parallel encoding, and planned v0.5.0 direction."
+  description="MediaForge Studio release announcements, engineering milestones, documentation, and community updates."
 >
   <section class="mf-page-header">
+    <AmbientScene variant="aurora" />
     <div class="mf-page-header-inner">
       <h1>News &amp; Updates</h1>
       <p>
@@ -16,142 +22,166 @@ import { withBase } from '../data/navigation';
     </div>
   </section>
 
-  <section class="mf-container">
-    <article class="mf-card" style="margin-bottom: 1.5rem;">
-      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
-        <span class="mf-badge mf-badge-success">Published Release · 2026-12-05</span>
-        <span class="mf-badge mf-badge-info">v0.2.0</span>
-      </div>
-      <h2 style="margin-bottom: 0.65rem;">MediaForge Studio v0.2.0 Released</h2>
-      <p style="margin-bottom: 1rem;">
-        <strong>v0.2.0</strong> is now available on{' '}
-        <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">
-          GitHub Releases
-        </a>{' '}
-        with Windows x64 NSIS installer and portable executables, SHA-256 checksums, and a CycloneDX 1.5 SBOM. Key capabilities include:
-      </p>
-      <ul style="margin: 0 0 1.25rem 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
-        <li style="margin-bottom: 0.4rem;">
-          <strong>Advanced Media Inspector &amp; Tracked Previews:</strong> Pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR indicators, chapters, sanitized tags, metadata provenance, JSON/text report export, and <code>ffplay</code> previews capped at 2 concurrent windows.
-        </li>
-        <li style="margin-bottom: 0.4rem;">
-          <strong>Target-Size Compression Assistant:</strong> Deterministic 1-pass and sequential 2-pass MB/GB bitrate planning across H.264, H.265, and AV1 (CPU and hardware encoders where detected), with audio/container overhead budgeting and post-run <code>ffprobe</code> size verification.
-        </li>
-        <li style="margin-bottom: 0.4rem;">
-          <strong>33 Categorized Recipes &amp; Custom Saved Presets:</strong> Searchable library across 8 workflow categories with runtime compatibility badges, plus schema-validated JSON preset bundle import/export.
-        </li>
-        <li style="margin-bottom: 0.4rem;">
-          <strong>Persistent Batch Queue, Processing History &amp; Offline Error Explanations:</strong> Restart-safe queue recovery without auto-executing FFmpeg, JSON/TXT/CSV history export, plain-language error diagnostics, keyboard shortcuts (<code>Ctrl+1</code>–<code>Ctrl+4</code>, <code>/</code>, <code>Escape</code>), and ARIA accessibility.
-        </li>
-      </ul>
-      <div class="mf-actions">
-        <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.2.0</a>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/changelog/')}>Read Full Changelog</a>
-      </div>
-    </article>
-
-    <article class="mf-card" style="margin-bottom: 1.5rem;">
-      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
-        <span class="mf-badge mf-badge-success">Security &amp; Reliability</span>
-        <span class="mf-badge mf-badge-info">R8 – R12-A</span>
-      </div>
-      <h2 style="margin-bottom: 0.65rem;">Security Hardening &amp; Release Artifact Stabilization</h2>
-      <p style="margin-bottom: 0.75rem;">
-        Every IPC handler in the Electron main process is wrapped with runtime sender-frame and schema validation (<code>ipcValidator.ts</code>), paired with canonical path and symlink checks (<code>pathSafety.ts</code>), <code>-n</code> overwrite protection by default, and <code>shell: false</code> process spawning.
-      </p>
-      <p style="margin: 0;">
-        Post-release stabilization on the repository also aligned local installer/portable <code>artifactName</code> templates with GitHub Release asset filenames for automated <code>SHA256SUMS.txt</code> verification, ensured bundled <code>electron</code> is included in generated CycloneDX SBOMs, and documented Windows SmartScreen verification in{' '}
-        <a href="https://github.com/okhan02/MediaForge-Studio/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">
-          SECURITY.md
-        </a>.
-      </p>
-    </article>
-
-    <article class="mf-card" style="margin-bottom: 1.5rem;">
-      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
-        <span class="mf-badge mf-badge-info">Documentation &amp; Walkthrough</span>
-        <span class="mf-badge mf-badge-success">R12-B / R12-C</span>
-      </div>
-      <h2 style="margin-bottom: 0.65rem;">Architecture Diagrams, Screenshots &amp; Interactive Walkthrough</h2>
-      <p style="margin-bottom: 1rem;">
-        The repository now includes editable{' '}
-        <a href="https://github.com/okhan02/MediaForge-Studio/blob/main/docs/diagrams/architecture/README.md" target="_blank" rel="noopener noreferrer">
-          Architecture Diagrams
-        </a>{' '}
-        and{' '}
-        <a href="https://github.com/okhan02/MediaForge-Studio/blob/main/docs/diagrams/workflows/README.md" target="_blank" rel="noopener noreferrer">
-          Workflow Diagrams
-        </a>{' '}
-        grounded in the <code>v0.2.0</code> codebase, alongside verified desktop screenshots and an automated walkthrough GIF:
-      </p>
-      <div class="mf-banner-card" style="max-width: 820px;">
-        <img
-          src={withBase('/assets/v0.2.0/mediaforge-v0.2.0-demo.gif')}
-          alt="MediaForge Studio v0.2.0 interactive workflow walkthrough"
-        />
-        <div class="mf-banner-caption">
-          <span>MediaForge Studio v0.2.0 Desktop Walkthrough</span>
-          <span>Captured from live Electron + FFmpeg 9.0.2</span>
+  <div class="mf-container mf-bulletin">
+    {latest && (
+      <article class="mf-bulletin-lead">
+        <div class="mf-bulletin-lead-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12h8l12-6v19l-12-6H3zM11 12v7m1 0 3 8H9l-3-8m21-7h3m-3 6h4" />
+          </svg>
         </div>
-      </div>
-    </article>
-
-    <div class="mf-grid-2">
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;">
-          <span class="mf-badge mf-badge-success">Published Release · 2026-12-06</span>
-          <span class="mf-badge mf-badge-info" style="margin-left: 0.5rem;">v0.3.0</span>
-        </div>
-        <h3>MediaForge Studio v0.3.0 — Visual Media Editing</h3>
-        <p style="margin-bottom: 0.85rem;">
-          <strong>v0.3.0</strong> is now published on{' '}
-          <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">
-            GitHub Releases
-          </a>{' '}
-          with an integrated <code>mediaforge-media:</code> preview player and FFplay fallback, interactive timeline &amp; In/Out trimming, draggable visual crop &amp; rotate/flip transforms, audio track/volume/fade/waveform/thumbnail controls, and dot-normalized <code>SHA256SUMS.txt</code> + CycloneDX SBOM (including <code>electron@45.6.1</code>).
-        </p>
-        <div class="mf-actions">
-          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.3.0</a>
-          <a class="mf-btn mf-btn-secondary" href={withBase('/roadmap/')}>View Roadmap</a>
+        <div>
+          <p class="mf-bulletin-meta"><span class="mf-badge mf-badge-success">Latest published release</span><time datetime={latest.publishedAt}>{formatReleaseDate(latest.publishedAt)}</time></p>
+          <h2>{latest.name}</h2>
+          {latest.tagName === 'v0.5.0' && <p>Build node-based FFmpeg workflows with live validation and command preview. Watch folders can queue media as it arrives, with automatic starts disabled by default.</p>}
+          <div class="mf-actions">
+            <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Get {latest.tagName} ↓</a>
+            <a class="mf-text-link" href={latest.url} target="_blank" rel="noopener noreferrer">Release notes ↗</a>
+          </div>
         </div>
       </article>
+    )}
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;">
-          <span class="mf-badge mf-badge-success">Latest Published Release · 2026-12-06</span>
-          <span class="mf-badge mf-badge-info" style="margin-left: 0.5rem;">v0.4.0</span>
-        </div>
-        <h3>MediaForge Studio v0.4.0 — Hardware Benchmarks, Quality Analysis &amp; Parallel Encoding</h3>
-        <p style="margin-bottom: 0.85rem;">
-          <strong>v0.4.0</strong> is now published on{' '}
-          <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.4.0" target="_blank" rel="noopener noreferrer">
-            GitHub Releases
-          </a>{' '}
-          with synthetic in-memory encoder benchmarking in Settings, SSIM/PSNR/optional VMAF quality analysis (<code>Quality Check</code> with <code>scale2ref</code>/<code>setsar=1</code> normalization), and bounded parallel batch encoding (<code>1–4</code> CPU / <code>1–2</code> GPU workers).
-        </p>
-        <div class="mf-actions">
-          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.4.0</a>
-          <a class="mf-btn mf-btn-secondary" href={withBase('/roadmap/')}>View Roadmap (v0.5.0 Next)</a>
-        </div>
-      </article>
+    <section class="mf-bulletin-editions" aria-labelledby="news-archive-title">
+      <h2 id="news-archive-title">Bulletin archive</h2>
+      <div class="mf-bulletin-grid">
+        <article class="mf-bulletin-story">
+          <div class="mf-bulletin-meta">
+            <span class="mf-badge mf-badge-success">Published Release · 2026-12-06</span>
+            <span class="mf-badge mf-badge-info">v0.4.0</span>
+          </div>
+          <h3>MediaForge Studio v0.4.0 — Hardware Benchmarks, Quality Analysis &amp; Parallel Encoding</h3>
+          <p style="margin-bottom: 0.85rem;">
+            <strong>v0.4.0</strong> is now published on{' '}
+            <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.4.0" target="_blank" rel="noopener noreferrer">
+              GitHub Releases
+            </a>{' '}
+            with synthetic in-memory encoder benchmarking in Settings, SSIM/PSNR/optional VMAF quality analysis (<code>Quality Check</code> with <code>scale2ref</code>/<code>setsar=1</code> normalization), and bounded parallel batch encoding (<code>1–4</code> CPU / <code>1–2</code> GPU workers).
+          </p>
+          <div class="mf-actions">
+            <a class="mf-btn mf-btn-secondary" href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.4.0">Get the v0.4.0 archive</a>
+            <a class="mf-text-link" href={withBase('/roadmap/')}>View Roadmap →</a>
+          </div>
+        </article>
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;">
-          <span class="mf-badge mf-badge-warning">Known Limitations</span>
-        </div>
-        <h3>Current Platform &amp; Signing Notes</h3>
-        <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
-          <li style="margin-bottom: 0.4rem;">
-            <strong>Unsigned Windows Binaries:</strong> Release <code>.exe</code> files are not Authenticode-signed; Windows SmartScreen may show an <em>Unknown publisher</em> prompt. Always verify against <code>SHA256SUMS.txt</code>.
-          </li>
-          <li style="margin-bottom: 0.4rem;">
-            <strong>Supported Platforms:</strong> Windows x64 is verified and distributed. macOS and Linux desktop packages are not yet verified or distributed.
-          </li>
-          <li>
-            <strong>Local FFmpeg Required:</strong> MediaForge Studio orchestrates your local <code>ffmpeg</code>, <code>ffprobe</code>, and <code>ffplay</code> installation.
-          </li>
-        </ul>
-      </article>
-    </div>
-  </section>
+        <article class="mf-bulletin-story">
+          <div class="mf-bulletin-meta">
+            <span class="mf-badge mf-badge-success">Published Release · 2026-12-06</span>
+            <span class="mf-badge mf-badge-info">v0.3.0</span>
+          </div>
+          <h3>MediaForge Studio v0.3.0 — Visual Media Editing</h3>
+          <p style="margin-bottom: 0.85rem;">
+            <strong>v0.3.0</strong> is now published on{' '}
+            <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">
+              GitHub Releases
+            </a>{' '}
+            with an integrated <code>mediaforge-media:</code> preview player and FFplay fallback, interactive timeline &amp; In/Out trimming, draggable visual crop &amp; rotate/flip transforms, audio track/volume/fade/waveform/thumbnail controls, and dot-normalized <code>SHA256SUMS.txt</code> + CycloneDX SBOM (including <code>electron@45.6.1</code>).
+          </p>
+          <div class="mf-actions">
+            <a class="mf-btn mf-btn-primary" href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.3.0">Get the v0.3.0 archive</a>
+            <a class="mf-btn mf-btn-secondary" href={withBase('/roadmap/')}>View Roadmap</a>
+          </div>
+        </article>
+
+        <article class="mf-bulletin-story mf-bulletin-wide">
+          <div class="mf-bulletin-meta">
+            <span class="mf-badge mf-badge-success">Published Release · 2026-12-05</span>
+            <span class="mf-badge mf-badge-info">v0.2.0</span>
+          </div>
+          <h3>MediaForge Studio v0.2.0 Released</h3>
+          <p style="margin-bottom: 1rem;">
+            <strong>v0.2.0</strong> is now available on{' '}
+            <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">
+              GitHub Releases
+            </a>{' '}
+            with Windows x64 NSIS installer and portable executables, SHA-256 checksums, and a CycloneDX 1.5 SBOM. Key capabilities include:
+          </p>
+          <ul style="margin: 0 0 1.25rem 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
+            <li style="margin-bottom: 0.4rem;">
+              <strong>Advanced Media Inspector &amp; Tracked Previews:</strong> Pixel format, bit depth, color primaries/transfer/space/range, confirmed vs. inferred HDR indicators, chapters, sanitized tags, metadata provenance, JSON/text report export, and <code>ffplay</code> previews capped at 2 concurrent windows.
+            </li>
+            <li style="margin-bottom: 0.4rem;">
+              <strong>Target-Size Compression Assistant:</strong> Deterministic 1-pass and sequential 2-pass MB/GB bitrate planning across H.264, H.265, and AV1 (CPU and hardware encoders where detected), with audio/container overhead budgeting and post-run <code>ffprobe</code> size verification.
+            </li>
+            <li style="margin-bottom: 0.4rem;">
+              <strong>33 Categorized Recipes &amp; Custom Saved Presets:</strong> Searchable library across 8 workflow categories with runtime compatibility badges, plus schema-validated JSON preset bundle import/export.
+            </li>
+            <li style="margin-bottom: 0.4rem;">
+              <strong>Persistent Batch Queue, Processing History &amp; Offline Error Explanations:</strong> Restart-safe queue recovery without auto-executing FFmpeg, JSON/TXT/CSV history export, plain-language error diagnostics, keyboard shortcuts (<code>Ctrl+1</code>–<code>Ctrl+4</code>, <code>/</code>, <code>Escape</code>), and ARIA accessibility.
+            </li>
+          </ul>
+          <div class="mf-actions">
+            <a class="mf-btn mf-btn-primary" href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0">Get the v0.2.0 archive</a>
+            <a class="mf-btn mf-btn-secondary" href={withBase('/changelog/')}>Read Full Changelog</a>
+          </div>
+        </article>
+
+        <article class="mf-bulletin-story">
+          <div class="mf-bulletin-meta">
+            <span class="mf-badge mf-badge-success">Security &amp; Reliability</span>
+            <span class="mf-badge mf-badge-info">R8 – R12-A</span>
+          </div>
+          <h3>Security Hardening &amp; Release Artifact Stabilization</h3>
+          <p style="margin-bottom: 0.75rem;">
+            Every IPC handler in the Electron main process is wrapped with runtime sender-frame and schema validation (<code>ipcValidator.ts</code>), paired with canonical path and symlink checks (<code>pathSafety.ts</code>), <code>-n</code> overwrite protection by default, and <code>shell: false</code> process spawning.
+          </p>
+          <p style="margin: 0;">
+            Post-release stabilization on the repository also aligned local installer/portable <code>artifactName</code> templates with GitHub Release asset filenames for automated <code>SHA256SUMS.txt</code> verification, ensured bundled <code>electron</code> is included in generated CycloneDX SBOMs, and documented Windows SmartScreen verification in{' '}
+            <a href="https://github.com/okhan02/MediaForge-Studio/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">
+              SECURITY.md
+            </a>.
+          </p>
+        </article>
+
+        <article class="mf-bulletin-story">
+          <div class="mf-bulletin-meta">
+            <span class="mf-badge mf-badge-warning">Known Limitations</span>
+          </div>
+          <h3>Current Platform &amp; Signing Notes</h3>
+          <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
+            <li style="margin-bottom: 0.4rem;">
+              <strong>Unsigned Windows Binaries:</strong> Release <code>.exe</code> files are not Authenticode-signed; Windows SmartScreen may show an <em>Unknown publisher</em> prompt. Always verify against <code>SHA256SUMS.txt</code>.
+            </li>
+            <li style="margin-bottom: 0.4rem;">
+              <strong>Supported Platforms:</strong> Windows x64 is verified and distributed. macOS and Linux desktop packages are not yet verified or distributed.
+            </li>
+            <li>
+              <strong>Local FFmpeg Required:</strong> MediaForge Studio orchestrates your local <code>ffmpeg</code>, <code>ffprobe</code>, and <code>ffplay</code> installation.
+            </li>
+          </ul>
+        </article>
+
+        <article class="mf-bulletin-story mf-bulletin-wide">
+          <div class="mf-bulletin-meta">
+            <span class="mf-badge mf-badge-info">Documentation &amp; Walkthrough</span>
+            <span class="mf-badge mf-badge-success">R12-B / R12-C</span>
+          </div>
+          <h3>Architecture Diagrams, Screenshots &amp; Interactive Walkthrough</h3>
+          <p style="margin-bottom: 1rem;">
+            The repository now includes editable{' '}
+            <a href="https://github.com/okhan02/MediaForge-Studio/blob/main/docs/diagrams/architecture/README.md" target="_blank" rel="noopener noreferrer">
+              Architecture Diagrams
+            </a>{' '}
+            and{' '}
+            <a href="https://github.com/okhan02/MediaForge-Studio/blob/main/docs/diagrams/workflows/README.md" target="_blank" rel="noopener noreferrer">
+              Workflow Diagrams
+            </a>{' '}
+            grounded in the <code>v0.2.0</code> codebase, alongside verified desktop screenshots and a recorded walkthrough:
+          </p>
+          <div class="mf-banner-card mf-news-video" style="max-width: 820px;">
+            <video controls muted playsinline preload="none" width="960" height="600"
+              poster={withBase('/assets/workflow/workbench-demo-poster.webp')}
+              aria-label="Silent MediaForge Studio v0.2.0 workflow walkthrough">
+              <source src={withBase('/assets/workflow/workbench-v0.2.0.mp4')} type="video/mp4" />
+              <a href={withBase('/assets/workflow/workbench-v0.2.0.mp4')}>Download the MP4 walkthrough</a>
+            </video>
+            <div class="mf-banner-caption">
+              <span>MediaForge Studio v0.2.0 Desktop Walkthrough</span>
+              <span>Captured from live Electron + FFmpeg 9.0.2</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
 </SiteLayout>

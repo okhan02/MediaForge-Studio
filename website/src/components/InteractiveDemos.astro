@@ -273,6 +273,7 @@ import { DEMO_OPERATIONS } from '../demos/commandPreviewSim';
 </style>
 
 <script>
+  import { animate } from 'motion';
   import {
     buildDemoCommand,
     type DemoOperationId,
@@ -309,7 +310,12 @@ import { DEMO_OPERATIONS } from '../demos/commandPreviewSim';
       simulateCollision: Boolean(collisionEl?.checked),
     });
 
+    const changed = cmdOutputEl.textContent !== result.command;
     cmdOutputEl.textContent = result.command;
+    const terminal = cmdOutputEl.closest('pre');
+    if (changed && terminal && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      animate(terminal, { opacity: [.7, 1] }, { duration: .24 });
+    }
     outPathEl.textContent = result.outputPath;
 
     if (result.warning) {

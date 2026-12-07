@@ -30,10 +30,16 @@
       "statusLabel": "Published (2026-12-06)"
     },
     {
-      "milestone": "v0.5.0 – v1.0.0",
-      "focus": "Node-based visual FFmpeg workflows, watch folders, toolkit knowledge center, mature v1.0.0",
+      "milestone": "v0.5.0",
+      "focus": "Node-based visual FFmpeg workflow engine & loop-safe watch folders",
+      "statusBadge": "published",
+      "statusLabel": "Published (2026-12-07)"
+    },
+    {
+      "milestone": "v0.6.0 – v1.0.0",
+      "focus": "Toolkit knowledge center, optional AI integrations, mature v1.0.0",
       "statusBadge": "planned",
-      "statusLabel": "Next Planned (v0.5.0)"
+      "statusLabel": "Next Planned (v0.6.0)"
     }
   ]
 }

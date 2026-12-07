@@ -1,107 +1,89 @@
+
 ---
 import { NAV_ITEMS, withBase } from '../data/navigation';
 import ThemeToggle from './ThemeToggle.astro';
+import '../styles/home-header.css';
 
-interface Props {
-  currentPath?: string;
-}
-
-const { currentPath = Astro.url.pathname } = Astro.props;
-
-function isActive(href: string, external?: boolean): boolean {
-  if (external) return false;
-  const target = withBase(href);
-  if (href === '/') {
-    return currentPath === target || currentPath === target.slice(0, -1);
-  }
-  return currentPath.startsWith(target);
-}
+interface Props { docs?: boolean; home?: boolean }
+const { docs = false, home = false } = Astro.props;
+const primary = ['Features', 'Downloads', 'Documentation', 'Guides', 'Roadmap']
+  .map((name) => NAV_ITEMS.find((item) => item.label === name)!);
+const secondary = ['Demos', 'Changelog', 'News', 'Community']
+  .map((name) => NAV_ITEMS.find((item) => item.label === name)!);
+const descriptions: Record<string, string> = {
+  Demos: 'Try the command and bitrate tools',
+  Changelog: 'Browse changes by version',
+  News: 'Read project and release updates',
+  Community: 'Contribute or get help',
+};
+const current = (href: string) => !href.includes('://') && (
+  href === '/' ? home : Astro.url.pathname.startsWith(withBase(href))
+);
+const github = NAV_ITEMS.find((item) => item.label === 'GitHub')!;
 ---
-
-<header class="mf-header">
+<div class:list={['mf-header', { 'mf-header-docs': docs, 'mf-header-home': home }]} data-mf-header>
   <div class="mf-header-inner">
-    <a class="mf-brand" href={withBase('/')}>
+    <a class="mf-brand" href={withBase('/')} aria-current={current('/') ? 'page' : undefined}>
       <span class="mf-brand-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="6 3 20 12 6 21 6 3"></polygon>
-        </svg>
+        {home ? (
+          <svg viewBox="0 0 30 20" fill="currentColor" shape-rendering="crispEdges">
+            <path d="M1 0h28v1h1v18h-1v1H1v-1H0V1h1zm1 2v2h2V2zm4 0v2h3V2zm5 0v2h3V2zm5 0v2h3V2zm5 0v2h3V2zm5 0v2h2V2zM3 6v8h24V6zM2 16v2h2v-2zm4 0v2h3v-2zm5 0v2h3v-2zm5 0v2h3v-2zm5 0v2h3v-2zm5 0v2h2v-2z" fill-rule="evenodd"/>
+            <path class="mf-home-film-play" d="M12 7h2v1h2v1h2v2h-2v1h-2v1h-2z"/>
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 9h16M9 5l2 4m3-4 2 4m-6 3 5 3-5 3z"/></svg>
+        )}
       </span>
-      <span>MediaForge Studio</span>
+      <span>MediaForge<span class="mf-brand-studio"> Studio</span></span>
     </a>
-
-    <nav class="mf-nav-desktop" aria-label="Primary navigation">
-      {
-        NAV_ITEMS.map((item) => (
-          <a
-            href={withBase(item.href)}
-            class:list={['mf-nav-link', { active: isActive(item.href, item.external) }]}
-            target={item.external ? '_blank' : undefined}
-            rel={item.external ? 'noopener noreferrer' : undefined}
-          >
-            {item.label}
+    <nav class="mf-site-nav" aria-label="Site navigation">
+      <div class="mf-nav-desktop">
+        {primary.map((item) => (
+          <a class="mf-nav-link mf-nav-primary" href={withBase(item.href)} aria-current={current(item.href) ? 'page' : undefined}>
+            {item.label === 'Documentation' ? 'Docs' : item.label}
           </a>
-        ))
-      }
-    </nav>
-
-    <ThemeToggle />
-
-    <button
-      type="button"
-      class="mf-menu-toggle"
-      aria-expanded="false"
-      aria-controls="mf-mobile-drawer"
-      aria-label="Toggle navigation menu"
-      id="mf-menu-toggle"
-    >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="6" x2="21" y2="6"></line>
-        <line x1="3" y1="12" x2="21" y2="12"></line>
-        <line x1="3" y1="18" x2="21" y2="18"></line>
-      </svg>
-    </button>
-  </div>
-
-  <nav id="mf-mobile-drawer" class="mf-mobile-drawer" aria-label="Mobile navigation">
-    {
-      NAV_ITEMS.map((item) => (
-        <a
-          href={withBase(item.href)}
-          class:list={['mf-nav-link', { active: isActive(item.href, item.external) }]}
-          target={item.external ? '_blank' : undefined}
-          rel={item.external ? 'noopener noreferrer' : undefined}
-        >
-          {item.label}
+        ))}
+        <details data-mf-menu data-current-group={secondary.some((item) => current(item.href)) ? '' : undefined}>
+          <summary>More</summary>
+          <div class="mf-nav-flyout">
+            {secondary.map((item) => (
+              <a class="mf-nav-link" href={withBase(item.href)} aria-current={current(item.href) ? 'page' : undefined}>
+                <span>{item.label}<small>{descriptions[item.label]}</small></span>
+              </a>
+            ))}
+            {home && <a class="mf-nav-link" href={github.href}>GitHub repository</a>}
+          </div>
+        </details>
+      </div>
+      <div class="mf-nav-end">
+        <slot />
+        {!home && <a class="mf-icon-button" href={github.href} aria-label="GitHub repository" title="GitHub repository">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.87c-2.78.6-3.37-1.18-3.37-1.18-.46-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.84.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+        </a>}
+        <ThemeToggle />
+        <a class="mf-btn mf-btn-primary mf-nav-download" href={withBase('/downloads/')} aria-current={current('/downloads/') ? 'page' : undefined}>
+          {home ? (
+            <>
+              <svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 1h2v7h2V6h2v2h-2v2H9v2H7v-2H5V8H3V6h2v2h2zM1 11h2v2h10v-2h2v4H1z"/></svg>
+              <span class="mf-home-download-label">Download</span>
+            </>
+          ) : <>Download <span aria-hidden="true">↓</span></>}
         </a>
-      ))
-    }
-  </nav>
-</header>
-
+        <details class="mf-nav-mobile" data-mf-menu>
+          <summary aria-label="Site menu">
+            {home && <span class="mf-home-menu-label">Menu</span>}
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h16M4 16h16" /></svg>
+          </summary>
+          <div class="mf-nav-flyout">
+            {NAV_ITEMS.map((item) => (
+              <a class="mf-nav-link" href={withBase(item.href)} aria-current={current(item.href) ? 'page' : undefined}>{item.label}</a>
+            ))}
+          </div>
+        </details>
+      </div>
+    </nav>
+  </div>
+</div>
 <script>
-  const toggle = document.getElementById('mf-menu-toggle');
-  const drawer = document.getElementById('mf-mobile-drawer');
-  if (toggle && drawer) {
-    const setOpen = (open: boolean) => {
-      toggle.setAttribute('aria-expanded', String(open));
-      drawer.classList.toggle('open', open);
-    };
-
-    toggle.addEventListener('click', () => {
-      const expanded = toggle.getAttribute('aria-expanded') === 'true';
-      const next = !expanded;
-      setOpen(next);
-      if (next) {
-        const firstLink = drawer.querySelector('a') as HTMLAnchorElement | null;
-        firstLink?.focus();
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
-        setOpen(false);
-        toggle.focus();
-      }
-    });
-  }
+  import '../ui/siteMotion';
 </script>

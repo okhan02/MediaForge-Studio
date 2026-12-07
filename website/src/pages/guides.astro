@@ -1,14 +1,19 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import WorkflowPipeline from '../components/WorkflowPipeline.astro';
 import { withBase } from '../data/navigation';
+import '../styles/home-showcase.css';
 ---
 
 <SiteLayout
   title="Guides — MediaForge Studio"
-  description="Practical MediaForge Studio guides for v0.4.0 benchmarking, quality analysis, parallel encoding, media inspection, recipes, and safe batch processing."
+  description="Practical MediaForge Studio guides for benchmarking, quality analysis, parallel encoding, media inspection, recipes, and safe batch processing."
 >
-  <section class="mf-page-header">
+  <section class="mf-page-header guide-masthead">
+    <AmbientScene variant="stream" />
     <div class="mf-page-header-inner">
+      <p class="mf-kicker">Media workbench // field manual</p>
       <h1>Guides</h1>
       <p>
         Step-by-step walkthroughs grounded in MediaForge Studio's actual desktop implementation.
@@ -16,48 +21,67 @@ import { withBase } from '../data/navigation';
     </div>
   </section>
 
-  <section class="mf-container">
-    <div class="mf-grid-3">
-      <article class="mf-card">
-        <h3>Media Inspector &amp; FFplay Preview</h3>
-        <p style="margin-bottom: 1rem;">
-          Inspect container/stream metadata, pixel format, bit depth, HDR indicators, chapters, provenance, export JSON/text reports, and launch tracked <code>ffplay</code> previews (max 2 concurrent).
-        </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/media-inspector/')}>Read Guide</a>
-      </article>
+  <div class="mf-container guide-workflow">
+    <section class="guide-console" aria-labelledby="guide-console-title">
+      <h2 class="mf-section-title" id="guide-console-title">Walk through a job.</h2>
+      <p class="mf-section-subtitle">Choose a stage to see what to check before moving on.</p>
+      <WorkflowPipeline />
+    </section>
+    <section class="guide-path" aria-labelledby="guide-path-title">
+      <h2 class="mf-section-title" id="guide-path-title">Follow a workflow</h2>
+      <ol class="guide-steps" role="list">
+        <li class="mf-card">
+          <h3>Getting Started &amp; Prerequisites</h3>
+          <p>Install FFmpeg/FFprobe/FFplay, choose the Windows installer or portable executable, or build and run from source.</p>
+          <a class="mf-btn mf-btn-primary" href={withBase('/docs/getting-started/')}>Getting Started</a>
+        </li>
 
-      <article class="mf-card">
-        <h3>Recipe Library &amp; Custom Presets</h3>
-        <p style="margin-bottom: 1rem;">
-          Browse 33 curated recipes across 8 categories with runtime compatibility badges, and save, rename, or import/export schema-validated JSON preset bundles.
-        </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/recipes-and-presets/')}>Read Guide</a>
-      </article>
+        <li class="mf-card">
+          <h3>Media Inspector &amp; FFplay Preview</h3>
+          <p style="margin-bottom: 1rem;">
+            Inspect container/stream metadata, pixel format, bit depth, HDR indicators, chapters, provenance, export JSON/text reports, and launch tracked <code>ffplay</code> previews (max 2 concurrent).
+          </p>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/media-inspector/')}>Read the Inspector guide</a>
+        </li>
 
-      <article class="mf-card">
-        <h3>Operation Builder &amp; Compression</h3>
-        <p style="margin-bottom: 1rem;">
-          Configure encoders and filters, target-size compression, SSIM/PSNR/optional VMAF quality comparisons, and review live PowerShell/Bash previews.
-        </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/operation-builder/')}>Read Guide</a>
-      </article>
+        <li class="mf-card">
+          <h3>Recipe Library &amp; Custom Presets</h3>
+          <p style="margin-bottom: 1rem;">
+            Browse 33 curated recipes across 8 categories with runtime compatibility badges, and save, rename, or import/export schema-validated JSON preset bundles.
+          </p>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/recipes-and-presets/')}>Read the Recipes guide</a>
+        </li>
 
-      <article class="mf-card">
-        <h3>Batch Queue &amp; Processing History</h3>
-        <p style="margin-bottom: 1rem;">
-          Set bounded concurrency (up to 4 CPU or 2 hardware workers), monitor <code>-progress pipe:1</code>, recover interrupted jobs safely, and export JSON/TXT/CSV history reports.
-        </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/batch-queue-and-history/')}>Read Guide</a>
-      </article>
+        <li class="mf-card">
+          <h3>Operation Builder &amp; Compression</h3>
+          <p style="margin-bottom: 1rem;">
+            Configure encoders and filters, target-size compression, SSIM/PSNR/optional VMAF quality comparisons, and review live PowerShell/Bash previews.
+          </p>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/operation-builder/')}>Read the Operation Builder guide</a>
+        </li>
 
-      <article class="mf-card">
-        <h3>Safety &amp; Security Model</h3>
-        <p style="margin-bottom: 1rem;">
-          Understand default <code>-n</code> overwrite protection, collision suffixing, the explicit execution gate, canonical path safety, IPC validation, and Electron sandboxing.
-        </p>
-        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/safety-and-security/')}>Read Guide</a>
-      </article>
+        <li class="mf-card">
+          <h3>Safety &amp; Security Model</h3>
+          <p style="margin-bottom: 1rem;">
+            Understand default <code>-n</code> overwrite protection, collision suffixing, the explicit execution gate, canonical path safety, IPC validation, and Electron sandboxing.
+          </p>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/safety-and-security/')}>Read the Safety guide</a>
+        </li>
 
+        <li class="mf-card">
+          <h3>Batch Queue &amp; Processing History</h3>
+          <p style="margin-bottom: 1rem;">
+            Set bounded concurrency (up to 4 CPU or 2 hardware workers), monitor <code>-progress pipe:1</code>, recover interrupted jobs safely, and export JSON/TXT/CSV history reports.
+          </p>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/batch-queue-and-history/')}>Read the Batch Queue guide</a>
+        </li>
+      </ol>
+    </section>
+  </div>
+
+  <section class="mf-container guide-practice" aria-labelledby="guide-practice-title">
+    <h2 class="mf-section-title" id="guide-practice-title">Practice and benchmarks</h2>
+    <div class="mf-grid-2">
       <article class="mf-card">
         <h3>Interactive Browser Demos</h3>
         <p style="margin-bottom: 1rem;">
@@ -72,13 +96,63 @@ import { withBase } from '../data/navigation';
         <a class="mf-btn mf-btn-secondary" href={withBase('/docs/features/')}>Read Feature Details</a>
       </article>
 
-      <article class="mf-card">
-        <h3>Getting Started &amp; Prerequisites</h3>
-        <p style="margin-bottom: 1rem;">
-          Install FFmpeg/FFprobe/FFplay, download the Windows v0.4.0 installer or portable executable, or build and run from source.
-        </p>
-        <a class="mf-btn mf-btn-primary" href={withBase('/docs/getting-started/')}>Getting Started</a>
-      </article>
     </div>
   </section>
 </SiteLayout>
+
+<style>
+  .guide-masthead .mf-kicker { margin-bottom: .7rem; }
+  .guide-workflow {
+    display: grid;
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+    align-items: start;
+    gap: clamp(2rem, 5vw, 4.8rem);
+  }
+  .guide-console {
+    background: var(--mf-bg-elevated);
+    border: 1px solid var(--mf-border-control);
+    border-top: 3px solid var(--mf-accent);
+    padding: clamp(.85rem, 2vw, 1.5rem);
+    box-shadow: var(--mf-shadow);
+  }
+  .guide-console .mf-section-title { font-size: clamp(1.65rem, 3.4vw, 2.85rem); }
+  .guide-steps {
+    position: relative;
+    display: grid;
+    gap: .9rem;
+    padding-inline-start: 2.75rem;
+    margin: 1.2rem 0 0;
+    list-style: none;
+    counter-reset: guide-step;
+  }
+  .guide-steps::before {
+    position: absolute;
+    content: '';
+    inset: 1.35rem auto 1.35rem .9rem;
+    width: 2px;
+    background: repeating-linear-gradient(to bottom, var(--mf-accent) 0 4px, transparent 4px 8px);
+  }
+  .guide-steps > li { position: relative; counter-increment: guide-step; border-inline-start: 2px solid var(--mf-accent); }
+  .guide-steps > li::before {
+    position: absolute;
+    inset: .8rem auto auto -2.75rem;
+    content: counter(guide-step, decimal-leading-zero);
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border: 1px solid var(--mf-accent);
+    background: var(--mf-bg-app);
+    color: var(--mf-accent-light);
+    font: 700 .82rem var(--mf-font-mono);
+  }
+  .guide-steps h3 { margin-top: 0; }
+  .guide-practice { margin-top: clamp(2rem, 6vw, 4rem); }
+  .guide-practice article { border-top: 2px solid var(--mf-accent); }
+  @media (max-width: 52rem) {
+    .guide-workflow { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+<script>
+  import '../demos/homeMotion';
+</script>

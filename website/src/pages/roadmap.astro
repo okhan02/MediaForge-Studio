@@ -1,82 +1,113 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { renderInlineMarkdownHtml } from '../data/changelog';
 import { getRoadmapCatalog } from '../data/roadmap';
+import { getLatestPublishedRelease } from '../data/releases';
+import { withBase } from '../data/navigation';
+import '../styles/release-pages.css';
 
 const catalog = getRoadmapCatalog();
+const latest = getLatestPublishedRelease();
 
 function badgeClass(status: string): string {
   if (status === 'published') return 'mf-badge-success';
   if (status === 'in-development') return 'mf-badge-info';
   return 'mf-badge-warning';
 }
+
+const milestones = [
+  {
+    milestone: 'v0.1.0',
+    focus: 'Initial public release: Media Inspector, 11 starter recipes, Operation Builder, Command Preview, Batch Queue, Windows NSIS and portable.',
+    statusBadge: 'published',
+    statusLabel: 'Published (2026-12-04)',
+  },
+  ...catalog.milestones.filter((item) => item.milestone.toLowerCase() !== 'v0.1.0'),
+];
+const published = milestones.filter((item) => item.statusBadge === 'published');
+const planned = milestones.filter((item) => item.statusBadge === 'planned' && !/^released\b/i.test(item.statusLabel));
+const history = milestones.filter((item) => !published.includes(item) && !planned.includes(item));
+const latestMilestone = published.find((item) => item.milestone.replaceAll('`', '') === latest?.tagName);
+const baseline = catalog.baseline.map((entry, index) => {
+  const match = entry.match(/^\*\*(.+?):\*\*\s*(.*)$/s);
+  return { title: match?.[1] ?? `Milestone ${index + 1}`, detail: match?.[2] ?? entry };
+});
 ---
 
 <SiteLayout
   title="Roadmap — MediaForge Studio"
-  description="MediaForge Studio product roadmap synced from ROADMAP.md, covering published v0.1.0–v0.4.0 releases and planned v0.5.0–v1.0.0 milestones."
+  description="Follow MediaForge Studio from its first published release through upcoming product milestones."
 >
   <section class="mf-page-header">
+    <AmbientScene variant="pipeline" />
     <div class="mf-page-header-inner">
       <h1>Roadmap</h1>
       <p>
-        Published releases (v0.1.0–v0.4.0) and planned v0.5.0–v1.0.0 direction.
+        Follow the product from its first release through the work planned next.
       </p>
     </div>
   </section>
 
-  <section class="mf-container">
-    <div class="mf-callout">
-      <strong>Published vs. Planned:</strong> <strong>v0.1.0</strong>–<strong>v0.4.0</strong> are published releases. Items marked <em>Next Planned Release</em> or <em>Planned</em> (<code>v0.5.0</code>–<code>v1.0.0</code>) are not yet implemented.
-    </div>
-
-    <div class="mf-table-wrap" style="margin-top: 1.5rem;">
-      <table class="mf-table">
-        <thead>
-          <tr>
-            <th>Milestone / Version</th>
-            <th>Focus</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>v0.1.0</strong></td>
-            <td>Initial public release: Media Inspector, 11 starter recipes, Operation Builder, Command Preview, Batch Queue, Windows NSIS &amp; portable</td>
-            <td><span class="mf-badge mf-badge-success">Published (2026-12-04)</span></td>
-          </tr>
-          {catalog.milestones
-            .filter((m) => m.milestone.toLowerCase() !== 'v0.1.0')
-            .map((item) => (
-              <tr>
-                <td><strong>{item.milestone}</strong></td>
-                <td set:html={renderInlineMarkdownHtml(item.focus)} />
-                <td>
-                  <span class:list={['mf-badge', badgeClass(item.statusBadge)]}>
-                    {item.statusLabel}
-                  </span>
-                </td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
-
-    {catalog.baseline.length > 0 && (
-      <div style="margin-top: 2.25rem;">
-        <h2 class="mf-section-title">Current Release &amp; Baseline</h2>
-        <div class="mf-card">
-          <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
-            {catalog.baseline.map((entry) => (
-              <li style="margin-bottom: 0.45rem;" set:html={renderInlineMarkdownHtml(entry)} />
-            ))}
-          </ul>
+  <div class="mf-container mf-milestone-map">
+    {latest && latestMilestone && (
+      <section class="mf-roadmap-current" aria-labelledby="roadmap-current-title">
+        <div>
+          <span class="mf-badge mf-badge-success">Latest published release</span>
+          <h2 id="roadmap-current-title">{latest.tagName}</h2>
         </div>
-      </div>
+        <p set:html={renderInlineMarkdownHtml(latestMilestone.focus)} />
+        <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Get {latest.tagName} ↓</a>
+      </section>
     )}
 
-    <p style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--mf-text-muted);">
+    <div class="mf-route-map" aria-label="Product milestones">
+      {[{ heading: 'Published releases', items: published }, { heading: 'Planned milestones', items: planned }].filter((group) => group.items.length).map(({ heading, items }) => (
+        <section class="mf-route-section">
+          <h2>{heading}</h2>
+          <ol>
+            {items.map((item) => (
+              <li class="mf-route-node">
+                <h3 set:html={renderInlineMarkdownHtml(item.milestone)} />
+                <span class:list={['mf-badge', badgeClass(item.statusBadge)]} set:html={renderInlineMarkdownHtml(item.statusLabel)} />
+                <p set:html={renderInlineMarkdownHtml(item.focus)} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+
+    {(baseline.length > 0 || history.length > 0) && (
+      <section class="mf-map-archive" aria-labelledby="roadmap-archive-title">
+        <h2 id="roadmap-archive-title">Milestone archive</h2>
+        {history.length > 0 && (
+          <details class="mf-note" data-mf-disclosure>
+            <summary>Development history</summary>
+            <ul class="mf-disclosure-content">
+              {history.map((item) => (
+                <li>
+                  <strong set:html={renderInlineMarkdownHtml(item.milestone)} />
+                  <span set:html={renderInlineMarkdownHtml(item.statusLabel.split(' (unreleased')[0])} />
+                  <p set:html={renderInlineMarkdownHtml(item.focus)} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <div class="mf-map-archive-grid">
+          {baseline.map(({ title, detail }) => (
+            <details class="mf-note" data-mf-disclosure>
+              <summary><span set:html={renderInlineMarkdownHtml(title)} /></summary>
+              <div class="mf-disclosure-content" set:html={renderInlineMarkdownHtml(detail)} />
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <p class="mf-release-source">
       Roadmap data source: <code>{catalog.source}</code>.
     </p>
-  </section>
+  </div>
 </SiteLayout>

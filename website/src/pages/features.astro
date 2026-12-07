@@ -1,120 +1,235 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
+import QualityShowcase from '../components/QualityShowcase.astro';
+import WorkbenchShowcase from '../components/WorkbenchShowcase.astro';
 import { withBase } from '../data/navigation';
+import { getReleasesCatalog } from '../data/releases';
+import '../styles/home-showcase.css';
+
+const workflowRelease = getReleasesCatalog().releases.find((release) => release.tagName === 'v0.5.0' && !release.prerelease);
 ---
 
 <SiteLayout
   title="Features — MediaForge Studio"
-  description="Explore MediaForge Studio v0.4.0: synthetic encoder benchmarks, SSIM/PSNR/VMAF quality analysis, controlled parallel encoding, and its safety-first media workflow."
+  description="Explore MediaForge Studio’s synthetic encoder benchmarks, SSIM/PSNR/VMAF quality analysis, controlled parallel encoding, and safety-first media workflow."
 >
-  <section class="mf-page-header">
+  <section class="mf-page-header feature-masthead">
+    <AmbientScene variant="matrix" />
     <div class="mf-page-header-inner">
-      <h1>Features</h1>
-      <p>
-        Every tool in MediaForge Studio pairs visual configuration with transparent, validated FFmpeg commands.
-      </p>
+      <div class="feature-brief">
+        <p class="mf-kicker">Media workbench // control room</p>
+        <h1>Features</h1>
+        <p>Every tool in MediaForge Studio pairs visual configuration with transparent, validated FFmpeg commands.</p>
+      </div>
+      <nav class="feature-directory" aria-label="Features on this page">
+        <a href="#quality-monitor"><span aria-hidden="true"></span> Quality monitor</a>
+        <a href="#workflow-controls"><span aria-hidden="true"></span> Workflow controls</a>
+        <a href="#desktop-gallery"><span aria-hidden="true"></span> Desktop gallery</a>
+      </nav>
     </div>
   </section>
 
   <section class="mf-container">
-    <div class="mf-callout" style="margin-bottom: 1.5rem;">
-      <strong>v0.4.0 is available:</strong> Hardware probing and synthetic encoder benchmarks, SSIM/PSNR/optional VMAF quality checks, and bounded parallel encoding. The next milestone, v0.5.0 node-based workflows and watch folders, is planned.
+    <div class="feature-display" id="quality-monitor" data-mf-reveal>
+      <p class="feature-channel"><span aria-hidden="true"></span> A/B monitor</p>
+      <h2 class="mf-section-title">See what compression changes.</h2>
+      <p class="mf-section-subtitle">Drag across the sample, switch between frames, or zoom in to inspect fine detail.</p>
+      <QualityShowcase />
     </div>
-    <div class="mf-grid-3" style="margin-bottom: 2rem;">
-      <article class="mf-card"><span class="mf-badge mf-badge-success">v0.4.0</span><h2>Hardware Probe &amp; Synthetic Benchmarking</h2><p>Detect supported hardware encoders and benchmark them against in-memory synthetic video. The benchmark uses <code>testsrc2</code> and a null output, so it does not read or write user media files.</p><a href={withBase('/docs/features/')}>Feature and architecture details →</a></article>
-      <article class="mf-card"><span class="mf-badge mf-badge-success">v0.4.0</span><h2>Media Quality Analysis</h2><p>Compare media with built-in SSIM and PSNR metrics, plus optional VMAF when supported by the local FFmpeg build. Inputs are normalized for resolution and sample aspect ratio.</p><a href={withBase('/docs/guides/operation-builder/')}>Quality analysis guide →</a></article>
-      <article class="mf-card"><span class="mf-badge mf-badge-success">v0.4.0</span><h2>Controlled Parallel Encoding</h2><p>Set queue concurrency from one to four workers for CPU jobs and up to two for hardware encoding, within the app’s supported limits.</p><a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch queue guide →</a></article>
-    </div>
-    <div class="mf-grid-2">
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
-        <h3>Advanced Media Inspector (<code>ffprobe</code>)</h3>
-        <p style="margin-bottom: 0.85rem;">
-          Drag-and-drop or browse media files to inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space, confirmed vs. inferred HDR indicators, chapters, tags, provenance tracking, JSON/text report export, and tracked playback via <code>ffplay</code>.
-        </p>
-        <a href={withBase('/docs/guides/media-inspector/')}>Media Inspector Guide →</a>
-      </article>
+    <div class="feature-surface" id="workflow-controls">
+      <div class="feature-surface-title">
+        <h2 class="mf-section-title">Workflow controls</h2>
+        {workflowRelease && <a class="mf-text-link" href={workflowRelease.url}>What’s new in {workflowRelease.tagName} →</a>}
+      </div>
+      <div class="feature-readouts mf-grid-3">
+        <article class="mf-card">
+          <span class="feature-glyph feature-glyph-benchmark" aria-hidden="true"></span>
+          <span class="mf-badge mf-badge-info">Introduced in v0.4.0</span>
+          <h3>Hardware Probe &amp; Synthetic Benchmarking</h3>
+          <p>Detect supported hardware encoders and benchmark them against in-memory synthetic video. The benchmark uses <code>testsrc2</code> and a null output, so it does not read or write user media files.</p>
+          <a href={withBase('/docs/features/')}>Feature and architecture details →</a>
+        </article>
+        <article class="mf-card">
+          <span class="feature-glyph feature-glyph-quality" aria-hidden="true"></span>
+          <span class="mf-badge mf-badge-info">Introduced in v0.4.0</span>
+          <h3>Media Quality Analysis</h3>
+          <p>Compare media with built-in SSIM and PSNR metrics, plus optional VMAF when supported by the local FFmpeg build. Inputs are normalized for resolution and sample aspect ratio.</p>
+          <a href={withBase('/docs/guides/operation-builder/')}>Quality analysis guide →</a>
+        </article>
+        <article class="mf-card">
+          <span class="feature-glyph feature-glyph-queue" aria-hidden="true"></span>
+          <span class="mf-badge mf-badge-info">Introduced in v0.4.0</span>
+          <h3>Controlled Parallel Encoding</h3>
+          <p>Set queue concurrency from one to four workers for CPU jobs and up to two for hardware encoding, within the app’s supported limits.</p>
+          <a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch queue guide →</a>
+        </article>
+      </div>
+      <div class="feature-modules">
+        <article class="mf-card">
+          <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
+          <h3>Advanced Media Inspector (<code>ffprobe</code>)</h3>
+          <p style="margin-bottom: 0.85rem;">
+            Drag-and-drop or browse media files to inspect container metadata, selectable video/audio/subtitle streams, pixel format, bit depth, color primaries/transfer/space, confirmed vs. inferred HDR indicators, chapters, tags, provenance tracking, JSON/text report export, and tracked playback via <code>ffplay</code>.
+          </p>
+          <a href={withBase('/docs/guides/media-inspector/')}>Media Inspector Guide →</a>
+        </article>
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
-        <h3>33 Curated Recipes Across 8 Categories</h3>
-        <p style="margin-bottom: 0.85rem;">
-          Search and filter across <strong>Remux &amp; Trim</strong>, <strong>Convert</strong>, <strong>Compression</strong>, <strong>Editing</strong>, <strong>Audio</strong>, <strong>Subtitles</strong>, <strong>Social &amp; Web</strong>, and <strong>Utilities</strong>—with runtime compatibility badges (<code>Compatible</code>, <code>Warning</code>, <code>Incompatible</code>).
-        </p>
-        <a href={withBase('/docs/guides/recipes-and-presets/')}>Recipes &amp; Presets Guide →</a>
-      </article>
+        <article class="mf-card">
+          <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
+          <h3>33 Curated Recipes Across 8 Categories</h3>
+          <p style="margin-bottom: 0.85rem;">
+            Search and filter across <strong>Remux &amp; Trim</strong>, <strong>Convert</strong>, <strong>Compression</strong>, <strong>Editing</strong>, <strong>Audio</strong>, <strong>Subtitles</strong>, <strong>Social &amp; Web</strong>, and <strong>Utilities</strong>—with runtime compatibility badges (<code>Compatible</code>, <code>Warning</code>, <code>Incompatible</code>).
+          </p>
+          <a href={withBase('/docs/guides/recipes-and-presets/')}>Recipes &amp; Presets Guide →</a>
+        </article>
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
-        <h3>Custom Saved Presets</h3>
-        <p style="margin-bottom: 0.85rem;">
-          Save Operation Builder configurations as named custom presets with descriptions, apply/rename/delete saved presets, and export or import preset bundles as schema-validated JSON files.
-        </p>
-        <a href={withBase('/docs/guides/recipes-and-presets/')}>Custom Presets Guide →</a>
-      </article>
+        <article class="mf-card">
+          <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
+          <h3>Custom Saved Presets</h3>
+          <p style="margin-bottom: 0.85rem;">
+            Save Operation Builder configurations as named custom presets with descriptions, apply/rename/delete saved presets, and export or import preset bundles as schema-validated JSON files.
+          </p>
+          <a href={withBase('/docs/guides/recipes-and-presets/')}>Custom Presets Guide →</a>
+        </article>
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
-        <h3>Operation Builder &amp; Target-Size Compression</h3>
-        <p style="margin-bottom: 0.85rem;">
-          Configure stream copy vs. re-encoding across CPU (<code>libx264</code>, <code>libx265</code>, <code>libvpx-vp9</code>, <code>libaom-av1</code>) and hardware (NVENC, QSV, AMF) encoders, scaling, trimming, speed adjustment, <code>loudnorm</code>, subtitles, plus deterministic 1-pass/2-pass target output file size (MB/GB) planning.
-        </p>
-        <a href={withBase('/docs/guides/operation-builder/')}>Operation Builder Guide →</a>
-      </article>
+        <article class="mf-card">
+          <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
+          <h3>Operation Builder &amp; Target-Size Compression</h3>
+          <p style="margin-bottom: 0.85rem;">
+            Configure stream copy vs. re-encoding across CPU (<code>libx264</code>, <code>libx265</code>, <code>libvpx-vp9</code>, <code>libaom-av1</code>) and hardware (NVENC, QSV, AMF) encoders, scaling, trimming, speed adjustment, <code>loudnorm</code>, subtitles, plus deterministic 1-pass/2-pass target output file size (MB/GB) planning.
+          </p>
+          <a href={withBase('/docs/guides/operation-builder/')}>Operation Builder Guide →</a>
+        </article>
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
-        <h3>Live PowerShell &amp; Bash Command Preview</h3>
-        <p>
-          Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for PowerShell or Bash, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
-        </p>
-      </article>
+        <article class="mf-card">
+          <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
+          <h3>Live PowerShell &amp; Bash Command Preview</h3>
+          <p>
+            Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for PowerShell or Bash, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
+          </p>
+        </article>
 
-      <article class="mf-card">
-        <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
-        <h3>Batch Queue &amp; Processing History</h3>
-        <p style="margin-bottom: 0.85rem;">
-          Run multi-file batches with configurable bounded concurrency, real-time <code>-progress pipe:1</code> telemetry, per-job cancellation, live logs, offline error explanations, and post-run <code>ffprobe</code> verification. Queued jobs persist safely across restarts without auto-executing FFmpeg, and Processing History exports JSON/Text/CSV reports.
-        </p>
-        <a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch Queue &amp; History Guide →</a>
-      </article>
-    </div>
-
-    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Desktop Screenshots (v0.2.0)</h2>
-    <p class="mf-section-subtitle">
-      Captured directly from the running MediaForge Studio v0.2.0 desktop application.
-    </p>
-    <div class="mf-grid-2">
-      <figure class="mf-banner-card" style="margin: 0;">
-        <img src={withBase('/assets/v0.2.0/01-workspace.png')} alt="MediaForge Studio main workspace showing Operation Builder and Command Preview" />
-        <figcaption class="mf-banner-caption"><span>Operation Builder &amp; Live Command Preview</span><span>v0.2.0</span></figcaption>
-      </figure>
-      <figure class="mf-banner-card" style="margin: 0;">
-        <img src={withBase('/assets/v0.2.0/02-inspector.png')} alt="Advanced Media Inspector showing FFprobe stream metadata" />
-        <figcaption class="mf-banner-caption"><span>Advanced Media Inspector</span><span>ffprobe</span></figcaption>
-      </figure>
-      <figure class="mf-banner-card" style="margin: 0;">
-        <img src={withBase('/assets/v0.2.0/03-target-size.png')} alt="Target-Size Compression Assistant planning bitrate targets" />
-        <figcaption class="mf-banner-caption"><span>Target-Size Compression Assistant</span><span>1-Pass / 2-Pass</span></figcaption>
-      </figure>
-      <figure class="mf-banner-card" style="margin: 0;">
-        <img src={withBase('/assets/v0.2.0/04-recipes.png')} alt="Categorized Recipe Library with compatibility badges" />
-        <figcaption class="mf-banner-caption"><span>Categorized Recipe Library</span><span>33 Recipes</span></figcaption>
-      </figure>
-      <figure class="mf-banner-card" style="margin: 0;">
-        <img src={withBase('/assets/v0.2.0/06-queue-processing.png')} alt="Batch Queue showing live FFmpeg encoding progress" />
-        <figcaption class="mf-banner-caption"><span>Batch Queue Live Processing</span><span>-progress pipe:1</span></figcaption>
-      </figure>
-      <figure class="mf-banner-card" style="margin: 0;">
-        <img src={withBase('/assets/v0.2.0/07-history.png')} alt="Processing History showing verified output details" />
-        <figcaption class="mf-banner-caption"><span>Processing History &amp; Export</span><span>JSON / TXT / CSV</span></figcaption>
-      </figure>
+        <article class="mf-card">
+          <div style="margin-bottom: 0.65rem;"><span class="mf-badge mf-badge-success">v0.2.0</span></div>
+          <h3>Batch Queue &amp; Processing History</h3>
+          <p style="margin-bottom: 0.85rem;">
+            Run multi-file batches with configurable bounded concurrency, real-time <code>-progress pipe:1</code> telemetry, per-job cancellation, live logs, offline error explanations, and post-run <code>ffprobe</code> verification. Queued jobs persist safely across restarts without auto-executing FFmpeg, and Processing History exports JSON/Text/CSV reports.
+          </p>
+          <a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch Queue &amp; History Guide →</a>
+        </article>
+      </div>
     </div>
 
-    <div style="margin-top: 2rem;" class="mf-actions">
-      <a class="mf-btn mf-btn-primary" href={withBase('/demos/')}>Try Interactive Demos</a>
-      <a class="mf-btn mf-btn-secondary" href={withBase('/docs/features/')}>Read Full Architecture Docs</a>
-      <a class="mf-btn mf-btn-secondary" href={withBase('/docs/safety/')}>Review Safety Guarantees</a>
+    <div class="feature-archive" id="desktop-gallery">
+      <h2 class="mf-section-title">Desktop Screenshots (v0.2.0)</h2>
+      <p class="mf-section-subtitle">
+        Captured directly from the running MediaForge Studio v0.2.0 desktop application.
+      </p>
+      <div class="feature-showcase" data-mf-reveal><WorkbenchShowcase /></div>
+      <div class="feature-contact-sheet mf-grid-3">
+        <figure class="mf-banner-card" style="margin: 0;">
+          <img src={withBase('/assets/v0.2.0/01-workspace.png')} alt="MediaForge Studio main workspace showing Operation Builder and Command Preview" />
+          <figcaption class="mf-banner-caption"><span>Operation Builder &amp; Live Command Preview</span><span>v0.2.0</span></figcaption>
+        </figure>
+        <figure class="mf-banner-card" style="margin: 0;">
+          <img src={withBase('/assets/v0.2.0/02-inspector.png')} alt="Advanced Media Inspector showing FFprobe stream metadata" />
+          <figcaption class="mf-banner-caption"><span>Advanced Media Inspector</span><span>ffprobe</span></figcaption>
+        </figure>
+        <figure class="mf-banner-card" style="margin: 0;">
+          <img src={withBase('/assets/v0.2.0/03-target-size.png')} alt="Target-Size Compression Assistant planning bitrate targets" />
+          <figcaption class="mf-banner-caption"><span>Target-Size Compression Assistant</span><span>1-Pass / 2-Pass</span></figcaption>
+        </figure>
+        <figure class="mf-banner-card" style="margin: 0;">
+          <img src={withBase('/assets/v0.2.0/04-recipes.png')} alt="Categorized Recipe Library with compatibility badges" />
+          <figcaption class="mf-banner-caption"><span>Categorized Recipe Library</span><span>33 Recipes</span></figcaption>
+        </figure>
+        <figure class="mf-banner-card" style="margin: 0;">
+          <img src={withBase('/assets/v0.2.0/06-queue-processing.png')} alt="Batch Queue showing live FFmpeg encoding progress" />
+          <figcaption class="mf-banner-caption"><span>Batch Queue Live Processing</span><span>-progress pipe:1</span></figcaption>
+        </figure>
+        <figure class="mf-banner-card" style="margin: 0;">
+          <img src={withBase('/assets/v0.2.0/07-history.png')} alt="Processing History showing verified output details" />
+          <figcaption class="mf-banner-caption"><span>Processing History &amp; Export</span><span>JSON / TXT / CSV</span></figcaption>
+        </figure>
+      </div>
+
+      <div style="margin-top: 2rem;" class="mf-actions">
+        <a class="mf-btn mf-btn-primary" href={withBase('/demos/')}>Try Interactive Demos</a>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/features/')}>Read Full Architecture Docs</a>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/safety/')}>Review Safety Guarantees</a>
+      </div>
     </div>
   </section>
 </SiteLayout>
+
+<style>
+  .feature-masthead .mf-page-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, .36fr);
+    align-items: end;
+    gap: 2rem;
+  }
+  .feature-brief .mf-kicker { margin-bottom: .7rem; }
+  .feature-directory {
+    display: grid;
+    border: 1px solid var(--mf-border-control);
+    background: var(--mf-bg-surface);
+    box-shadow: var(--mf-shadow);
+  }
+  .feature-directory a {
+    display: flex;
+    gap: .65rem;
+    align-items: center;
+    padding: .65rem .85rem;
+    min-height: 2.7rem;
+    text-decoration: none;
+  }
+  .feature-directory a + a { border-top: 1px solid var(--mf-border); }
+  .feature-directory a:hover { background: var(--mf-accent-subtle); }
+  .feature-directory span, .feature-channel span {
+    width: .45rem;
+    height: .45rem;
+    flex: none;
+    background: currentColor;
+  }
+  .feature-display, .feature-surface, .feature-archive { scroll-margin-top: 6rem; }
+  .feature-display {
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid var(--mf-border-control);
+    border-top: 3px solid var(--mf-accent);
+    background: var(--mf-bg-elevated);
+    box-shadow: var(--mf-shadow);
+  }
+  .feature-channel {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--mf-accent-light);
+    font: .78rem var(--mf-font-mono);
+    text-transform: uppercase;
+  }
+  .feature-surface, .feature-archive { margin-top: clamp(3rem, 7vw, 6rem); }
+  .feature-surface-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+  .feature-readouts { margin-top: .85rem; }
+  .feature-readouts article { border-top: 2px solid var(--mf-accent); }
+  .feature-glyph {
+    display: block;
+    width: 2rem;
+    height: 1.5rem;
+    margin-bottom: .8rem;
+    background: var(--mf-accent);
+  }
+  .feature-glyph-benchmark { clip-path: polygon(0 75%, 17% 75%, 17% 58%, 34% 58%, 34% 42%, 50% 42%, 50% 25%, 67% 25%, 67% 8%, 84% 8%, 84% 0, 100% 0, 100% 100%, 0 100%); }
+  .feature-glyph-quality { clip-path: polygon(0 12%, 48% 12%, 48% 23%, 11% 23%, 11% 77%, 48% 77%, 48% 0, 57% 0, 57% 77%, 89% 77%, 89% 23%, 57% 23%, 57% 12%, 100% 12%, 100% 88%, 57% 88%, 57% 100%, 48% 100%, 48% 88%, 0 88%); }
+  .feature-glyph-queue { clip-path: polygon(0 0, 100% 0, 100% 18%, 0 18%, 0 40%, 82% 40%, 82% 59%, 0 59%, 0 81%, 64% 81%, 64% 100%, 0 100%); }
+  .feature-modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1.5rem; border: 1px solid var(--mf-border-control); gap: 1px; background: var(--mf-border); }
+  .feature-modules article { border: 0; }
+  .feature-modules article > div { border-bottom: 1px solid var(--mf-border); padding-bottom: .55rem; }
+  .feature-contact-sheet { margin-top: 1.25rem; }
+  .feature-contact-sheet :global(.mf-banner-caption) { border-top: 1px solid var(--mf-border); flex-wrap: wrap; }
+  @media (max-width: 48rem) {
+    .feature-masthead .mf-page-header-inner, .feature-modules { grid-template-columns: minmax(0, 1fr); }
+    .feature-masthead .mf-page-header-inner { gap: 1.2rem; }
+  }
+</style>

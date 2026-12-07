@@ -1,16 +1,19 @@
 ---
 import '../styles/custom.css';
+import ThemeBoot from '../components/ThemeBoot.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { withBase } from '../data/navigation';
 
 interface Props {
   title: string;
+  home?: boolean;
   description?: string;
 }
 
 const {
   title,
+  home = false,
   description = 'Open-source, dark-mode desktop media workbench for FFmpeg, FFprobe, and FFplay with overwrite protection and live command explanations.',
 } = Astro.props;
 
@@ -31,19 +34,8 @@ const pageName = pathParts.length > 1 ? pathParts.at(-1) : 'home';
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0b0f19" />
-    <script is:inline>
-      (() => {
-        try {
-          const saved = localStorage.getItem('mf-theme');
-          const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
-          document.documentElement.dataset.theme = theme;
-          document.documentElement.style.colorScheme = theme;
-          localStorage.setItem('starlight-theme', theme);
-          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0f19' : '#f8fafc');
-        } catch {}
-      })();
-    </script>
+    <meta name="theme-color" content="#080f29" />
+    <ThemeBoot />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
 
@@ -63,7 +55,7 @@ const pageName = pathParts.length > 1 ? pathParts.at(-1) : 'home';
   </head>
   <body class="mf-body" data-page={pageName}>
     <a class="mf-skip-link" href="#main-content">Skip to main content</a>
-    <SiteHeader />
+    <SiteHeader home={home} />
     <main id="main-content" class="mf-main" tabindex="-1">
       <slot />
     </main>

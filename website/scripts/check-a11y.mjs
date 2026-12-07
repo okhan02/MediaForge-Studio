@@ -59,6 +59,9 @@ const contrastPairs = [
   ['success', 'bg-app'],
   ['success', 'bg-surface'],
   ['warning', 'bg-surface'],
+  ['secondary', 'bg-elevated'],
+  ['text-secondary', 'bg-elevated'],
+  ['accent-light', 'bg-elevated'],
 ];
 
 const themes = ['dark', 'light'];
@@ -100,6 +103,25 @@ assert.ok(htmlFiles.length > 0, 'Expected built HTML files in website/dist/');
 for (const file of htmlFiles) {
   const rel = path.relative(DIST_DIR, file).replace(/\\/g, '/');
   const html = fs.readFileSync(file, 'utf8');
+
+  assert.match(html, /data-mf-header\b/, `${rel}: missing shared navigation`);
+  assert.match(html, /data-mf-theme-toggle\b/, `${rel}: missing shared theme control`);
+  const ambientCanvases = html.match(/data-mf-scene=/g) ?? [];
+  if (rel === 'index.html') {
+    const homeScenes = html.match(/\sdata-home-scene(?=[\s=>])/g) ?? [];
+    assert.equal(homeScenes.length, 1, 'Homepage: expected one workstation scene');
+    assert.equal(ambientCanvases.length, 0, 'Homepage: unexpected generic ambient canvas');
+    const scenePauseControls = [...html.matchAll(/<button\b([^>]*\sdata-home-scene-pause(?=[\s=>])[^>]*)>([\s\S]*?)<\/button>/gi)];
+    assert.equal(scenePauseControls.length, 1, 'Homepage: expected one native scene pause button');
+    const [, toggleAttributes, toggleContents] = scenePauseControls[0];
+    assert.match(toggleAttributes, /\saria-pressed=["'](?:false|true)["']/i, 'Homepage: missing scene toggle state');
+    assert.ok(
+      /\saria-label=["'][^"']+["']/i.test(toggleAttributes) || toggleContents.replace(/<[^>]+>/g, '').trim(),
+      'Homepage: missing scene toggle label'
+    );
+  } else {
+    assert.equal(ambientCanvases.length, 1, `${rel}: expected one ambient scene`);
+  }
 
   assert.ok(/<html[^>]*\blang=["'][a-z-]+["']/i.test(html), `${rel}: missing <html lang>`);
   assert.ok(/<title>[^<]+<\/title>/i.test(html), `${rel}: missing <title>`);

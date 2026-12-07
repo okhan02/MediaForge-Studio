@@ -19,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Features', href: '/features/' },
   { label: 'Downloads', href: '/downloads/' },
+  { label: 'Demos', href: '/demos/' },
   { label: 'Documentation', href: '/docs/' },
   { label: 'Guides', href: '/guides/' },
   { label: 'Changelog', href: '/changelog/' },

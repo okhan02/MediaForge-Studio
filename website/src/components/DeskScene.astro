@@ -1,0 +1,39 @@
+---
+import { withBase } from '../data/navigation';
+---
+<figure class="mf-desk" data-home-scene>
+  <div class="mf-desk-picture">
+    <img src={withBase('/assets/workflow/mediaforge-night-desk.webp')} width="1672" height="941"
+      fetchpriority="high" alt="Pixel-art MediaForge workstation overlooking a moonlit city. A CRT displays a sample media workflow above a desk with a keyboard, mouse and steaming mug." />
+    <span class="mf-desk-indicator" aria-hidden="true"></span>
+  </div>
+  <button type="button" class="mf-desk-toggle" data-home-scene-pause aria-label="Pause desk animation" aria-pressed="false" hidden>
+    <span aria-hidden="true">Ⅱ</span>
+  </button>
+</figure>
+
+<script>
+  const desk = document.querySelector<HTMLElement>('[data-home-scene]');
+  const button = desk?.querySelector<HTMLButtonElement>('[data-home-scene-pause]');
+  if (desk && button) {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = false;
+    let visible = false;
+    const refresh = () => {
+      desk.toggleAttribute('data-playing', visible && !document.hidden && !motion.matches && !paused);
+      button.hidden = motion.matches;
+      button.setAttribute('aria-pressed', String(paused));
+      button.title = paused ? 'Resume desk animation' : 'Pause desk animation';
+      button.querySelector('span')!.textContent = paused ? '▶' : 'Ⅱ';
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      refresh();
+    });
+    observer.observe(desk);
+    button.addEventListener('click', () => { paused = !paused; refresh(); });
+    motion.addEventListener('change', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    refresh();
+  }
+</script>

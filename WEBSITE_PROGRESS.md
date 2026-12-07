@@ -271,3 +271,84 @@ GitHub Releases returned v0.3.0 as latest published; the homepage now labels it 
 - Preserved the literal backslashes in the Command Preview Playground’s default Windows input. Added a post-build check of the input in `dist/demos/index.html` so the website build catches markup regressions that the command simulation checks cannot see.
 - The new check failed against the previous HTML with `C:VideosMy Vacation (2026) — clip.mkv` and passed after rebuilding with the fix.
 - `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The build produced 20 pages, and the accessibility check covered 26 contrast pairs. npm reported eight dependency audit findings and three blocked install scripts.
+
+## Animated homepage prototype — 2026-12-07
+
+- Started `feat/website-animated-homepage` from `origin/main` at `2545060` in the assigned website checkout. The baseline source used finite CSS animations for the pipeline connector, command excerpt, and viewer pins, with a static hero background and capability illustrations. The quality slider, screenshot dialog, and historical video were already implemented. Motion was absent from the baseline website package and source.
+- Added Motion 15.0.1 to the website package and lockfile. The prototype uses a canvas signal sweep, animated heading, replayable pipeline pulses, scroll-linked workbench chapters and waveform, changing FFmpeg commands, an explicit encoding simulation, and navigation and feature-section motion. The existing simulator generates the preview commands and preserves `-n`. Release, documentation, demo, quality comparison, and viewer routes and controls remain in the build. The workbench uses sample data and performs no file or media processing.
+- Passed `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run build`, `npm run check:a11y`, and `git diff --check`. A strict TypeScript check of `src/demos/homeMotion.ts` passed. The build emitted 20 pages and the rendered demo path regression passed. npm reported eight audit findings and three blocked install scripts. The first install attempt hit a native Rollup file locked by the previous preview process. After stopping that identified preview, the clean install passed.
+- The loopback preview served the prototype HTML and homepage module with HTTP 200. HTML checks confirmed the new workbench, the safe sample command, and the retained screenshot and quality controls. These checks do not exercise animation or input handling.
+- Browser rendering remains blocked by Codex Browser's origin approval gate for both `https://okhan02.github.io` and `http://127.0.0.1:4357`. After the owner indicated they could grant access, the normal open flow still returned a saved permission or managed-policy denial. Browser Playwright locators, screenshots, and console logs are available after origin approval. A standalone browser runner was not used to circumvent the denial. Fresh visual audit, interactive verification, screenshots, and recordings remain pending.
+- No push, merge, or deployment. See `WEBSITE_PLAN.md` for the local preview command and browser review checklist.
+
+## Cinematic Precision full-site overhaul — 2026-12-07
+
+The owner rejected the prototype's mixed mint and copper accents, inconsistent themes, finite background, basic navigation, and static internal pages. The source confirmed that the background had a single 4.5-second Motion tween and the remaining styles included multiple generations of palette overrides. The full-site implementation is local on `feat/website-animated-homepage` from `2545060` in the existing isolated checkout.
+
+### Page inventory
+
+| Routes under `/MediaForge-Studio/` | Local implementation |
+| --- | --- |
+| `/` | Continuous signal scene, editorial hero, animated pipeline, scroll-linked workbench, asymmetric feature grid, tabbed desktop and quality showcases, release and community sections |
+| `/features/` | Matrix scene, interactive source comparison and desktop viewer, and preserved capability descriptions and screenshots |
+| `/downloads/` | Pipeline scene, release-backed installer and portable cards, checksums and prerelease handling |
+| `/guides/` | Stream scene, interactive workflow stages, structured links to the detailed guides |
+| `/changelog/`, `/roadmap/` | Release and milestone disclosures, dated and status-labeled entries, and retained synchronized data |
+| `/demos/` | Signal scene, scroll-linked waveform and mock encoding, animated command output, and retained interactive calculator |
+| `/community/`, `/news/` | Particle and aurora scenes, contribution paths, latest release lead, historical release links, and a user-controlled archive video |
+| `/docs/`, `/docs/getting-started/`, `/docs/features/`, `/docs/safety/`, `/docs/contributing/` | Shared navigation, theme, branded title scene and footer, with native Pagefind search and Starlight sidebar |
+| `/docs/guides/media-inspector/`, `/docs/guides/recipes-and-presets/`, `/docs/guides/operation-builder/`, `/docs/guides/batch-queue-and-history/`, `/docs/guides/safety-and-security/` | The same Starlight shell and retained guide content |
+| `/404.html` | Shared Starlight shell and title scene |
+
+### Verified locally
+
+- `npm ci` passed with 370 packages installed. `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run check:scenes`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The scene test simulated 480 consecutive animation frames past the old cutoff and verified pause, resume, reduced motion, recoloring, resize, page restoration and cleanup. It uses controlled browser API stand-ins.
+- `node_modules/.bin/tsc.cmd --noEmit --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --strict src/ui/siteMotion.ts src/ui/ambientScene.ts src/demos/homeMotion.ts` passed. The build emitted 20 pages, Pagefind indexed 10, and the static accessibility check covered 32 contrast pairs and the shared shell on 20 pages. The shared Motion JavaScript chunk was 29.71 kB gzipped in the build output.
+- The loopback preview served all 20 built HTML files and 30 referenced local scripts, styles, and media URLs. The HTTP smoke check verified delivery, without executing browser JavaScript.
+- `npm audit --omit=dev --json` reported eight affected packages, with one critical, three high, two moderate, and two low. npm listed Astro, Starlight and Sharp as direct dependencies it would upgrade across major or breaking version boundaries. The other affected packages were `@astrojs/mdx`, `esbuild`, `i18next`, `zod` and `zod-to-ts`. Motion was absent from the advisory report. npm's install policy blocked two esbuild lifecycle hooks and one Sharp hook. Both dependency installation and this Windows build succeeded with that policy in effect. No install hooks were approved and no automated force-upgrade was applied.
+
+### Changed files
+
+- Plan and evidence in `WEBSITE_PLAN.md` and `WEBSITE_PROGRESS.md`. Website dependencies and integration in `website/package.json`, `website/package-lock.json`, and `website/astro.config.mjs`.
+- Shared design and motion in `website/src/styles/{custom,home-showcase,home-motion}.css`, `website/src/ui/{ambientScene,siteMotion}.ts`, `website/src/demos/homeMotion.ts`, `website/src/data/navigation.ts`, and `website/src/layouts/SiteLayout.astro`.
+- Components in `website/src/components/` were `AmbientScene`, `InteractiveDemos`, `SignalWorkbench`, `SiteFooter`, `SiteHeader`, `StarlightFooter`, `StarlightHeader`, `StarlightTitle`, `ThemeBoot`, `ThemeToggle`, and `WorkbenchShowcase`.
+- All nine Astro page files under `website/src/pages/`, plus `website/scripts/check-a11y.mjs` and `website/scripts/check-scenes.mjs`. No desktop files changed.
+
+### Owner review pending
+
+The local preview is at `http://127.0.0.1:4357/MediaForge-Studio/`. After the owner confirmed both origins were allowed, the in-app browser still returned a saved permission or managed-policy denial for both the preview and GitHub Pages. Fresh rendered reference study, desktop/tablet/mobile owner acceptance, screenshots in both themes, before/after captures, console inspection, and animation recordings are blocked. Allow both origins in the effective in-app browser policy or ask the administrator to adjust its managed decision. The branch remains local and uncommitted. No push, merge, or deployment was performed.
+
+## Owner browser review fixes — 2026-12-07
+
+- Reworked the shared Home and Features comparison with an explicit slider, frame dragging, Source/Split/H.264 presets, and 2× magnification while preserving the original test frames and metrics. The queue panel no longer stretches beside the taller comparison.
+- Smoothed Product and Resources menu opening and closing. The compact header retains theme and menu controls and places the download link in the menu. Added pointer-following highlights and 3D tilt on selected non-media panels, gated to fine pointers and no reduced-motion preference.
+- Turned the roadmap into status lanes and an expandable milestone archive. The changelog now leads with v0.4.0 highlights and places technical notes behind release and entry disclosures. Prepared four separate logo concepts for owner selection.
+- The local origin became available in Codex Browser. Checked the Home and Features slider with keyboard and presets, dragged the Features frame to 75% source, verified magnification and image loads, switched and dismissed both docs menus, checked header overflow at 615 px and 360 px, opened roadmap and changelog entries, and observed a 3D transform on the hero pipeline. No console errors appeared on the sampled local routes.
+
+## Comparison image refresh — 2026-12-07
+
+- Replaced the visible color-bar sample on Home and Features with an original generated scene of a cinema camera at dusk. FFmpeg scaled the frame to 960 × 540 in YUV 4:2:0 and encoded it with libx264 at CRF 38. The source frame and decoded H.264 frame are served as lossless WebP stills. FFmpeg measured SSIM 0.742130, PSNR 27.352094 dB, and VMAF 28.111720 for this sample.
+
+## Studio Monitor restyle — 2026-12-07
+
+- Reworked the existing checkout in place with near-black and phosphor green in dark mode, warm ivory and deep green in light mode, square controls, hard-offset shadows, and a subtle grid. Applied the same tokens to the site shell, product panels, and Starlight. Self-hosted the Pixelify Sans display font and bundled its SIL Open Font License in `website/public/fonts/PixelifySans-OFL.txt`. Body text and code retain their existing font roles.
+- Updated the ambient renderer to draw stepped signals and square cells. Kept its viewport and document visibility handling, pause control, and reduced-motion behavior. Page content, assets, routing, and demo logic were preserved.
+- Passed `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run check:scenes`, `npm run build`, `npm run check:a11y`, strict TypeScript checks on the updated motion modules, and `git diff --check`. The build generated 20 HTML pages. The accessibility check passed 32 theme contrast pairs. The scene check also asserts that ambient artwork stays on the four-pixel grid.
+- Reviewed the local preview in both themes at 1280 px, 768 px, and 360 px. Checked keyboard menu open and Escape focus return, background pause and resume, theme persistence from Home to Docs, Pagefind search, the mobile Downloads link and release destinations, comparison slider and zoom, and the simulated MP3 encode. The nine internal landing pages also fit at 360 px. Reduced motion was exercised by the automated scene check.
+- Release data synchronized during the build identifies v0.5.0 as published and Downloads links to its files. Some retained page copy still describes v0.4.0 as current or v0.5.0 as planned. Release copy was outside the presentation-only restyle. The changes remain local on `feat/website-animated-homepage`.
+
+## 16-bit workstation redesign — 2026-12-07
+
+- Rebuilt the homepage around an original pixel-art CRT workstation, with the product headline, Inspect / Build / Process modules, and the current release strip. Applied the midnight navy, cyan, and amber palette and Pixelify Sans headings across the shared shell. Kept a high-contrast light theme, optional background animation, and reduced-motion support.
+- Gave Features, Downloads, Docs, Guides, Demos, Changelog, Roadmap, News, and Community distinct layouts. Preserved the interactive comparison, workbench viewer, Pagefind search, Windows release links, and browser-only demos. Synchronized website release information with GitHub's published v0.5.0 release and kept earlier releases in their archives.
+- `npm ci` passed after restarting the local preview that held a Rollup file open. It installed 370 packages. npm reported eight dependency advisories and blocked three existing install hooks. The build completed with those hooks blocked.
+- `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run check:scenes`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The build emitted 20 pages, indexed 10 docs pages, and passed the rendered demo check. The accessibility script checked 32 contrast pairs and all 20 pages.
+- Rendered all 10 landing pages at 360 px without horizontal overflow. Checked tablet Downloads at 768 px, both themes, theme persistence from Docs to Downloads, keyboard menu open and Escape focus restoration, background pause and resume, Pagefind search, comparison slider and 2× detail, MP3 simulation, bitrate recalculation, changelog disclosure, and the v0.5.0 download destinations. The sampled browser console logs contained no errors. Windows executables were not downloaded or run during website verification.
+- The [owner review preview](http://127.0.0.1:4357/MediaForge-Studio/) runs from the existing website worktree on `feat/website-animated-homepage`. Changes remain local and uncommitted.
+
+## Full desk homepage — 2026-12-07
+
+- Rebuilt the homepage against the owner's 1487 × 1058 reference. The homepage now has an edge-to-edge navigation bar, two-line headline, full night desk illustration, three linked pixel panels, and a catalog-driven release strip. The illustrated screen represents a sample workflow. Its WebP asset is 217,948 bytes. Small steam and indicator animations respond to the pause control, viewport visibility, and reduced-motion preference.
+- Kept the existing interactive pipeline, signal simulator, viewer, and comparison below the release. The homepage explicitly opts into the new header so the shared component can keep its internal-page presentation.
+- Browser review confirmed the full composition fits at the reference size. Checked layout widths of 1280, 1024, 768, 390, and 360 pixels with no horizontal overflow. Tested keyboard menu dismissal, theme switching, desk pause/resume, and the comparison slider. Sampled browser console contained no errors.
+- Passed `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run check:scenes`, `npm run build` (including the rendered demo check), `npm run check:a11y`, and `git diff --check`. Build produced 20 pages and Pagefind indexed 10. npm reported eight dependency advisories. The local preview runs on port 4357 for owner review.
