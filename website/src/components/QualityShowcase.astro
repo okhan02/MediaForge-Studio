@@ -5,25 +5,37 @@ const root = '/assets/workflow/';
 ---
 
 <div class="mf-quality-grid">
-  <figure class="mf-compare mf-panel">
+  <figure class="mf-compare mf-panel" data-quality-compare>
     <div class="mf-panel-heading">
       <h3>Source vs. compressed</h3>
       <span>960 × 540</span>
     </div>
-    <div class="mf-compare-stage" id="quality-stage">
-      <img src={withBase(root + 'testsrc2-compressed.webp')} width="960" height="540" loading="lazy" alt="Compressed H.264 frame with colored blocks and fine patterns" />
-      <img class="mf-compare-source" src={withBase(root + 'testsrc2-source.webp')} width="960" height="540" loading="lazy" alt="Original FFmpeg test pattern frame" />
+    <div class="mf-compare-stage" id="quality-stage" data-compare-stage>
+      <img src={withBase(root + 'camera-h264.webp')} width="960" height="540" loading="lazy" draggable="false" alt="H.264-compressed frame of a cinema camera overlooking a city at dusk" />
+      <div class="mf-compare-source">
+        <img src={withBase(root + 'camera-source.webp')} width="960" height="540" loading="lazy" draggable="false" alt="Source frame of a cinema camera overlooking a city at dusk" />
+      </div>
       <span class="mf-compare-label mf-compare-label-start" aria-hidden="true">Source</span>
       <span class="mf-compare-label mf-compare-label-end" aria-hidden="true">H.264</span>
       <span class="mf-compare-divider" aria-hidden="true"><span>↔</span></span>
-      <input id="quality-split" class="mf-compare-input" type="range" min="0" max="100" value="50" aria-label="Percentage of the source frame shown" />
+    </div>
+    <div class="mf-compare-controls" data-compare-controls hidden>
+      <label for="quality-split">Source shown</label>
+      <input id="quality-split" class="mf-compare-input" type="range" min="0" max="100" value="50" aria-describedby="quality-help" />
+      <output for="quality-split" data-compare-value>50%</output>
+      <div class="mf-compare-presets" role="group" aria-label="Comparison view">
+        <button type="button" data-compare-set="100" aria-pressed="false">Source</button>
+        <button type="button" data-compare-set="50" aria-pressed="true">Split</button>
+        <button type="button" data-compare-set="0" aria-pressed="false">H.264</button>
+        <button type="button" data-compare-zoom aria-pressed="false">2× detail</button>
+      </div>
     </div>
     <dl class="mf-quality-metrics">
-      <div><dt>SSIM</dt><dd>0.9867</dd></div>
-      <div><dt>PSNR</dt><dd>39.97 dB</dd></div>
-      <div><dt>VMAF</dt><dd>90.48</dd></div>
+      <div><dt>SSIM</dt><dd>0.7421</dd></div>
+      <div><dt>PSNR</dt><dd>27.35 dB</dd></div>
+      <div><dt>VMAF</dt><dd>28.11</dd></div>
     </dl>
-    <figcaption>Drag the divider or use the arrow keys. Scores are from one FFmpeg <code>testsrc2</code> frame encoded with H.264 at CRF 38. The sample demonstrates the metrics. VMAF in the desktop app requires a compatible FFmpeg build.</figcaption>
+    <figcaption id="quality-help">Drag across the frame or choose 2× detail to inspect the lens and wet stone. The scores compare this generated still with a deliberately heavy H.264 encode at CRF 38. VMAF in the desktop app requires a compatible FFmpeg build.</figcaption>
   </figure>
   <article class="mf-queue mf-panel">
     <div class="mf-panel-heading">
@@ -44,13 +56,5 @@ const root = '/assets/workflow/';
 </div>
 
 <script>
-  const split = document.querySelector<HTMLInputElement>('#quality-split');
-  const stage = document.querySelector<HTMLElement>('#quality-stage');
-  const updateSplit = () => {
-    if (!split || !stage) return;
-    stage.style.setProperty('--split', `${split.value}%`);
-    split.setAttribute('aria-valuetext', `${split.value}% source, ${100 - split.valueAsNumber}% compressed`);
-  };
-  split?.addEventListener('input', updateSplit);
-  updateSplit();
+  import '../ui/qualityCompare';
 </script>

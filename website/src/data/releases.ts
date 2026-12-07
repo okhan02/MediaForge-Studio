@@ -47,7 +47,7 @@ export function getReleasesCatalog(): ReleasesCatalog {
 
 export function getLatestPublishedRelease(): NormalizedRelease | undefined {
   const catalog = getReleasesCatalog();
-  return catalog.releases.find((r) => !r.prerelease) ?? catalog.releases[0];
+  return catalog.releases.find((release) => !release.prerelease);
 }
 
 export function formatBytes(bytes: number): string {

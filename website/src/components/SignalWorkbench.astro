@@ -1,0 +1,58 @@
+---
+import { buildDemoCommand } from '../demos/commandPreviewSim';
+
+const sample = 'signal-take.mov';
+const command = buildDemoCommand({ operation: 'convert-h264', inputFile: sample, shellSyntax: 'powershell', overwrite: false });
+---
+
+<section id="signal-workbench" class="mf-container mf-signal-workbench" aria-labelledby="signal-title" data-signal-workbench>
+  <div class="mf-signal-chapters">
+    <header class="mf-signal-chapter" data-signal-chapter="inspect">
+      <p class="mf-kicker">Interactive browser simulation</p>
+      <h2 id="signal-title">Follow the signal.</h2>
+      <p>Start with a sample recording. Trace its audio through the workbench, choose an operation, then preview an encode.</p>
+    </header>
+    <section class="mf-signal-chapter" data-signal-chapter="configure">
+      <h3>Shape the output.</h3>
+      <p>Switch from video conversion to audio extraction. The FFmpeg command updates as you change the operation.</p>
+    </section>
+    <section class="mf-signal-chapter" data-signal-chapter="encode">
+      <h3>Review, then run.</h3>
+      <p>Check the <code>-n</code> flag before starting the simulation. The preview uses sample data and never runs FFmpeg.</p>
+    </section>
+  </div>
+
+  <div class="mf-signal-console" data-signal-phase="inspect" data-sample={sample}>
+    <div class="mf-signal-console-head">
+      <span>{sample}</span><span>Sample project</span>
+    </div>
+    <div class="mf-signal-screen">
+      <div class="mf-signal-screen-meta"><span>Audio stream</span><span>48 kHz · Stereo</span></div>
+      <div class="mf-signal-wave" aria-hidden="true">
+        {Array.from({ length: 48 }, (_, i) => (
+          <i style={`--peak:${12 + 77 * Math.abs(Math.sin(i * 1.8) * Math.cos(i * .19))}%`}></i>
+        ))}
+        <span class="mf-signal-playhead"></span>
+      </div>
+      <div class="mf-signal-time" aria-hidden="true"><span>00:00</span><span>00:04</span><span>00:08</span><span>00:12</span></div>
+    </div>
+    <div class="mf-signal-settings">
+      <label for="signal-operation">Operation</label>
+      <select id="signal-operation" data-signal-operation disabled>
+        <option value="convert-h264">H.264 video + AAC</option>
+        <option value="extract-audio">Extract MP3 audio</option>
+      </select>
+    </div>
+    <div class="mf-signal-command">
+      <span>Command preview</span>
+      <code data-signal-command>{command.command}</code>
+    </div>
+    <div class="mf-signal-encode">
+      <button type="button" data-signal-run disabled>Simulate encode</button>
+      <progress aria-label="Simulated encoding progress" max="100" value="0" data-signal-progress></progress>
+      <output data-signal-percent aria-hidden="true">0%</output>
+    </div>
+    <p class="mf-signal-status" data-signal-status role="status">Ready to simulate.</p>
+    <noscript><p class="mf-signal-status">Enable JavaScript to change the sample command or simulate an encode.</p></noscript>
+  </div>
+</section>

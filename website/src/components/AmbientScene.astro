@@ -1,0 +1,10 @@
+
+---
+interface Props { variant: 'signal' | 'aurora' | 'matrix' | 'stream' | 'particles' | 'pipeline' }
+const { variant } = Astro.props;
+---
+<canvas class="mf-scene" data-mf-scene={variant} aria-hidden="true"></canvas>
+<button type="button" class="mf-scene-control" data-mf-scene-toggle hidden>Pause background</button>
+<script>
+  import '../ui/ambientScene';
+</script>

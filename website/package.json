@@ -15,12 +15,14 @@
     "check:releases": "node scripts/check-releases.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "check:demos": "node scripts/check-demos.mjs",
+    "check:scenes": "node scripts/check-scenes.mjs",
     "check:a11y": "node scripts/check-a11y.mjs",
     "astro": "astro"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.34.3",
     "astro": "^5.7.10",
+    "motion": "15.0.1",
     "sharp": "^0.34.2"
   },
   "devDependencies": {

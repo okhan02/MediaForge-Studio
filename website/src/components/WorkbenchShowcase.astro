@@ -55,6 +55,9 @@ const notes = [
 </dialog>
 
 <script>
+  import { animate, scroll } from 'motion';
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const opener = document.querySelector<HTMLAnchorElement>('#workbench-open');
   const viewer = document.querySelector<HTMLDialogElement>('#workbench-viewer');
   const zoom = document.querySelector<HTMLButtonElement>('#workbench-zoom');
@@ -75,6 +78,7 @@ const notes = [
     event.preventDefault();
     paintFrame(document.documentElement.dataset.theme === 'light');
     viewer.showModal();
+    if (!reducedMotion.matches) animate(viewer, { opacity: [.55, 1], scale: [.97, 1] }, { type: 'spring', stiffness: 360, damping: 27 });
   });
   viewer?.addEventListener('close', () => opener?.focus());
 
@@ -99,12 +103,25 @@ const notes = [
   });
 
   const video = document.querySelector<HTMLVideoElement>('#workbench-video');
-  if (video && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (video && 'IntersectionObserver' in window) {
+    let started = false;
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      observer.disconnect();
-      video.play().catch(() => {});
+      if (!entry?.isIntersecting) video.pause();
+      else if (!started && !document.hidden && !reducedMotion.matches) {
+        started = true;
+        video.play().catch(() => {});
+      }
     }, { threshold: 0.65 });
     observer.observe(video);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
+    reducedMotion.addEventListener('change', (event) => { if (event.matches) video.pause(); });
+  }
+
+  const windowFrame = opener?.closest<HTMLElement>('.mf-window');
+  const grid = windowFrame?.closest<HTMLElement>('.mf-workbench-grid');
+  if (windowFrame && grid) {
+    scroll((p) => {
+      windowFrame.style.setProperty('--mf-capture-lift', reducedMotion.matches ? '0px' : `${(1 - p) * 14}px`);
+    }, { target: grid, offset: ['start end', 'start 30%'] });
   }
 </script>

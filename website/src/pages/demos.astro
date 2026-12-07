@@ -1,14 +1,19 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import InteractiveDemos from '../components/InteractiveDemos.astro';
+import SignalWorkbench from '../components/SignalWorkbench.astro';
+import '../styles/home-motion.css';
 ---
 
 <SiteLayout
   title="Interactive Demos — MediaForge Studio"
   description="Static client-side Command Preview Playground and Target-Size Bitrate Calculator for MediaForge Studio."
 >
-  <section class="mf-page-header">
+  <section class="mf-page-header lab-masthead">
+    <AmbientScene variant="signal" />
     <div class="mf-page-header-inner">
+      <p class="mf-kicker">Media workbench // simulation lab</p>
       <h1>Interactive Demonstrations</h1>
       <p>
         Explore MediaForge Studio's PowerShell/Bash FFmpeg command builder, default <code>-n</code> overwrite protection, and target-size bitrate math right in your browser.
@@ -16,7 +21,73 @@ import InteractiveDemos from '../components/InteractiveDemos.astro';
     </div>
   </section>
 
-  <section class="mf-container">
-    <InteractiveDemos />
-  </section>
+  <div class="mf-container lab-layout">
+    <aside class="lab-rack" aria-labelledby="lab-stations">
+      <h2 id="lab-stations">Lab stations</h2>
+      <p class="lab-mode"><span aria-hidden="true"></span> Browser simulation</p>
+      <p>These controls preview commands and calculations without accessing local media or running FFmpeg.</p>
+      <nav aria-label="Jump to a lab station">
+        <a href="#signal-workbench"><span aria-hidden="true">01</span> Signal workbench</a>
+        <a href="#demo-cmd-heading"><span aria-hidden="true">02</span> Command preview</a>
+        <a href="#demo-bitrate-heading"><span aria-hidden="true">03</span> Bitrate calculator</a>
+      </nav>
+    </aside>
+    <div class="lab-content">
+      <div class="lab-signal-station"><SignalWorkbench /></div>
+      <div class="lab-control-stations"><InteractiveDemos /></div>
+    </div>
+  </div>
 </SiteLayout>
+
+<style>
+  .lab-masthead .mf-kicker { margin-bottom: .7rem; }
+  .lab-layout {
+    display: grid;
+    grid-template-columns: minmax(13rem, .3fr) minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    align-items: start;
+  }
+  .lab-rack {
+    padding: 1rem;
+    border: 1px solid var(--mf-border-control);
+    border-top: 3px solid var(--mf-accent);
+    background: var(--mf-bg-surface);
+    box-shadow: var(--mf-shadow);
+  }
+  .lab-rack h2 { margin: 0 0 .85rem; color: var(--mf-text-primary); font: 700 1.5rem/1.1 var(--mf-font-display); }
+  .lab-rack p { color: var(--mf-text-secondary); font-size: .9rem; }
+  .lab-rack .lab-mode { display: flex; align-items: center; gap: .45rem; color: var(--mf-accent-light); font: .73rem var(--mf-font-mono); }
+  .lab-mode span { width: .45rem; height: .45rem; background: currentColor; }
+  .lab-rack nav { display: grid; border: 1px solid var(--mf-border); }
+  .lab-rack a { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; padding: .5rem; text-decoration: none; }
+  .lab-rack a + a { border-top: 1px solid var(--mf-border); }
+  .lab-rack a:hover { background: var(--mf-accent-subtle); }
+  .lab-rack a span { flex: none; padding: .15rem .3rem; background: var(--mf-bg-elevated); color: var(--mf-accent-light); font: .72rem var(--mf-font-mono); }
+  .lab-content { min-width: 0; }
+  .lab-signal-station {
+    padding: clamp(.9rem, 2.2vw, 1.6rem);
+    border: 1px solid var(--mf-border-control);
+    border-top: 3px solid var(--mf-accent);
+    background: var(--mf-bg-elevated);
+  }
+  .lab-signal-station :global(.mf-signal-workbench) { width: 100%; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); padding-block: 0; gap: clamp(1rem, 2.4vw, 2rem); }
+  .lab-signal-station :global(.mf-signal-chapter) { min-height: 15rem; }
+  .lab-signal-station :global(.mf-signal-chapter :is(h2, h3)) { font-size: clamp(1.5rem, 2.7vw, 2.25rem); }
+  .lab-control-stations { margin-top: 1.5rem; }
+  .lab-control-stations :global(.mf-demo-panel h2) { color: var(--mf-text-primary); }
+  .lab-control-stations :global(.mf-demo-panel h2[id]) { scroll-margin-top: 6rem; }
+  @media (max-width: 63rem) {
+    .lab-layout { grid-template-columns: minmax(0, 1fr); }
+    .lab-rack nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lab-rack a + a { border-top: 0; border-inline-start: 1px solid var(--mf-border); }
+  }
+  @media (max-width: 48rem) {
+    .lab-signal-station :global(.mf-signal-workbench) { grid-template-columns: minmax(0, 1fr); }
+    .lab-signal-station :global(.mf-signal-chapter) { min-height: 0; }
+    .lab-rack nav { grid-template-columns: minmax(0, 1fr); }
+    .lab-rack a + a { border-inline-start: 0; border-top: 1px solid var(--mf-border); }
+  }
+</style>
+<script>
+  import '../demos/homeMotion';
+</script>

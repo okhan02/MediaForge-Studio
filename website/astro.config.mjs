@@ -10,7 +10,7 @@ export default defineConfig({
       description:
         'Open-source, dark-mode desktop media workbench for FFmpeg, FFprobe, and FFplay with overwrite protection and live command explanations.',
       head: [
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b0f19' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#080f29' } },
         { tag: 'meta', attrs: { property: 'og:site_name', content: 'MediaForge Studio' } },
         {
           tag: 'meta',
@@ -31,6 +31,11 @@ export default defineConfig({
       customCss: ['./src/styles/custom.css'],
       components: {
         Header: './src/components/StarlightHeader.astro',
+        ThemeProvider: './src/components/ThemeBoot.astro',
+        ThemeSelect: './src/components/ThemeToggle.astro',
+        PageTitle: './src/components/StarlightTitle.astro',
+        Hero: './src/components/StarlightTitle.astro',
+        Footer: './src/components/StarlightFooter.astro',
       },
       social: [
         {
@@ -66,6 +71,7 @@ export default defineConfig({
             { label: 'Home', link: '/' },
             { label: 'Features', link: '/features/' },
             { label: 'Downloads', link: '/downloads/' },
+            { label: 'Demos', link: '/demos/' },
             { label: 'Guides', link: '/guides/' },
             { label: 'Changelog', link: '/changelog/' },
             { label: 'Roadmap', link: '/roadmap/' },
