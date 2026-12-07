@@ -2,6 +2,31 @@
   "source": "fallback",
   "releases": [
     {
+      "version": "0.5.1",
+      "date": "2026-12-08",
+      "status": "published",
+      "statusLabel": "Published Release",
+      "sections": [
+        {
+          "heading": "Added",
+          "items": [
+            {
+              "text": "**Minecraft-Inspired Night & Day Themes (`[data-theme=\"dark\"]` / `[data-theme=\"light\"]`):** Added an accessible Day/Night toggle (`mediaforge-theme` in `localStorage`) in the sidebar header, blocky `0px`-radius geometry with `2px` pixel bevels, hard-offset pixel shadows, and CSP-safe `--font-display` typography.",
+              "subitems": []
+            },
+            {
+              "text": "**Timeline, Builder & Queue Polish (`U1–U5`):** Added a slim Edit Tool Strip (`Trim`, `Crop`, `Rotate`, `Flip`, `FFplay`) and 2-lane filmstrip + amber waveform timeline in `MediaPreviewPlayer`, ARIA `tablist`/`tabpanel` tabs (`Basic` / `Codec` / `Command`) with `RangeStepper` controls in `OperationBuilder`, per-node `Bypass` / collapse / inline `+` edge-insert in `WorkflowEditor`, compact 16:9 queue cards with semantic status pills in `BatchQueue`, and a 3-column Quick-Start empty state strip.",
+              "subitems": []
+            },
+            {
+              "text": "**v0.5.1 Visual Documentation:** Added `v0.5.1` Night/Day desktop screenshots and animated demo GIF.",
+              "subitems": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.5.0",
       "date": "2026-12-07",
       "status": "published",

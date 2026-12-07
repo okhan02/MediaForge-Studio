@@ -4,6 +4,47 @@
   "repository": "okhan02/MediaForge-Studio",
   "releases": [
     {
+      "tagName": "v0.5.1",
+      "name": "MediaForge Studio v0.5.1 — Pixel UI Polish, Night/Day Theme & Timeline Workbench",
+      "publishedAt": "2026-12-08T04:00:00Z",
+      "prerelease": false,
+      "url": "https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.5.1",
+      "assets": [
+        {
+          "name": "MediaForge.Studio.Setup.0.5.1.exe",
+          "kind": "nsis-installer",
+          "label": "Windows NSIS Installer",
+          "size": 124278973,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.5.1/MediaForge.Studio.Setup.0.5.1.exe"
+        },
+        {
+          "name": "MediaForge.Studio.0.5.1.exe",
+          "kind": "portable-exe",
+          "label": "Windows Portable Executable",
+          "size": 112310681,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.5.1/MediaForge.Studio.0.5.1.exe"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "kind": "checksums",
+          "label": "SHA-256 Checksums",
+          "size": 194,
+          "contentType": "text/plain; charset=utf-8",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.5.1/SHA256SUMS.txt"
+        },
+        {
+          "name": "sbom.cdx.json",
+          "kind": "sbom",
+          "label": "CycloneDX SBOM (JSON)",
+          "size": 3729,
+          "contentType": "application/json",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.5.1/sbom.cdx.json"
+        }
+      ]
+    },
+    {
       "tagName": "v0.5.0",
       "name": "MediaForge Studio v0.5.0 — Visual Workflow Engine & Watch Folders",
       "publishedAt": "2026-12-07T11:55:51Z",

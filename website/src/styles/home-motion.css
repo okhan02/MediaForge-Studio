@@ -1,18 +1,3 @@
-.mf-hero.mf-home-hero {
-  display: grid;
-  align-items: center;
-  min-height: min(47rem, 84svh);
-  padding-block: clamp(4rem, 9vw, 8.5rem);
-}
-.mf-home-hero #home-title {
-  max-width: 14ch;
-  font-size: clamp(2.8rem, 7vw, 6.75rem);
-  line-height: .98;
-  margin-block: 1rem 1.5rem;
-  letter-spacing: -.02em;
-}
-.mf-home-hero #home-title span { display: block; }
-.mf-home-hero #home-title span + span { color: var(--mf-accent-light); }
 .mf-hero-jump { padding-block: .65rem; color: var(--mf-accent-light); font-weight: 650; }
 .mf-home-hero .mf-pipeline { box-shadow: var(--mf-shadow); }
 

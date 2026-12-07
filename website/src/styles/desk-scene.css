@@ -1,0 +1,30 @@
+.mf-desk-art {
+  width: 100%;
+  aspect-ratio: 1672 / 941;
+  background: var(--mf-desk-night) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+:root[data-theme='light'] .mf-desk-picture {
+  mask-image: none;
+}
+
+:root[data-theme='light'] .mf-desk-art {
+  aspect-ratio: 1536 / 1024;
+  background-image: var(--mf-desk-day);
+}
+
+:root[data-theme='light'] .mf-desk-indicator {
+  left: 63.75%;
+  top: 67.62%;
+  width: .5%;
+  height: .72%;
+  background: #cdfff0;
+}
+
+:root[data-theme='light'] .mf-desk-picture::after {
+  left: 18.05%;
+  top: 64.02%;
+  background: #ffe6b6;
+  box-shadow: .16em .19em 0 #f9ca94;
+}
