@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-07 16:28 (UTC+05:00) |
-| Current version / release | `v0.4.0` published (`3cfe8c2`); `v0.5.0` release candidate in prep on `feat/r15e-release-prep` |
-| Current branch and commit | `feat/r15e-release-prep` (stacked on `feat/r15d-watch-folders` `6181f30`, ahead of `main` `c18d6d1`) |
-| Working tree | R15-A/B/C/D (`v0.5.0` visual workflows & watch folders) implemented and verified (`228/228` tests); R15-E docs/diagrams/website prep in progress; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `c18d6d1` (PR #20 post-`v0.4.0` sync merged); R15 branches local |
-| Latest CI state | `main` CI (`47681939551`) & Deploy Website (`47681939531`) PASS (`c18d6d1`) |
-| Active milestone | `R15` — `v0.5.0` Node-Based Visual Workflows & Watch Folders (`R15-A`..`R15-E`) |
-| Overall status | **R15-A..D VERIFIED (`228/228` tests) / R15-E IN PROGRESS** — Preparing `v0.5.0` release candidate |
-| Next owner decision | Review and approve `v0.5.0` release candidate (`feat/r15e-release-prep`) after version bump, packaging, and final verification |
+| Last updated (local date/time and timezone) | 2026-12-07 19:23 (UTC+05:00) |
+| Current version / release | `v0.5.0` (published `2026-12-07T11:55:51Z` at tag `v0.5.0` -> `c815948`) |
+| Current branch and commit | `chore/v0.5.0-post-release-sync` (branched from `main` `c815948`) |
+| Working tree | Post-`v0.5.0` docs/website sync on `chore/v0.5.0-post-release-sync`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `c815948` (PR #29 `v0.5.0` merged, tag `v0.5.0` published) |
+| Latest CI state | `main` CI (`47812586095`) & Deploy Website (`47814922536`) PASS (`c815948`) |
+| Active milestone | `R16` (`v0.6.0`) — Planning (following published `v0.5.0`) |
+| Overall status | **PUBLISHED `v0.5.0` / POST-RELEASE SYNC IN PROGRESS** — `v0.5.0` live on GitHub Releases (`4` assets) and GitHub Pages (`HTTP 200`) |
+| Next owner decision | Review `chore/v0.5.0-post-release-sync` and `R16` (`v0.6.0`) scope |
 
 ## Owner and agent responsibilities
 
@@ -58,7 +58,7 @@
 | R15-A | `v0.5.0` Workflow Graph Model & Compiler (`shared/workflows.ts`, `ipcValidator.ts`) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15a-workflow-engine` (`7f77f20`); `218/218` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
 | R15-B/C | `v0.5.0` Visual Workflow Editor UI & Atomic Store (`WorkflowEditor.tsx`, `workflowStore.ts`) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15b-workflow-editor` (`5da79b7`); `224/224` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
 | R15-D | `v0.5.0` Watch Folders (`WatchFolderManager`, `validateWatchFolderPaths`, `watchStore.ts`, UI) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15d-watch-folders` (`6181f30`); `228/228` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
-| R15-E | `v0.5.0` Docs, diagrams, website prep, version bump & release packaging | IN PROGRESS (2026-12-07) | Branch `feat/r15e-release-prep` (from `6181f30`) | Version bump, `package:win`, `release:artifacts`, final verification |
+| R15-E | `v0.5.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-07) | Merged via PR #29 (`c815948`); tag `v0.5.0` & GitHub Release published (`2026-12-07T11:55:51Z`); `CI` (`47812586095`) & `Deploy Website` (`47814922536`) PASS | Complete |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -113,7 +113,8 @@
 | `v0.1.0` | Tag `v0.1.0` | Published (`2026-12-04T01:05:53Z`) | `MediaForge.Studio.0.1.0.exe` (87,970,496 B), `MediaForge.Studio.Setup.0.1.0.exe` (88,136,913 B) | Verified present on GitHub via `gh release view v0.1.0` (2026-12-05); local runtime/checksum verification pending in R7 |
 | `v0.2.0` | Tag `v0.2.0` (`16b88c5`, PR #14) | Published (`2026-12-05T22:34:06Z`) | `MediaForge.Studio.0.2.0.exe` (112,272,208 B, SHA-256 `debce43e7c1ddf4039c436d1576ca35ed8b4a68d1b276510d65c16ea77cc89d3`), `MediaForge.Studio.Setup.0.2.0.exe` (124,211,138 B, SHA-256 `bcd1d851438dd68d9851636a28121b7d290c5c0748ee9bdf030e982d13307f71`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,263 B) | Published on GitHub Releases & verified (`SHA256` match confirmed); `SHA256SUMS.txt` space-naming & `electron` SBOM omission fixed in R12-A (`c23978e`) for future releases |
 | `v0.3.0` | Tag `v0.3.0` (`2797038`, PR #16) | Published (`2026-12-06T04:57:05Z`) | `MediaForge.Studio.0.3.0.exe` (112,269,982 B, SHA-256 `839cd241cf9600ac4696bdb07e76abb8bd9c333d3d0b132b9bfdab7428c88401`), `MediaForge.Studio.Setup.0.3.0.exe` (124,229,692 B, SHA-256 `1504dfa88fefd3beab5b3007a0b1c97306afdfd910f6c864996f26a33c66a4ab`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47610772974`) |
-| `v0.4.0` | Tag `v0.4.0` (`3cfe8c2`, PR #19) | Published (`2026-12-06T15:58:49Z`) | `MediaForge.Studio.0.4.0.exe` (112,279,442 B, SHA-256 `18b25d69a5b50d785a844151c41e06123dfe711b7b406440738263b8dcfca3b4`), `MediaForge.Studio.Setup.0.4.0.exe` (124,245,407 B, SHA-256 `4fed7bd5ad40e5302e813b2461794daa0d1a482cfba3c6664f54379af7a176b2`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases (`Latest`), dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47670184693`) |
+| `v0.4.0` | Tag `v0.4.0` (`3cfe8c2`, PR #19) | Published (`2026-12-06T15:58:49Z`) | `MediaForge.Studio.0.4.0.exe` (112,279,442 B, SHA-256 `18b25d69a5b50d785a844151c41e06123dfe711b7b406440738263b8dcfca3b4`), `MediaForge.Studio.Setup.0.4.0.exe` (124,245,407 B, SHA-256 `4fed7bd5ad40e5302e813b2461794daa0d1a482cfba3c6664f54379af7a176b2`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47670184693`) |
+| `v0.5.0` | Tag `v0.5.0` (`c815948`, PR #29) | Published (`2026-12-07T11:55:51Z`) | `MediaForge.Studio.0.5.0.exe` (112,310,681 B, SHA-256 `15120a65693a310bd5e20d076d9a934f3ea9c29ce74214960494029b0eb420a0`), `MediaForge.Studio.Setup.0.5.0.exe` (124,278,973 B, SHA-256 `eee1dee998cee37740bc2af8e94ad424f7824d1b074637331a280dce72f3593c`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases (`Latest`), dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47814922536`) |
 
 ## GitHub and community operations
 

@@ -137,13 +137,21 @@ import { withBase } from '../data/navigation';
 
       <article class="mf-card">
         <div style="margin-bottom: 0.65rem;">
-          <span class="mf-badge mf-badge-info">Release Candidate · v0.5.0</span>
+          <span class="mf-badge mf-badge-success">Published Release · 2026-12-07</span>
+          <span class="mf-badge mf-badge-info" style="margin-left: 0.5rem;">v0.5.0</span>
         </div>
-        <h3>Upcoming: Visual Workflows &amp; Watch Folders (v0.5.0 RC)</h3>
+        <h3>MediaForge Studio v0.5.0 — Visual Workflow Engine &amp; Watch Folders</h3>
         <p style="margin-bottom: 0.85rem;">
-          <strong>v0.5.0</strong> is prepared as a release candidate on the repository, adding a node-based visual FFmpeg workflow DAG editor &amp; compiler (with cycle detection, JSON import/export, and <code>-n</code> command preview) and loop-safe watch folders (<code>stabilityMs</code> debounce and <code>autoStart: false</code> default).
+          <strong>v0.5.0</strong> is now published on{' '}
+          <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.5.0" target="_blank" rel="noopener noreferrer">
+            GitHub Releases
+          </a>{' '}
+          with a node-based visual FFmpeg workflow DAG editor &amp; compiler (cycle detection, JSON import/export, and <code>-n</code> command preview) and loop-safe watch folders (<code>stabilityMs</code> debounce and <code>autoStart: false</code> default).
         </p>
-        <a href={withBase('/roadmap/')}>View Full Roadmap →</a>
+        <div class="mf-actions">
+          <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Download v0.5.0</a>
+          <a class="mf-btn mf-btn-secondary" href={withBase('/roadmap/')}>View Roadmap (v0.6.0 Next)</a>
+        </div>
       </article>
 
       <article class="mf-card">
