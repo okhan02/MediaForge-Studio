@@ -4,12 +4,12 @@
 
 [![CI](https://github.com/okhan02/MediaForge-Studio/actions/workflows/ci.yml/badge.svg)](https://github.com/okhan02/MediaForge-Studio/actions/workflows/ci.yml)
 [![Deploy Website](https://github.com/okhan02/MediaForge-Studio/actions/workflows/website.yml/badge.svg)](https://github.com/okhan02/MediaForge-Studio/actions/workflows/website.yml)
-[![Release v0.2.0](https://img.shields.io/github/v/release/okhan02/MediaForge-Studio?label=release)](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0)
+[![Latest release](https://img.shields.io/github/v/release/okhan02/MediaForge-Studio?label=release)](https://github.com/okhan02/MediaForge-Studio/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay** built with Electron, React, TypeScript, and Vite. MediaForge Studio helps you inspect media streams, configure transcoding and target-size compression visually, review exact PowerShell or Bash commands before execution, and run batch jobs with default `-n` overwrite protection.
 
-- **Latest Release:** [v0.2.0 on GitHub Releases](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0) (Windows x64 NSIS installer & portable `.exe`)
+- **Latest Release:** [Download for Windows x64](https://github.com/okhan02/MediaForge-Studio/releases/latest) (installer or portable `.exe`)
 - **Project Website:** [okhan02.github.io/MediaForge-Studio](https://okhan02.github.io/MediaForge-Studio/)
 - **Documentation & Guides:** [Getting Started & User Guides](https://okhan02.github.io/MediaForge-Studio/docs/)
 - **Architecture & Workflow Diagrams:** [Architecture](docs/diagrams/architecture/README.md) · [Workflows](docs/diagrams/workflows/README.md)
@@ -20,7 +20,7 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 
 ---
 
-## v0.4.0 Performance & Quality Highlights (Upcoming Release Candidate)
+## v0.4.0 Performance & Quality Highlights
 
 - **Synthetic Hardware Encoder Benchmarking:** Test runtime usability of detected encoders (`NVENC`, `QSV`, `AMF`, `VAAPI`, `VideoToolbox`, `libx264`, etc.) via in-memory `testsrc2` `lavfi` probes (`-f null -`, zero user-file I/O) from **Settings** to measure FPS, speed factor, and driver errors.
 - **Media Quality Analysis (`Quality Check`):** Compare reference vs. encoded videos using built-in **SSIM** and **PSNR** (plus **VMAF** when `libvmaf` is detected), with automatic `scale2ref`/`setsar=1` resolution/SAR normalization and 10-minute bounded streaming execution.
@@ -83,12 +83,12 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 ## Quick Installation (Windows x64)
 
 1. Ensure **FFmpeg**, **FFprobe**, and **FFplay** are installed on `PATH`, in `C:\ffmpeg\bin`, or configured in MediaForge Studio's **Settings** modal.
-2. Download the latest release from [GitHub Releases (`v0.2.0`)](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0):
-   - **Installer:** `MediaForge.Studio.Setup.0.2.0.exe` (Windows NSIS installer)
-   - **Portable:** `MediaForge.Studio.0.2.0.exe` (standalone portable executable)
-3. Verify the SHA-256 checksum against `SHA256SUMS.txt` in PowerShell before running:
+2. Open the [latest GitHub release](https://github.com/okhan02/MediaForge-Studio/releases/latest). Under **Assets**, choose:
+   - **Installer:** The `.exe` with `.Setup.` in its name (`MediaForge.Studio.Setup.0.4.0.exe` in v0.4.0).
+   - **Portable:** The `.exe` without `.Setup.` in its name (`MediaForge.Studio.0.4.0.exe` in v0.4.0).
+3. Before running the file, calculate its SHA-256 hash in PowerShell and compare it with the entry for that exact filename in `SHA256SUMS.txt` from the same release. For example, if you downloaded the v0.4.0 installer:
    ```powershell
-   Get-FileHash .\MediaForge.Studio.Setup.0.2.0.exe -Algorithm SHA256
+   Get-FileHash -LiteralPath '.\MediaForge.Studio.Setup.0.4.0.exe' -Algorithm SHA256
    ```
    A CycloneDX 1.5 SBOM (`sbom.cdx.json`) is also attached to the release.
 
@@ -119,13 +119,11 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 ---
 
-## Planned Roadmap (`v0.3.0`–`v1.0.0`)
+## Planned Roadmap (`v0.5.0`–`v1.0.0`)
 
 Items below are **planned** and not yet implemented (see [ROADMAP.md](ROADMAP.md) for details):
 
-- **`v0.4.0` (Release Candidate Prepared):** Performance optimization, synthetic hardware benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding — see [R14 Specification](docs/design/r14-v0.4.0-specification.md)
 - **`v0.5.0` (Next Planned):** Node-based visual FFmpeg workflow engine & watch folders
-- **`v0.5.0`:** Node-based visual FFmpeg workflow engine & watch folders
 - **`v0.6.0`:** Toolkit knowledge center and optional AI integrations
 - **`v1.0.0`:** Mature production-ready release
 
@@ -179,6 +177,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and ou
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Security Policy:** [SECURITY.md](SECURITY.md)
 - **Maintainer Guide:** [AGENTS.md](AGENTS.md)
+- **Release Checklist:** [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)
 - **Progress Log:** [PROGRESS.md](PROGRESS.md)
 
 ## License & Acknowledgments

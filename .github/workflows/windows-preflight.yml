@@ -1,0 +1,76 @@
+name: Windows Pre-Release Gate
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows-preflight:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install FFmpeg
+        run: choco install ffmpeg -y
+
+      - name: Verify FFmpeg tools on PATH
+        shell: pwsh
+        run: |
+          ffmpeg -version | Select-Object -First 2
+          ffprobe -version | Select-Object -First 2
+          ffplay -version | Select-Object -First 2
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Check documentation links & release drift
+        run: npm run check:docs
+
+      - name: Run synthetic Electron E2E smoke test
+        run: npm run test:e2e
+
+      - name: Clean release output directory
+        shell: pwsh
+        run: |
+          if (Test-Path release) {
+            Remove-Item -Recurse -Force release
+          }
+
+      - name: Package Windows installer and portable EXE
+        run: npm run package:win
+
+      - name: Generate SHA-256 checksums and SBOM
+        run: npm run release:artifacts
+
+      - name: Verify Windows release binaries and checksums
+        run: node scripts/verify-release-assets.mjs
+
+      - name: Upload reviewable Windows preflight artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-preflight-artifacts
+          path: |
+            release/*.exe
+            release/SHA256SUMS.txt
+            release/sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 14

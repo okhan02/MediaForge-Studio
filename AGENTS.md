@@ -139,6 +139,8 @@ Before closing a feature or release task, verify which of the following areas ar
 11. Verify published GitHub Release assets, checksums, and `CHANGELOG.md`/`ROADMAP.md`/`PROGRESS.md` post-release status.
 12. Synchronize `website/` (including fallback JSONs and `WEBSITE_PROGRESS.md`) and verify the live GitHub Pages deployment.
 
+See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for the repeatable release checklist and Windows pre-release gate commands.
+
 ### 9.3 Documentation Drift Prevention Policy
 
 - **Automated check:** `npm run check:docs` (`scripts/check-docs.mjs`) runs in CI (`.github/workflows/ci.yml`) to catch broken internal markdown links, missing local image references, `package.json`/`CHANGELOG.md`/`ROADMAP.md` version drift, and whitespace/conflict-marker issues.
