@@ -41,7 +41,110 @@ export interface MediaInspectorProps {
   onPreviewInFfplay: (filePath: string) => Promise<{ launched: boolean; pid?: number; error?: string }>;
   onSendToBuilder: () => void;
   onBrowseRecipes: () => void;
+  onOpenQueue?: () => void;
 }
+
+export interface QuickStartStripProps {
+  onStep1Click?: () => void;
+  onStep2Click?: () => void;
+  onStep3Click?: () => void;
+  testId?: string;
+}
+
+/** 3-column horizontal Quick-Start empty state strip for MediaInspector and BatchQueue. */
+export const QuickStartStrip: React.FC<QuickStartStripProps> = ({
+  onStep1Click,
+  onStep2Click,
+  onStep3Click,
+  testId = 'quickstart-strip',
+}) => {
+  const steps = [
+    {
+      id: 'drop-media',
+      num: '01',
+      step: '1. Drop Media',
+      description: 'Drop a video or audio file, or browse from disk to inspect streams with FFprobe.',
+      accent: 'var(--accent-diamond, #20e7e5)',
+      icon: <Upload size={15} style={{ color: 'var(--accent-diamond, #20e7e5)', flexShrink: 0 }} />,
+      onClick: onStep1Click,
+    },
+    {
+      id: 'pick-preset',
+      num: '02',
+      step: '2. Pick Preset or Workflow',
+      description: 'Choose a built-in recipe, custom preset, or visual node workflow.',
+      accent: 'var(--gold, var(--warning, #f7c94b))',
+      icon: <BookOpen size={15} style={{ color: 'var(--gold, var(--warning, #f7c94b))', flexShrink: 0 }} />,
+      onClick: onStep2Click,
+    },
+    {
+      id: 'queue-export',
+      num: '03',
+      step: '3. Queue & Export',
+      description: 'Review the -n safe FFmpeg command and queue or export jobs sequentially.',
+      accent: 'var(--success, #55dc83)',
+      icon: <Play size={15} style={{ color: 'var(--success, #55dc83)', flexShrink: 0 }} />,
+      onClick: onStep3Click,
+    },
+  ];
+
+  return (
+    <div
+      className="quickstart-grid"
+      data-testid={testId}
+      role="region"
+      aria-label="Quick-Start workflow"
+    >
+      {steps.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className="quickstart-step"
+          onClick={item.onClick}
+          disabled={!item.onClick}
+          data-testid={`${testId}-${item.id}`}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span
+              className="mono tabular-nums"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 24,
+                height: 24,
+                fontSize: 11,
+                fontWeight: 700,
+                color: item.accent,
+                backgroundColor: 'var(--bg-slot, #0e1013)',
+                border: '2px solid',
+                borderColor:
+                  'var(--bevel-dark, #0b0c0e) var(--bevel-light, #4b525e) var(--bevel-light, #4b525e) var(--bevel-dark, #0b0c0e)',
+                borderRadius: 0,
+                flexShrink: 0,
+              }}
+            >
+              {item.num}
+            </span>
+            {item.icon}
+            <strong
+              style={{
+                fontSize: 13.5,
+                color: 'var(--text-primary)',
+                fontFamily: 'var(--font-display, inherit)',
+              }}
+            >
+              {item.step}
+            </strong>
+          </div>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+            {item.description}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+};
 
 export function formatBytes(bytes?: number): string {
   if (bytes === undefined || bytes === null || Number.isNaN(bytes)) return '—';
@@ -176,6 +279,7 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
   onPreviewInFfplay,
   onSendToBuilder,
   onBrowseRecipes,
+  onOpenQueue,
 }) => {
   const [localDragActive, setLocalDragActive] = useState(false);
   const [selectedStreamIndex, setSelectedStreamIndex] = useState<number | null>(null);
@@ -404,6 +508,15 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
           </>
         )}
       </div>
+
+      {!probeResult && !isProbing && (
+        <QuickStartStrip
+          testId="inspector-quickstart"
+          onStep1Click={onBrowseFile}
+          onStep2Click={onBrowseRecipes}
+          onStep3Click={onOpenQueue ?? onSendToBuilder}
+        />
+      )}
 
       {probeResult && (
         <div className="stack-md" data-testid="inspector-metadata">

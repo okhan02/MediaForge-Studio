@@ -236,4 +236,149 @@ describe('R15-A workflow graph model, compiler & IPC validator', () => {
       })
     ).toThrow(IpcValidationError);
   });
+
+  it('skips trim, transform, and audio filter nodes when bypass is true, while never bypassing input/output', () => {
+    const wf = makeBaseWorkflow(
+      [
+        {
+          id: 'in',
+          type: 'input',
+          label: 'In',
+          position: { x: 0, y: 0 },
+          params: {},
+          bypass: true,
+        },
+        {
+          id: 'tr',
+          type: 'trim',
+          label: 'Trim',
+          position: { x: 100, y: 0 },
+          params: { enabled: true, start: '00:00:02', end: '00:00:08', accurate: true },
+          bypass: true,
+        },
+        {
+          id: 'xf',
+          type: 'transform',
+          label: 'Transform',
+          position: { x: 200, y: 0 },
+          params: { rotate: 90, flipHorizontal: true, videoCodec: 'libx264', resolution: '720p' },
+          bypass: true,
+        },
+        {
+          id: 'au',
+          type: 'audio',
+          label: 'Audio',
+          position: { x: 300, y: 0 },
+          params: { codec: 'aac', volume: 1.5, fadeInSec: 1 },
+          bypass: true,
+        },
+        {
+          id: 'out',
+          type: 'output',
+          label: 'Out',
+          position: { x: 400, y: 0 },
+          params: { outputContainer: 'mkv', fastStart: false, overwrite: false },
+          bypass: true,
+        },
+      ],
+      [
+        { id: 'e1', sourceNodeId: 'in', targetNodeId: 'tr' },
+        { id: 'e2', sourceNodeId: 'tr', targetNodeId: 'xf' },
+        { id: 'e3', sourceNodeId: 'xf', targetNodeId: 'au' },
+        { id: 'e4', sourceNodeId: 'au', targetNodeId: 'out' },
+      ]
+    );
+
+    const compiled = compileWorkflowToConfig(wf, {
+      inputPath: 'C:\\Media\\sample.mp4',
+      sourceMeta: { width: 1920, height: 1080, durationSec: 20 },
+    });
+
+    expect(compiled.valid).toBe(true);
+    expect(compiled.config?.trim?.enabled).toBe(false);
+    expect(compiled.config?.transform).toBeUndefined();
+    expect(compiled.config?.audio?.volume).toBeUndefined();
+    expect(compiled.config?.audio?.fadeInSec).toBeUndefined();
+    // Output node must never be bypassed
+    expect(compiled.config?.outputContainer).toBe('mkv');
+    expect(compiled.config?.overwrite).toBe(false);
+
+    const built = buildFfmpegCommand(compiled.config!);
+    expect(built.valid).toBe(true);
+    expect(built.args[0]).toBe('-n');
+    expect(built.args).not.toContain('-vf');
+    expect(built.args).not.toContain('-af');
+    expect(built.args).not.toContain('-ss');
+  });
+
+  it('validates optional boolean bypass and collapsed fields in ipcValidator without breaking legacy payloads', () => {
+    const withFlags = validateWorkflowDefinition({
+      id: 'wf-flags',
+      name: 'Flags WF',
+      schemaVersion: 1,
+      nodes: [
+        { id: 'in', type: 'input', label: 'In', position: { x: 0, y: 0 }, params: {}, collapsed: true },
+        {
+          id: 'tr',
+          type: 'trim',
+          label: 'Trim',
+          position: { x: 100, y: 0 },
+          params: {},
+          bypass: true,
+          collapsed: false,
+        },
+        { id: 'out', type: 'output', label: 'Out', position: { x: 200, y: 0 }, params: {} },
+      ],
+      edges: [
+        { id: 'e1', sourceNodeId: 'in', targetNodeId: 'tr' },
+        { id: 'e2', sourceNodeId: 'tr', targetNodeId: 'out' },
+      ],
+    });
+
+    expect(withFlags.nodes[0].collapsed).toBe(true);
+    expect(withFlags.nodes[0].bypass).toBeUndefined();
+    expect(withFlags.nodes[1].bypass).toBe(true);
+    expect(withFlags.nodes[1].collapsed).toBe(false);
+    expect(withFlags.nodes[2].bypass).toBeUndefined();
+    expect(withFlags.nodes[2].collapsed).toBeUndefined();
+
+    // Non-boolean bypass must fail validation
+    expect(() =>
+      validateWorkflowDefinition({
+        id: 'wf-bad-bypass',
+        name: 'Bad Bypass',
+        schemaVersion: 1,
+        nodes: [
+          { id: 'in', type: 'input', label: 'In', position: { x: 0, y: 0 }, params: {} },
+          {
+            id: 'tr',
+            type: 'trim',
+            label: 'Trim',
+            position: { x: 100, y: 0 },
+            params: {},
+            bypass: 'yes',
+          },
+          { id: 'out', type: 'output', label: 'Out', position: { x: 200, y: 0 }, params: {} },
+        ],
+        edges: [
+          { id: 'e1', sourceNodeId: 'in', targetNodeId: 'tr' },
+          { id: 'e2', sourceNodeId: 'tr', targetNodeId: 'out' },
+        ],
+      })
+    ).toThrow(IpcValidationError);
+
+    // Non-boolean collapsed must fail validation
+    expect(() =>
+      validateWorkflowDefinition({
+        id: 'wf-bad-collapsed',
+        name: 'Bad Collapsed',
+        schemaVersion: 1,
+        nodes: [
+          { id: 'in', type: 'input', label: 'In', position: { x: 0, y: 0 }, params: {}, collapsed: 1 },
+          { id: 'out', type: 'output', label: 'Out', position: { x: 200, y: 0 }, params: {} },
+        ],
+        edges: [{ id: 'e1', sourceNodeId: 'in', targetNodeId: 'out' }],
+      })
+    ).toThrow(IpcValidationError);
+  });
 });

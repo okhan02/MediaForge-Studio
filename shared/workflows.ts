@@ -246,6 +246,13 @@ export function compileWorkflowToConfig(
   for (const nodeId of validation.orderedNodeIds) {
     const node = nodeMap.get(nodeId);
     if (!node) continue;
+    // Only filter nodes (trim, transform, audio) can be bypassed; input/output are never skipped.
+    if (
+      node.bypass === true &&
+      (node.type === 'trim' || node.type === 'transform' || node.type === 'audio')
+    ) {
+      continue;
+    }
     const params = node.params ?? {};
 
     if (node.type === 'trim') {

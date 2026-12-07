@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Crop,
   ExternalLink,
   Film,
+  FlipHorizontal2,
   Info,
   Music,
   Pause,
   Play,
+  RotateCw,
   Scissors,
   Trash2,
   Volume2,
@@ -17,11 +20,13 @@ import type {
   OperationConfig,
   PreviewMediaRegistration,
   PreviewThumbnailItem,
+  VideoRotation,
   VideoTransformConfig,
 } from '../../shared/types';
 import {
   clientRectToSourceCrop,
   computeRenderedVideoBox,
+  roundDownEven,
   sourceCropToOverlayRect,
   type BoxRect,
   type CropRect,
@@ -454,6 +459,79 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
     }
   };
 
+  const handleToggleTrimStrip = () => {
+    if (!onTrimChange) return;
+    if (trim?.enabled) {
+      setIsPlayingSelection(false);
+      onTrimChange({
+        enabled: false,
+        start: trim.start,
+        end: trim.end,
+        accurate: trim.accurate,
+      });
+    } else {
+      onTrimChange({
+        enabled: true,
+        start: trim?.start || formatSecondsForTrimInput(currentTime),
+        end: trim?.end ?? '',
+        accurate: trim?.accurate ?? false,
+      });
+    }
+  };
+
+  const handleToggleCropStrip = () => {
+    if (!onTransformChange || !transform) return;
+    const nextEnabled = !transform.crop.enabled;
+    if (
+      nextEnabled &&
+      (transform.crop.width <= 0 || transform.crop.height <= 0) &&
+      effectiveSourceW >= 16 &&
+      effectiveSourceH >= 16
+    ) {
+      const w = Math.max(16, roundDownEven(effectiveSourceW * 0.8));
+      const h = Math.max(16, roundDownEven(effectiveSourceH * 0.8));
+      const x = roundDownEven((effectiveSourceW - w) / 2);
+      const y = roundDownEven((effectiveSourceH - h) / 2);
+      onTransformChange({
+        ...transform,
+        crop: {
+          ...transform.crop,
+          enabled: true,
+          x,
+          y,
+          width: w,
+          height: h,
+        },
+      });
+      return;
+    }
+    onTransformChange({
+      ...transform,
+      crop: {
+        ...transform.crop,
+        enabled: nextEnabled,
+      },
+    });
+  };
+
+  const handleCycleRotateStrip = () => {
+    if (!onTransformChange || !transform) return;
+    const order: VideoRotation[] = [0, 90, 180, 270];
+    const next = order[(order.indexOf(transform.rotate) + 1) % order.length];
+    onTransformChange({
+      ...transform,
+      rotate: next,
+    });
+  };
+
+  const handleToggleFlipStrip = () => {
+    if (!onTransformChange || !transform) return;
+    onTransformChange({
+      ...transform,
+      flipHorizontal: !transform.flipHorizontal,
+    });
+  };
+
   const handleTimeUpdate = (el: HTMLMediaElement) => {
     const t = el.currentTime;
     setCurrentTime(t);
@@ -649,9 +727,74 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
             </div>
           )}
 
-          {/* Interactive Timeline Bar */}
+          {/* U2.1 Slim Horizontal Edit Tool Strip */}
           <div
-            className="preview-timeline-bar"
+            className="preview-edit-strip"
+            role="toolbar"
+            aria-label="Quick edit tools"
+            data-testid="preview-edit-strip"
+          >
+            <button
+              type="button"
+              className={`edit-tool-btn ${trim?.enabled ? 'active' : ''}`}
+              aria-pressed={Boolean(trim?.enabled)}
+              disabled={!onTrimChange}
+              onClick={handleToggleTrimStrip}
+              data-testid="preview-strip-trim-btn"
+            >
+              <Scissors size={13} />
+              Trim
+            </button>
+            <button
+              type="button"
+              className={`edit-tool-btn ${transform?.crop.enabled ? 'active' : ''}`}
+              aria-pressed={Boolean(transform?.crop.enabled)}
+              disabled={!onTransformChange || !transform || isAudioOnly}
+              onClick={handleToggleCropStrip}
+              data-testid="preview-strip-crop-btn"
+            >
+              <Crop size={13} />
+              Crop
+            </button>
+            <button
+              type="button"
+              className={`edit-tool-btn ${transform && transform.rotate !== 0 ? 'active' : ''}`}
+              disabled={!onTransformChange || !transform || isAudioOnly}
+              onClick={handleCycleRotateStrip}
+              data-testid="preview-strip-rotate-btn"
+              title="Rotate 90° clockwise"
+            >
+              <RotateCw size={13} />
+              {transform && transform.rotate !== 0 ? `Rotate ${transform.rotate}°` : 'Rotate'}
+            </button>
+            <button
+              type="button"
+              className={`edit-tool-btn ${transform?.flipHorizontal ? 'active' : ''}`}
+              aria-pressed={Boolean(transform?.flipHorizontal)}
+              disabled={!onTransformChange || !transform || isAudioOnly}
+              onClick={handleToggleFlipStrip}
+              data-testid="preview-strip-flip-btn"
+            >
+              <FlipHorizontal2 size={13} />
+              Flip
+            </button>
+            <div className="edit-tool-spacer" />
+            <button
+              type="button"
+              className="edit-tool-btn"
+              disabled={!ffplayAvailable || !inputPath.trim()}
+              onClick={() => void handleLaunchFfplay()}
+              data-testid="preview-strip-ffplay-btn"
+              title="Open in external FFplay window"
+            >
+              <ExternalLink size={13} />
+              FFplay
+            </button>
+          </div>
+
+          {/* U2.2 2-Lane Visual Timeline (Filmstrip + #FFB800 Waveform) */}
+          <div
+            className="preview-timeline-lanes"
             onClick={handleTimelineClick}
             role="presentation"
             data-testid="preview-timeline-bar"
@@ -684,62 +827,89 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
             )}
             <div
               className="preview-timeline-playhead"
-              style={{ left: `${playheadPercent}%` }}
+              style={{
+                left: `${playheadPercent}%`,
+                backgroundColor: 'var(--playhead, #ff5c00)',
+              }}
               data-testid="preview-timeline-playhead"
             />
-          </div>
 
-          {thumbnails.length > 0 && (
-            <div className="preview-thumbnail-strip" data-testid="preview-thumbnail-strip">
-              {thumbnails.map((thumb) => (
-                <button
-                  key={thumb.timeSec}
-                  type="button"
-                  className="preview-thumb-btn"
-                  title={`Seek to ${formatMediaTimestamp(thumb.timeSec)}`}
-                  onClick={() => {
-                    const el = mediaRef.current;
-                    if (!el) return;
-                    setIsPlayingSelection(false);
-                    el.currentTime = thumb.timeSec;
-                    setCurrentTime(thumb.timeSec);
-                  }}
+            {/* Lane 1: Thumbnail Filmstrip */}
+            {!isAudioOnly && (
+              <div className="preview-timeline-lane-thumbs">
+                {thumbnails.length > 0 ? (
+                  <div className="preview-thumbnail-strip" data-testid="preview-thumbnail-strip">
+                    {thumbnails.map((thumb) => (
+                      <button
+                        key={thumb.timeSec}
+                        type="button"
+                        className="preview-thumb-btn"
+                        title={`Seek to ${formatMediaTimestamp(thumb.timeSec)}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const el = mediaRef.current;
+                          if (!el) return;
+                          setIsPlayingSelection(false);
+                          el.currentTime = thumb.timeSec;
+                          setCurrentTime(thumb.timeSec);
+                        }}
+                      >
+                        <img
+                          src={thumb.dataUrl}
+                          alt={`Frame at ${formatMediaTimestamp(thumb.timeSec)}`}
+                          className="preview-thumb-img"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="preview-timeline-empty-lane">
+                    Video filmstrip
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Lane 2: #FFB800 Amber SVG Audio Waveform */}
+            <div className="preview-timeline-lane-waveform">
+              {waveformPeaks.length > 0 ? (
+                <svg
+                  className="preview-waveform"
+                  style={{ color: 'var(--waveform, #f7c94b)' }}
+                  viewBox={`0 0 ${waveformPeaks.length * 4} 32`}
+                  preserveAspectRatio="none"
+                  aria-label="Audio waveform"
+                  data-testid="preview-waveform-svg"
                 >
-                  <img
-                    src={thumb.dataUrl}
-                    alt={`Frame at ${formatMediaTimestamp(thumb.timeSec)}`}
-                    className="preview-thumb-img"
-                  />
-                </button>
-              ))}
+                  {waveformPeaks.map((peak, idx) => {
+                    const h = Math.max(2, Math.round(peak * 28));
+                    const y = Math.round((32 - h) / 2);
+                    return (
+                      <rect
+                        key={idx}
+                        x={idx * 4}
+                        y={y}
+                        width={2.5}
+                        height={h}
+                        rx={1}
+                        fill="currentColor"
+                      />
+                    );
+                  })}
+                </svg>
+              ) : (
+                <div className="preview-timeline-empty-lane">
+                  {isAudioOnly ? 'Audio waveform' : 'Timeline'}
+                </div>
+              )}
             </div>
-          )}
 
-          {waveformPeaks.length > 0 && (
-            <svg
-              className="preview-waveform"
-              viewBox={`0 0 ${waveformPeaks.length * 4} 36`}
-              preserveAspectRatio="none"
-              aria-label="Audio waveform"
-              data-testid="preview-waveform-svg"
-            >
-              {waveformPeaks.map((peak, idx) => {
-                const h = Math.max(2, Math.round(peak * 32));
-                const y = Math.round((36 - h) / 2);
-                return (
-                  <rect
-                    key={idx}
-                    x={idx * 4}
-                    y={y}
-                    width={2.5}
-                    height={h}
-                    rx={1}
-                    fill="currentColor"
-                  />
-                );
-              })}
-            </svg>
-          )}
+            <div className="preview-timeline-ruler tabular-nums">
+              <span>{formatMediaTimestamp(0)}</span>
+              <span>{duration > 0 ? formatMediaTimestamp(duration / 2) : '00:00.0'}</span>
+              <span>{formatMediaTimestamp(duration)}</span>
+            </div>
+          </div>
 
           <div className="preview-controls" data-testid="preview-controls">
             <button

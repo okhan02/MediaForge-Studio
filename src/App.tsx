@@ -9,6 +9,8 @@ import {
   Upload,
   Activity,
   GitBranch,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import type {
   AppSettings,
@@ -45,6 +47,9 @@ import { QualityModal } from './components/QualityModal';
 import { WorkflowEditor } from './components/WorkflowEditor';
 
 type AppTab = 'inspector' | 'recipes' | 'builder' | 'workflows' | 'queue';
+type ThemeMode = 'dark' | 'light';
+
+const THEME_STORAGE_KEY = 'mediaforge-theme';
 
 const APP_TABS: ReadonlyArray<{ id: AppTab; label: string; shortcut: string }> = [
   { id: 'inspector', label: 'Media Inspector', shortcut: 'Ctrl+1' },
@@ -108,6 +113,14 @@ function fileNameBase(filePath: string): string {
 }
 
 export function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [activeTab, setActiveTab] = useState<AppTab>('inspector');
   const [environment, setEnvironment] = useState<FfmpegEnvironment | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -137,6 +150,16 @@ export function App() {
     workflows: null,
     queue: null,
   });
+
+  // Sync Day/Night theme attribute & localStorage without inline scripts (CSP-safe)
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+  }, [theme]);
 
   // Initial load + IPC push subscriptions
   useEffect(() => {
@@ -544,10 +567,22 @@ export function App() {
           <div className="brand-icon">
             <Clapperboard size={18} />
           </div>
-          <div>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div className="brand-title">MediaForge Studio</div>
             <div className="brand-subtitle">FFmpeg Desktop Workbench</div>
           </div>
+          <button
+            type="button"
+            className="btn btn-sm theme-toggle-btn"
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            aria-pressed={theme === 'light'}
+            aria-label={theme === 'light' ? 'Switch to Night theme' : 'Switch to Day theme'}
+            title={theme === 'light' ? 'Switch to Night theme' : 'Switch to Day theme'}
+            data-testid="theme-toggle-btn"
+          >
+            {theme === 'light' ? <Sun size={13} /> : <Moon size={13} />}
+            <span>{theme === 'light' ? 'Day' : 'Night'}</span>
+          </button>
         </div>
 
         <nav className="sidebar-nav" role="tablist" aria-label="Main workspaces">
@@ -739,6 +774,7 @@ export function App() {
               onPreviewInFfplay={(filePath) => window.mediaforge.previewInFfplay(filePath)}
               onSendToBuilder={() => setActiveTab('builder')}
               onBrowseRecipes={() => setActiveTab('recipes')}
+              onOpenQueue={() => setActiveTab('queue')}
             />
           )}
 
@@ -889,6 +925,8 @@ export function App() {
               onExportHistory={(format: HistoryExportFormat): Promise<HistoryExportResult> =>
                 window.mediaforge.exportHistory(format)
               }
+              onOpenInspector={() => setActiveTab('inspector')}
+              onOpenRecipes={() => setActiveTab('recipes')}
             />
           )}
         </div>

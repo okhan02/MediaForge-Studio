@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-08
+
+### Added
+- **U1–U5 UI/UX Polish & Visual Editing Workspace:**
+  - **U1 & U2 (Preview & Builder):** Added slim horizontal Edit Tool Strip (`Trim`, `Crop`, `Rotate`, `Flip`, `FFplay`), 2-lane filmstrip + SVG audio waveform timeline with In/Out bounding box and playhead needle in `MediaPreviewPlayer.tsx`, and accessible ARIA `tablist`/`tabpanel` segmented tabs (`Basic` / `Codec` / `Command`), paired range sliders with numeric steppers, and a pinned `Add to Queue` / `Run Now` footer in `OperationBuilder.tsx`.
+  - **U3 (Node Workflow Canvas Polish & Bypass):** Added optional `bypass?: boolean` and `collapsed?: boolean` to `WorkflowNode` (`shared/types.ts`), boolean validation in `validateWorkflowDefinition` (`electron/security/ipcValidator.ts`), filter-node skipping in `compileWorkflowToConfig` (`shared/workflows.ts`, never bypassing `input`/`output`), and category-colored headers/pills, collapse-to-titlebar toggle, wire hover compatibility validation, inline `+` edge-insert badge, and per-node `Bypass` toggles in `WorkflowEditor.tsx` with unit tests in `tests/workflows.test.ts`.
+  - **U4 & U5 (Compact Queue Cards & Quick-Start):** Redesigned `BatchQueue.tsx` items as compact 16:9 cards with semantic status pills and `tabular-nums`, added the 3-column `QuickStartStrip` empty state in `MediaInspector.tsx` and `BatchQueue.tsx`, and synchronized `ROADMAP.md`.
+- **Minecraft-Inspired Night/Day Pixel UI & Header Toggle:**
+  - Applied blocky `0px`-radius geometry, `2px` raised/recessed pixel bevels, hard-offset pixel shadows, and CSP-safe typography across `src/styles/index.css`, `MediaPreviewPlayer.tsx`, `OperationBuilder.tsx`, `CommandPreview.tsx`, `WorkflowEditor.tsx`, `BatchQueue.tsx`, and `MediaInspector.tsx`.
+  - Added dual **Night** (`:root`, `[data-theme="dark"]` Obsidian & Deepslate) and **Day** (`[data-theme="light"]` Overworld Birch & Stone) themes plus an accessible Day/Night toggle (`data-testid="theme-toggle-btn"`, `aria-pressed`, `localStorage` `mediaforge-theme`, zero inline `<script>`) in `src/App.tsx`.
+- **Visual Documentation (`v0.5.1`):** Added `v0.5.1` desktop screenshots (`docs/screenshots/v0.5.1/`) and animated demo (`docs/demos/v0.5.1/mediaforge-v0.5.1-demo.gif`) in `README.md`.
+
 ## [0.5.0] - 2026-12-07
 
 ### Added

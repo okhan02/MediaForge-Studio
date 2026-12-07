@@ -15,6 +15,10 @@ import {
   Info,
   BookmarkPlus,
   Check,
+  Copy,
+  ListPlus,
+  Play,
+  Terminal,
   X,
 } from 'lucide-react';
 import type {
@@ -62,6 +66,8 @@ export interface OperationBuilderProps {
   onBrowseSubtitleFile: () => void;
   onResetDefaults: () => void;
   onSavePreset?: (input: SavePresetInput) => Promise<CustomPreset>;
+  onAddToQueue?: () => Promise<void>;
+  onRunNow?: () => Promise<void>;
 }
 
 const CONTAINERS: Array<{ value: '' | OutputContainer; label: string }> = [
@@ -120,6 +126,91 @@ function getPresetsForCodec(codec: VideoCodecOption): EncodingPreset[] {
   return [];
 }
 
+interface RangeStepperProps {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  sliderMax?: number;
+  step: number;
+  testId: string;
+  onValueChange: (nextValue: number) => void;
+}
+
+const RangeStepper: React.FC<RangeStepperProps> = ({
+  id,
+  label,
+  value,
+  min,
+  max,
+  sliderMax,
+  step,
+  testId,
+  onValueChange,
+}) => {
+  const effectiveSliderMax = sliderMax ?? max;
+  const decimals = step < 1 ? 1 : 0;
+  const clampAndRound = (raw: number) => {
+    const clamped = Math.min(max, Math.max(min, raw));
+    return Number(clamped.toFixed(decimals));
+  };
+
+  return (
+    <div className="range-stepper-row">
+      <input
+        type="range"
+        className="range-slider"
+        min={min}
+        max={effectiveSliderMax}
+        step={step}
+        value={Math.min(effectiveSliderMax, Math.max(min, value))}
+        aria-label={`${label} slider`}
+        onChange={(e) => {
+          const parsed = Number.parseFloat(e.target.value);
+          if (Number.isFinite(parsed)) {
+            onValueChange(clampAndRound(parsed));
+          }
+        }}
+      />
+      <div className="range-stepper">
+        <button
+          type="button"
+          className="range-stepper-btn"
+          aria-label={`Decrease ${label}`}
+          disabled={value <= min}
+          onClick={() => onValueChange(clampAndRound(value - step))}
+        >
+          -
+        </button>
+        <input
+          id={id}
+          type="number"
+          min={min}
+          max={max}
+          step={step}
+          className="input mono range-stepper-input"
+          value={value}
+          onChange={(e) => {
+            const parsed = Number.parseFloat(e.target.value);
+            onValueChange(Number.isFinite(parsed) ? clampAndRound(parsed) : min);
+          }}
+          data-testid={testId}
+        />
+        <button
+          type="button"
+          className="range-stepper-btn"
+          aria-label={`Increase ${label}`}
+          disabled={value >= max}
+          onClick={() => onValueChange(clampAndRound(value + step))}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export const OperationBuilder: React.FC<OperationBuilderProps> = ({
   config,
   environment,
@@ -131,7 +222,11 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
   onBrowseSubtitleFile,
   onResetDefaults,
   onSavePreset,
+  onAddToQueue,
+  onRunNow,
 }) => {
+  const [activeBuilderTab, setActiveBuilderTab] = useState<'basic' | 'codec' | 'command'>('basic');
+  const [copiedCommand, setCopiedCommand] = useState(false);
   const [isSavePresetOpen, setIsSavePresetOpen] = useState(false);
   const [presetName, setPresetName] = useState('');
   const [presetDescription, setPresetDescription] = useState('');
@@ -539,32 +634,84 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
         </div>
       )}
 
-      {/* Integrated Media Preview & Timeline (R13-A / R13-B / R13-C) */}
-      {config.inputPath.trim() && (
-        <MediaPreviewPlayer
-          inputPath={config.inputPath}
-          probeResult={probeResult}
-          ffplayAvailable={Boolean(environment?.ffplay.available)}
-          trim={config.trim}
-          fps={primaryVideo?.fps}
-          showKeyframeCopyWarning={shouldWarnKeyframeCopy(config)}
-          transform={config.transform}
-          onTrimChange={(nextTrim) =>
-            onChange((prev) => ({
-              ...prev,
-              trim: nextTrim,
-            }))
-          }
-          onTransformChange={(nextTransform) =>
-            onChange((prev) => ({
-              ...prev,
-              transform: nextTransform,
-            }))
-          }
-        />
-      )}
+      {/* Integrated Media Preview & Controls Split Layout */}
+      <div className={config.inputPath.trim() ? 'builder-split-layout' : 'stack-lg'}>
+        {config.inputPath.trim() && (
+          <div className="builder-preview-col">
+            <MediaPreviewPlayer
+              inputPath={config.inputPath}
+              probeResult={probeResult}
+              ffplayAvailable={Boolean(environment?.ffplay.available)}
+              trim={config.trim}
+              fps={primaryVideo?.fps}
+              showKeyframeCopyWarning={shouldWarnKeyframeCopy(config)}
+              transform={config.transform}
+              onTrimChange={(nextTrim) =>
+                onChange((prev) => ({
+                  ...prev,
+                  trim: nextTrim,
+                }))
+              }
+              onTransformChange={(nextTransform) =>
+                onChange((prev) => ({
+                  ...prev,
+                  transform: nextTransform,
+                }))
+              }
+            />
+          </div>
+        )}
 
-      {/* Target-Size Compression Assistant */}
+        <div className="builder-controls-col stack-lg">
+          <div className="builder-tablist" role="tablist" aria-label="Operation settings sections">
+            {(['basic', 'codec', 'command'] as const).map((tabKey, idx, list) => {
+              const labelMap = {
+                basic: 'Basic',
+                codec: 'Codec',
+                command: 'Command',
+              };
+              const isSelected = activeBuilderTab === tabKey;
+              return (
+                <button
+                  key={tabKey}
+                  type="button"
+                  role="tab"
+                  id={`builder-tab-${tabKey}`}
+                  aria-selected={isSelected}
+                  aria-controls={`builder-panel-${tabKey}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  className={`builder-tab ${isSelected ? 'active' : ''}`}
+                  onClick={() => setActiveBuilderTab(tabKey)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      const next = list[(idx + 1) % list.length];
+                      setActiveBuilderTab(next);
+                      document.getElementById(`builder-tab-${next}`)?.focus();
+                    } else if (e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      const prev = list[(idx - 1 + list.length) % list.length];
+                      setActiveBuilderTab(prev);
+                      document.getElementById(`builder-tab-${prev}`)?.focus();
+                    }
+                  }}
+                  data-testid={`builder-tab-${tabKey}`}
+                >
+                  {tabKey === 'command' && <Terminal size={13} />}
+                  {labelMap[tabKey]}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeBuilderTab === 'basic' && (
+            <div
+              id="builder-panel-basic"
+              role="tabpanel"
+              aria-labelledby="builder-tab-basic"
+              className="builder-tabpanel"
+            >
+          {/* Target-Size Compression Assistant */}
       {isTargetSizeMode && (
         <section className="card stack-md" data-testid="target-size-assistant">
           <div className="card-header" style={{ marginBottom: 0 }}>
@@ -1431,7 +1578,16 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           </div>
         )}
       </section>
+            </div>
+          )}
 
+          {activeBuilderTab === 'codec' && (
+            <div
+              id="builder-panel-codec"
+              role="tabpanel"
+              aria-labelledby="builder-tab-codec"
+              className="builder-tabpanel"
+            >
       {/* Video & Audio Grid */}
       <div className="grid-2">
         {/* Video Card */}
@@ -1497,24 +1653,23 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                       Quality (CRF)
                       <span className="field-hint">lower = better</span>
                     </label>
-                    <input
+                    <RangeStepper
                       id="builder-video-crf"
-                      type="number"
-                      min="0"
-                      max="51"
-                      className="input mono"
+                      label="Quality (CRF)"
                       value={config.video.crf ?? 20}
-                      onChange={(e) => {
-                        const v = parseInt(e.target.value, 10);
+                      min={0}
+                      max={51}
+                      step={1}
+                      testId="builder-video-crf"
+                      onValueChange={(v) =>
                         onChange((prev) => ({
                           ...prev,
                           video: {
                             ...prev.video,
-                            crf: Number.isFinite(v) ? v : undefined,
+                            crf: v,
                           },
-                        }));
-                      }}
-                      data-testid="builder-video-crf"
+                        }))
+                      }
                     />
                   </div>
                 )}
@@ -1869,31 +2024,28 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                   </div>
                 )}
 
-                <div className="grid-3">
+                <div className="stack-md">
                   <div className="field">
                     <label className="field-label" htmlFor="builder-audio-volume">
                       Volume ({(config.audio.volume ?? 1).toFixed(1)}×)
                     </label>
-                    <input
+                    <RangeStepper
                       id="builder-audio-volume"
-                      type="number"
-                      min="0"
-                      max="5"
-                      step="0.1"
-                      className="input mono"
+                      label="Volume"
                       value={config.audio.volume ?? 1}
-                      onChange={(e) => {
-                        const v = Number.parseFloat(e.target.value);
+                      min={0}
+                      max={5}
+                      step={0.1}
+                      testId="builder-audio-volume"
+                      onValueChange={(v) =>
                         onChange((prev) => ({
                           ...prev,
                           audio: {
                             ...prev.audio,
-                            volume:
-                              Number.isFinite(v) && v >= 0 && v <= 5 && v !== 1 ? v : undefined,
+                            volume: v !== 1 ? v : undefined,
                           },
-                        }));
-                      }}
-                      data-testid="builder-audio-volume"
+                        }))
+                      }
                     />
                   </div>
 
@@ -1901,25 +2053,24 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                     <label className="field-label" htmlFor="builder-audio-fade-in">
                       Fade In (s)
                     </label>
-                    <input
+                    <RangeStepper
                       id="builder-audio-fade-in"
-                      type="number"
-                      min="0"
-                      max="3600"
-                      step="0.5"
-                      className="input mono"
+                      label="Fade In"
                       value={config.audio.fadeInSec ?? 0}
-                      onChange={(e) => {
-                        const v = Number.parseFloat(e.target.value);
+                      min={0}
+                      max={3600}
+                      sliderMax={30}
+                      step={0.5}
+                      testId="builder-audio-fade-in"
+                      onValueChange={(v) =>
                         onChange((prev) => ({
                           ...prev,
                           audio: {
                             ...prev.audio,
-                            fadeInSec: Number.isFinite(v) && v > 0 ? v : undefined,
+                            fadeInSec: v > 0 ? v : undefined,
                           },
-                        }));
-                      }}
-                      data-testid="builder-audio-fade-in"
+                        }))
+                      }
                     />
                   </div>
 
@@ -1927,25 +2078,24 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                     <label className="field-label" htmlFor="builder-audio-fade-out">
                       Fade Out (s)
                     </label>
-                    <input
+                    <RangeStepper
                       id="builder-audio-fade-out"
-                      type="number"
-                      min="0"
-                      max="3600"
-                      step="0.5"
-                      className="input mono"
+                      label="Fade Out"
                       value={config.audio.fadeOutSec ?? 0}
-                      onChange={(e) => {
-                        const v = Number.parseFloat(e.target.value);
+                      min={0}
+                      max={3600}
+                      sliderMax={30}
+                      step={0.5}
+                      testId="builder-audio-fade-out"
+                      onValueChange={(v) =>
                         onChange((prev) => ({
                           ...prev,
                           audio: {
                             ...prev.audio,
-                            fadeOutSec: Number.isFinite(v) && v > 0 ? v : undefined,
+                            fadeOutSec: v > 0 ? v : undefined,
                           },
-                        }));
-                      }}
-                      data-testid="builder-audio-fade-out"
+                        }))
+                      }
                     />
                   </div>
                 </div>
@@ -2056,6 +2206,166 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
               </>
             )}
           </section>
+        </div>
+        </div>
+            </div>
+          )}
+
+          {activeBuilderTab === 'command' && (
+            <div
+              id="builder-panel-command"
+              role="tabpanel"
+              aria-labelledby="builder-tab-command"
+              className="builder-tabpanel"
+              data-testid="builder-command-panel"
+            >
+              <section className="card stack-md">
+                <div className="card-header" style={{ marginBottom: 0 }}>
+                  <h2 className="card-title">
+                    <Terminal size={15} />
+                    Generated FFmpeg Command
+                  </h2>
+                  <div className="row" style={{ gap: 6 }}>
+                    <span
+                      className={`badge ${builtCommand?.overwrite ? 'badge-danger' : 'badge-success'}`}
+                    >
+                      {builtCommand?.overwrite ? <ShieldAlert size={11} /> : <ShieldCheck size={11} />}
+                      {builtCommand?.overwrite ? '-y Overwrite' : '-n No Overwrite'}
+                    </span>
+                    {builtCommand && (
+                      <span className={`badge ${builtCommand.valid ? 'badge-accent' : 'badge-danger'}`}>
+                        {builtCommand.valid ? 'Ready' : 'Incomplete / Invalid'}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={!builtCommand?.commandLine}
+                      onClick={async () => {
+                        const cmd =
+                          builtCommand?.twoPass?.enabled && builtCommand.twoPass.combinedCommandLine
+                            ? builtCommand.twoPass.combinedCommandLine
+                            : builtCommand?.commandLine || '';
+                        if (!cmd) return;
+                        try {
+                          await navigator.clipboard.writeText(cmd);
+                          setCopiedCommand(true);
+                          setTimeout(() => setCopiedCommand(false), 1800);
+                        } catch {
+                          // Ignore clipboard denial
+                        }
+                      }}
+                    >
+                      {copiedCommand ? <Check size={13} /> : <Copy size={13} />}
+                      {copiedCommand ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+
+                <pre className="command-code-box" style={{ maxHeight: 140 }} data-testid="builder-command-code">
+                  {(builtCommand?.twoPass?.enabled && builtCommand.twoPass.combinedCommandLine
+                    ? builtCommand.twoPass.combinedCommandLine
+                    : builtCommand?.commandLine) ||
+                    'Select an input file to generate the FFmpeg command…'}
+                </pre>
+
+                {builtCommand?.outputPath && (
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <span>Output Target:</span>
+                    <code className="mono" style={{ color: 'var(--text-primary)' }}>
+                      {builtCommand.outputPath}
+                    </code>
+                  </div>
+                )}
+
+                {builtCommand && builtCommand.warnings.length > 0 && (
+                  <div className="stack-sm">
+                    {builtCommand.warnings.map((w, idx) => (
+                      <div
+                        key={`${w.code}-${idx}`}
+                        className={`alert ${
+                          w.level === 'error'
+                            ? 'alert-danger'
+                            : w.level === 'warning'
+                            ? 'alert-warning'
+                            : 'alert-info'
+                        }`}
+                        style={{ padding: '7px 10px' }}
+                      >
+                        <div className="alert-content">
+                          {w.level === 'error' ? (
+                            <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                          ) : w.level === 'warning' ? (
+                            <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                          ) : (
+                            <Info size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                          )}
+                          <span>
+                            <strong className="mono" style={{ fontSize: 11, marginRight: 6 }}>
+                              [{w.code}]
+                            </strong>
+                            {w.message}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {builtCommand && builtCommand.explanations.length > 0 && (
+                  <div className="explanations-list">
+                    {builtCommand.explanations.map((exp, idx) => (
+                      <div key={`${exp.flag}-${idx}`} className="explanation-item">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <span className="explanation-flag">{exp.flag}</span>
+                          <span className="badge" style={{ fontSize: 10 }}>
+                            {exp.category}
+                          </span>
+                        </div>
+                        <span className="explanation-desc">{exp.description}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {/* Pinned Full-Width Action Footer */}
+          <div className="builder-action-footer" data-testid="builder-action-footer">
+            <button
+              type="button"
+              className="btn btn-full"
+              disabled={!builtCommand?.valid}
+              onClick={() => {
+                if (onAddToQueue) {
+                  void onAddToQueue();
+                } else {
+                  document.querySelector<HTMLButtonElement>('[data-testid="add-to-queue-btn"]')?.click();
+                }
+              }}
+              data-testid="builder-add-to-queue-btn"
+            >
+              <ListPlus size={15} />
+              Add to Queue
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-full"
+              disabled={!builtCommand?.valid}
+              onClick={() => {
+                if (onRunNow) {
+                  void onRunNow();
+                } else {
+                  document.querySelector<HTMLButtonElement>('[data-testid="run-now-btn"]')?.click();
+                }
+              }}
+              data-testid="builder-run-now-btn"
+            >
+              <Play size={15} />
+              Run Now
+            </button>
+          </div>
         </div>
       </div>
 

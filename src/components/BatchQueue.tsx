@@ -20,6 +20,8 @@ import {
   FileJson,
   FileText,
   HelpCircle,
+  Film,
+  Volume2,
 } from 'lucide-react';
 import type {
   HistoryExportFormat,
@@ -30,7 +32,7 @@ import type {
   QueueJob,
 } from '../../shared/types';
 import { explainFfmpegError } from '../../shared/errorExplainer';
-import { formatBytes, formatDuration } from './MediaInspector';
+import { formatBytes, formatDuration, QuickStartStrip } from './MediaInspector';
 
 export interface BatchQueueProps {
   jobs: QueueJob[];
@@ -48,6 +50,8 @@ export interface BatchQueueProps {
   onRemoveHistoryEntry: (entryId: string) => Promise<void>;
   onClearHistory: () => Promise<void>;
   onExportHistory: (format: HistoryExportFormat) => Promise<HistoryExportResult>;
+  onOpenInspector?: () => void;
+  onOpenRecipes?: () => void;
 }
 
 function statusBadgeClass(status: JobStatus | HistoryJobStatus): string {
@@ -66,10 +70,27 @@ function statusBadgeClass(status: JobStatus | HistoryJobStatus): string {
   }
 }
 
+function statusPillLabel(status: JobStatus | HistoryJobStatus): string {
+  switch (status) {
+    case 'queued':
+      return 'Queued';
+    case 'running':
+      return 'Encoding';
+    case 'completed':
+      return 'Completed';
+    case 'failed':
+      return 'Error';
+    case 'cancelled':
+      return 'Cancelled';
+    case 'interrupted':
+      return 'Interrupted';
+  }
+}
+
 function StatusIcon({ status }: { status: JobStatus | HistoryJobStatus }) {
   switch (status) {
     case 'running':
-      return <Loader2 size={11} />;
+      return <Loader2 size={11} className="spin" />;
     case 'completed':
       return <CheckCircle2 size={11} />;
     case 'failed':
@@ -80,6 +101,40 @@ function StatusIcon({ status }: { status: JobStatus | HistoryJobStatus }) {
     case 'queued':
       return <Clock size={11} />;
   }
+}
+
+function isAudioOnlyJob(job: QueueJob): boolean {
+  const container = job.config.outputContainer ?? '';
+  return (
+    job.config.video.codec === 'none' ||
+    ['mp3', 'flac', 'wav', 'm4a', 'ogg', 'opus', 'aac'].includes(container)
+  );
+}
+
+function formatCodecPresetSummary(job: QueueJob): string {
+  const container = job.config.outputContainer ? job.config.outputContainer.toUpperCase() : 'AUTO';
+  const codecPart = `${job.config.video.codec} / ${job.config.audio.codec} · ${container}`;
+  const presetPart = job.config.recipeId
+    ? `Recipe: ${job.config.recipeId}`
+    : job.config.video.preset
+    ? `Preset: ${job.config.video.preset}`
+    : 'Custom';
+  return `${codecPart} · ${presetPart}`;
+}
+
+function formatStatusDurationSummary(job: QueueJob, percent: number): string {
+  const statusLabel = statusPillLabel(job.status);
+  const totalDur = job.verification?.outputDurationSec ?? job.config.sourceMeta?.durationSec;
+  if (job.status === 'running') {
+    const elapsed = job.progress ? formatDuration(job.progress.outTimeSec) : '0:00.00';
+    const totalStr = totalDur !== undefined ? ` / ${formatDuration(totalDur)}` : '';
+    const etaStr = job.progress?.etaSec !== undefined ? ` · ETA ${formatEta(job.progress.etaSec)}` : '';
+    return `${statusLabel} · ${percent.toFixed(1)}% · ${elapsed}${totalStr}${etaStr}`;
+  }
+  if (totalDur !== undefined) {
+    return `${statusLabel} · Duration ${formatDuration(totalDur)}`;
+  }
+  return `${statusLabel} · ${fileNameBase(job.outputPath)}`;
 }
 
 function formatEta(etaSec?: number): string {
@@ -131,10 +186,10 @@ function ErrorExplanationCard({
             style={{
               color:
                 info.severity === 'error'
-                  ? '#fca5a5'
+                  ? 'var(--danger, #fca5a5)'
                   : info.severity === 'warning'
-                  ? '#fcd34d'
-                  : '#93c5fd',
+                  ? 'var(--warning, #f7c94b)'
+                  : 'var(--secondary, #a5caff)',
               flexShrink: 0,
             }}
           />
@@ -175,6 +230,8 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
   onRemoveHistoryEntry,
   onClearHistory,
   onExportHistory,
+  onOpenInspector,
+  onOpenRecipes,
 }) => {
   const [activeView, setActiveView] = useState<'queue' | 'history'>('queue');
   const [expandedLogs, setExpandedLogs] = useState<Record<string, boolean>>({});
@@ -447,13 +504,24 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
           )}
 
           {jobs.length === 0 ? (
-            <div
-              className="card"
-              style={{ textAlign: 'center', padding: 40, color: 'var(--text-secondary)' }}
-              data-testid="queue-empty-state"
-            >
-              No jobs in queue yet. Use <strong>Add to Queue</strong> or <strong>Run Now</strong> in
-              the Command Preview bar, or click <strong>Add Multiple Files (Batch)</strong> above.
+            <div className="card stack-md" data-testid="queue-empty-state">
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: '8px 12px 2px',
+                  color: 'var(--text-secondary)',
+                  fontSize: 13,
+                }}
+              >
+                No jobs in queue yet. Follow the quick-start workflow below or click{' '}
+                <strong>Add Multiple Files (Batch)</strong> above.
+              </div>
+              <QuickStartStrip
+                testId="queue-quickstart"
+                onStep1Click={onOpenInspector}
+                onStep2Click={onOpenRecipes}
+                onStep3Click={() => void runBusy(onAddBatchFiles)}
+              />
             </div>
           ) : (
             <div className="stack-md" data-testid="queue-job-list">
@@ -475,7 +543,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                 return (
                   <article
                     key={job.id}
-                    className="card stack-md"
+                    className="queue-card stack-sm"
                     data-testid="queue-job-item"
                     data-job-id={job.id}
                     data-job-status={job.status}
@@ -483,47 +551,103 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                     <div
                       style={{
                         display: 'flex',
-                        alignItems: 'flex-start',
+                        alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: 12,
                         flexWrap: 'wrap',
                       }}
                     >
-                      <div style={{ minWidth: 0, flex: 1 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          minWidth: 0,
+                          flex: 1,
+                        }}
+                      >
                         <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            flexWrap: 'wrap',
-                          }}
+                          className="queue-card-thumb"
+                          aria-hidden="true"
+                          data-testid={`job-thumb-${job.id}`}
                         >
-                          <span
-                            className={`badge ${statusBadgeClass(job.status)}`}
-                            data-testid="job-status-pill"
-                          >
-                            <StatusIcon status={job.status} />
-                            {job.status.toUpperCase()}
-                          </span>
-                          {job.progress?.totalPasses === 2 && job.progress?.pass && (
-                            <span className="badge badge-accent" data-testid="job-pass-badge">
-                              Pass {job.progress.pass} / {job.progress.totalPasses}
-                            </span>
+                          {isAudioOnlyJob(job) ? (
+                            <Volume2
+                              size={20}
+                              style={{ color: 'var(--gold, var(--waveform, #f7c94b))' }}
+                            />
+                          ) : (
+                            <Film
+                              size={20}
+                              style={{ color: 'var(--accent-diamond, #20e7e5)' }}
+                            />
                           )}
-                          <strong style={{ fontSize: 14 }}>{job.label}</strong>
                         </div>
 
                         <div
-                          className="mono"
-                          style={{
-                            fontSize: 11.5,
-                            color: 'var(--text-secondary)',
-                            marginTop: 6,
-                            wordBreak: 'break-all',
-                          }}
+                          style={{ minWidth: 0, flex: 1 }}
+                          title={`In: ${job.inputPath}\nOut: ${job.outputPath}`}
                         >
-                          <div>In: {job.inputPath}</div>
-                          <div>Out: {job.outputPath}</div>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 8,
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <strong
+                              style={{
+                                fontSize: 13.5,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                maxWidth: '100%',
+                              }}
+                              title={job.label}
+                            >
+                              {job.label}
+                            </strong>
+                            <span
+                              className={`badge ${statusBadgeClass(job.status)}`}
+                              data-testid="job-status-pill"
+                            >
+                              <StatusIcon status={job.status} />
+                              {statusPillLabel(job.status)}
+                            </span>
+                            {job.progress?.totalPasses === 2 && job.progress?.pass && (
+                              <span className="badge badge-accent tabular-nums" data-testid="job-pass-badge">
+                                Pass {job.progress.pass} / {job.progress.totalPasses}
+                              </span>
+                            )}
+                          </div>
+
+                          <div
+                            style={{
+                              fontSize: 11.5,
+                              color: 'var(--text-secondary)',
+                              marginTop: 4,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {formatCodecPresetSummary(job)}
+                          </div>
+                          <div
+                            className="mono tabular-nums"
+                            style={{
+                              fontSize: 11.5,
+                              color: 'var(--text-muted)',
+                              marginTop: 2,
+                              fontVariantNumeric: 'tabular-nums',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {formatStatusDurationSummary(job, percent)}
+                          </div>
                         </div>
                       </div>
 
@@ -643,7 +767,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                       </div>
 
                       <div
-                        className="mono"
+                        className="mono tabular-nums"
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -652,6 +776,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                           gap: 10,
                           fontSize: 11.5,
                           color: 'var(--text-secondary)',
+                          fontVariantNumeric: 'tabular-nums',
                         }}
                       >
                         <span>Progress: {percent.toFixed(1)}%</span>
@@ -790,7 +915,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                         </div>
 
                         {v.probeError && (
-                          <div style={{ fontSize: 12, color: '#fcd34d' }}>
+                          <div style={{ fontSize: 12, color: 'var(--warning, #f7c94b)' }}>
                             Probe Error: {v.probeError}
                           </div>
                         )}

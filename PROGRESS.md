@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-07 19:23 (UTC+05:00) |
-| Current version / release | `v0.5.0` (published `2026-12-07T11:55:51Z` at tag `v0.5.0` -> `c815948`) |
-| Current branch and commit | `chore/v0.5.0-post-release-sync` (branched from `main` `c815948`) |
-| Working tree | Post-`v0.5.0` docs/website sync on `chore/v0.5.0-post-release-sync`; untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
+| Last updated (local date/time and timezone) | 2026-12-08 04:00 (UTC+05:00) |
+| Current version / release | `v0.5.1` release prep (published baseline `v0.5.0` at tag `v0.5.0` -> `c815948`) |
+| Current branch and commit | `release/v0.5.1` (branched from `main`) |
+| Working tree | `v0.5.1` release preparation (`U1–U5`, Night/Day Minecraft UI, version bump, docs); untracked `MediaForge-Studio-report.md` and `MediaForge-Studio/` preserved |
 | Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `c815948` (PR #29 `v0.5.0` merged, tag `v0.5.0` published) |
 | Latest CI state | `main` CI (`47812586095`) & Deploy Website (`47814922536`) PASS (`c815948`) |
-| Active milestone | `R16` (`v0.6.0`) — Planning (following published `v0.5.0`) |
-| Overall status | **PUBLISHED `v0.5.0` / POST-RELEASE SYNC IN PROGRESS** — `v0.5.0` live on GitHub Releases (`4` assets) and GitHub Pages (`HTTP 200`) |
-| Next owner decision | Review `chore/v0.5.0-post-release-sync` and `R16` (`v0.6.0`) scope |
+| Active milestone | `v0.5.1` Release Preparation (`U1–U5` + Minecraft Night/Day UI) -> Next: `R16` (`v0.6.0`) |
+| Overall status | **`v0.5.1` RELEASE PREP IN PROGRESS** — `v0.5.0` live on GitHub Releases (`4` assets) and GitHub Pages (`HTTP 200`) |
+| Next owner decision | Review `release/v0.5.1` verification & packaging, then approve commit/merge/tag/publish |
 
 ## Owner and agent responsibilities
 
@@ -59,6 +59,8 @@
 | R15-B/C | `v0.5.0` Visual Workflow Editor UI & Atomic Store (`WorkflowEditor.tsx`, `workflowStore.ts`) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15b-workflow-editor` (`5da79b7`); `224/224` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
 | R15-D | `v0.5.0` Watch Folders (`WatchFolderManager`, `validateWatchFolderPaths`, `watchStore.ts`, UI) | DONE LOCALLY (2026-12-07) | Committed on `feat/r15d-watch-folders` (`6181f30`); `228/228` tests, `typecheck`, `build`, `test:e2e` PASS | Included in `feat/r15e-release-prep` |
 | R15-E | `v0.5.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-07) | Merged via PR #29 (`c815948`); tag `v0.5.0` & GitHub Release published (`2026-12-07T11:55:51Z`); `CI` (`47812586095`) & `Deploy Website` (`47814922536`) PASS | Complete |
+| U1–U5 | UI/UX Polish, Minecraft Night/Day pixel UI (`[data-theme="dark"]` & `[data-theme="light"]`), & Day/Night toggle | DONE LOCALLY (2026-12-08) | `U1–U5` visual editing workspace, `WorkflowEditor` bypass/collapse/inline `+` insert (`ipcValidator` + `compileWorkflowToConfig`), compact `BatchQueue` cards & 3-column `QuickStartStrip`, `0px` radius `2px` pixel bevels, CSP-safe typography, `mediaforge-theme` `localStorage` toggle (`aria-pressed`), `typecheck`, `234/234` unit tests, `build`, `test:e2e`, `check:docs`, and `git diff --check` all PASS | Included in `release/v0.5.1` |
+| `v0.5.1` | `v0.5.1` version bump, `CHANGELOG.md`, `ROADMAP.md`, `PROGRESS.md`, & release prep | IN PROGRESS (2026-12-08) | Bumped `package.json` & `package-lock.json` to `0.5.1` on `release/v0.5.1`; updated `CHANGELOG.md` (`[0.5.1]`), `ROADMAP.md` (between `v0.5.0` and `v0.6.0`), and `PROGRESS.md` | Full pre-release gate & Windows packaging by `@verifier`, then owner approval to publish |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 

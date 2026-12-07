@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
   Download,
   FilePlus2,
   GitBranch,
@@ -8,6 +10,7 @@ import {
   Link2,
   PlayCircle,
   Plus,
+  Power,
   Save,
   Scissors,
   Sliders,
@@ -57,6 +60,107 @@ interface WorkflowEditorProps {
 
 const NODE_WIDTH = 190;
 const NODE_HEIGHT = 76;
+const COLLAPSED_NODE_HEIGHT = 42;
+
+type FilterNodeType = Exclude<WorkflowNodeType, 'input' | 'output'>;
+
+const NODE_CATEGORY_THEME: Record<
+  WorkflowNodeType,
+  { accent: string; headerBg: string; pillBg: string }
+> = {
+  input: {
+    accent: 'var(--accent-diamond, #20e7e5)',
+    headerBg: 'color-mix(in srgb, var(--accent-diamond, #20e7e5) 14%, transparent)',
+    pillBg: 'color-mix(in srgb, var(--accent-diamond, #20e7e5) 18%, transparent)',
+  },
+  trim: {
+    accent: 'var(--waveform, #f7c94b)',
+    headerBg: 'color-mix(in srgb, var(--waveform, #f7c94b) 14%, transparent)',
+    pillBg: 'color-mix(in srgb, var(--waveform, #f7c94b) 18%, transparent)',
+  },
+  transform: {
+    accent: 'color-mix(in srgb, var(--accent-diamond, #20e7e5) 55%, var(--text-primary, #f2f3fa))',
+    headerBg: 'color-mix(in srgb, var(--accent-diamond, #20e7e5) 10%, transparent)',
+    pillBg: 'color-mix(in srgb, var(--accent-diamond, #20e7e5) 14%, transparent)',
+  },
+  audio: {
+    accent: 'var(--success, #55dc83)',
+    headerBg: 'color-mix(in srgb, var(--success, #55dc83) 14%, transparent)',
+    pillBg: 'color-mix(in srgb, var(--success, #55dc83) 18%, transparent)',
+  },
+  output: {
+    accent: 'var(--playhead, #ff5c00)',
+    headerBg: 'color-mix(in srgb, var(--playhead, #ff5c00) 14%, transparent)',
+    pillBg: 'color-mix(in srgb, var(--playhead, #ff5c00) 18%, transparent)',
+  },
+};
+
+function isFilterNodeType(type: WorkflowNodeType): type is FilterNodeType {
+  return type === 'trim' || type === 'transform' || type === 'audio';
+}
+
+function buildDefaultNodeParams(type: FilterNodeType): Record<string, unknown> {
+  if (type === 'trim') {
+    return { startTime: '', endTime: '', precise: true };
+  }
+  if (type === 'transform') {
+    return { resolution: '1080p', rotation: 0, aspectCrop: 'none' };
+  }
+  return { codec: 'aac', bitrateKbps: 192, normalizeLoudness: false };
+}
+
+function createUniqueId(prefix: string, existingIds: Set<string>, startIndex: number): string {
+  let idx = startIndex;
+  let candidate = `${prefix}-${idx}`;
+  while (existingIds.has(candidate)) {
+    idx += 1;
+    candidate = `${prefix}-${idx}`;
+  }
+  return candidate;
+}
+
+function canConnectNodes(
+  workflow: WorkflowDefinition,
+  sourceId: string,
+  targetId: string
+): { valid: boolean; reason?: string } {
+  if (!sourceId || !targetId) {
+    return { valid: false, reason: 'Missing source or target node.' };
+  }
+  if (sourceId === targetId) {
+    return { valid: false, reason: 'Cannot connect a node to itself.' };
+  }
+  const sourceNode = workflow.nodes.find((n) => n.id === sourceId);
+  const targetNode = workflow.nodes.find((n) => n.id === targetId);
+  if (!sourceNode || !targetNode) {
+    return { valid: false, reason: 'Node not found.' };
+  }
+  if (sourceNode.type === 'output') {
+    return { valid: false, reason: 'Output nodes have no outgoing port.' };
+  }
+  if (targetNode.type === 'input') {
+    return { valid: false, reason: 'Input nodes cannot accept incoming wires.' };
+  }
+  if (workflow.edges.some((e) => e.sourceNodeId === sourceId && e.targetNodeId === targetId)) {
+    return { valid: false, reason: 'Connection already exists.' };
+  }
+  // Cycle check: if sourceId is reachable from targetId, adding sourceId -> targetId creates a cycle.
+  const visited = new Set<string>([targetId]);
+  const queue = [targetId];
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    if (cur === sourceId) {
+      return { valid: false, reason: 'Connection would create a cycle.' };
+    }
+    for (const edge of workflow.edges) {
+      if (edge.sourceNodeId === cur && !visited.has(edge.targetNodeId)) {
+        visited.add(edge.targetNodeId);
+        queue.push(edge.targetNodeId);
+      }
+    }
+  }
+  return { valid: true };
+}
 
 function makeEmptyWorkflow(): WorkflowDefinition {
   const now = new Date().toISOString();
@@ -175,6 +279,9 @@ export function WorkflowEditor({
   );
   const [connectSourceId, setConnectSourceId] = useState<string | null>(null);
   const [connectTargetPick, setConnectTargetPick] = useState<string>('');
+  const [hoveredTargetId, setHoveredTargetId] = useState<string | null>(null);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [insertMenuEdgeId, setInsertMenuEdgeId] = useState<string | null>(null);
   const [builtCommand, setBuiltCommand] = useState<BuiltCommand | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -272,29 +379,17 @@ export function WorkflowEditor({
   );
 
   const handleAddNode = useCallback(
-    (type: Exclude<WorkflowNodeType, 'input' | 'output'>) => {
+    (type: FilterNodeType) => {
       const existingIds = new Set(workflow.nodes.map((n) => n.id));
-      let idx = workflow.nodes.length + 1;
-      let id = `${type}-${idx}`;
-      while (existingIds.has(id)) {
-        idx += 1;
-        id = `${type}-${idx}`;
-      }
+      const id = createUniqueId(type, existingIds, workflow.nodes.length + 1);
       const x = 180 + ((workflow.nodes.length - 1) % 4) * 110;
       const y = 70 + ((workflow.nodes.length - 1) % 3) * 95;
-      const defaultParams: Record<string, unknown> =
-        type === 'trim'
-          ? { startTime: '', endTime: '', precise: true }
-          : type === 'transform'
-            ? { resolution: '1080p', rotation: 0, aspectCrop: 'none' }
-            : { codec: 'aac', bitrateKbps: 192, normalizeLoudness: false };
-
       const newNode: WorkflowNode = {
         id,
         type,
         label: getNodeLabel(type),
         position: { x, y },
-        params: defaultParams,
+        params: buildDefaultNodeParams(type),
       };
       setWorkflow((prev) => ({
         ...prev,
@@ -305,6 +400,73 @@ export function WorkflowEditor({
       setErrorMessage(null);
     },
     [workflow.nodes]
+  );
+
+  const handleToggleNodeBypass = useCallback((nodeId: string) => {
+    setWorkflow((prev) => ({
+      ...prev,
+      nodes: prev.nodes.map((node) => {
+        if (node.id !== nodeId || !isFilterNodeType(node.type)) {
+          return node;
+        }
+        return { ...node, bypass: !node.bypass };
+      }),
+    }));
+  }, []);
+
+  const handleToggleNodeCollapse = useCallback((nodeId: string) => {
+    setWorkflow((prev) => ({
+      ...prev,
+      nodes: prev.nodes.map((node) =>
+        node.id === nodeId ? { ...node, collapsed: !node.collapsed } : node
+      ),
+    }));
+  }, []);
+
+  const handleInsertNodeOnEdge = useCallback(
+    (edgeId: string, type: FilterNodeType) => {
+      const targetEdge = workflow.edges.find((e) => e.id === edgeId);
+      if (!targetEdge) return;
+      const src = workflow.nodes.find((n) => n.id === targetEdge.sourceNodeId);
+      const dst = workflow.nodes.find((n) => n.id === targetEdge.targetNodeId);
+      if (!src || !dst) return;
+
+      const existingNodeIds = new Set(workflow.nodes.map((n) => n.id));
+      const newNodeId = createUniqueId(type, existingNodeIds, workflow.nodes.length + 1);
+      const newNode: WorkflowNode = {
+        id: newNodeId,
+        type,
+        label: getNodeLabel(type),
+        position: {
+          x: Math.max(12, Math.min(720, Math.round((src.position.x + dst.position.x) / 2))),
+          y: Math.max(12, Math.min(340, Math.round((src.position.y + dst.position.y) / 2))),
+        },
+        params: buildDefaultNodeParams(type),
+      };
+
+      const existingEdgeIds = new Set(
+        workflow.edges.filter((e) => e.id !== edgeId).map((e) => e.id)
+      );
+      const edgeId1 = createUniqueId('edge', existingEdgeIds, workflow.edges.length + 1);
+      existingEdgeIds.add(edgeId1);
+      const edgeId2 = createUniqueId('edge', existingEdgeIds, workflow.edges.length + 2);
+
+      setWorkflow((prev) => ({
+        ...prev,
+        nodes: [...prev.nodes, newNode],
+        edges: [
+          ...prev.edges.filter((e) => e.id !== edgeId),
+          { id: edgeId1, sourceNodeId: targetEdge.sourceNodeId, targetNodeId: newNodeId },
+          { id: edgeId2, sourceNodeId: newNodeId, targetNodeId: targetEdge.targetNodeId },
+        ],
+      }));
+      setSelectedNodeId(newNodeId);
+      setInsertMenuEdgeId(null);
+      setHoveredEdgeId(null);
+      setStatusMessage(`Inserted ${getNodeLabel(type)} between ${src.id} and ${dst.id}.`);
+      setErrorMessage(null);
+    },
+    [workflow.edges, workflow.nodes]
   );
 
   const handleDeleteNode = useCallback(
@@ -332,21 +494,17 @@ export function WorkflowEditor({
 
   const handleConnectNodes = useCallback(
     (sourceId: string, targetId: string) => {
-      if (!sourceId || !targetId || sourceId === targetId) return;
-      const duplicate = workflow.edges.some(
-        (e) => e.sourceNodeId === sourceId && e.targetNodeId === targetId
-      );
-      if (duplicate) {
+      const check = canConnectNodes(workflow, sourceId, targetId);
+      if (!check.valid) {
         setConnectSourceId(null);
+        setHoveredTargetId(null);
+        if (check.reason) {
+          setErrorMessage(check.reason);
+        }
         return;
       }
       const existingEdgeIds = new Set(workflow.edges.map((e) => e.id));
-      let idx = workflow.edges.length + 1;
-      let edgeId = `edge-${idx}`;
-      while (existingEdgeIds.has(edgeId)) {
-        idx += 1;
-        edgeId = `edge-${idx}`;
-      }
+      const edgeId = createUniqueId('edge', existingEdgeIds, workflow.edges.length + 1);
       const nextEdge: WorkflowEdge = {
         id: edgeId,
         sourceNodeId: sourceId,
@@ -357,9 +515,11 @@ export function WorkflowEditor({
         edges: [...prev.edges, nextEdge],
       }));
       setConnectSourceId(null);
+      setHoveredTargetId(null);
       setConnectTargetPick('');
+      setErrorMessage(null);
     },
-    [workflow.edges]
+    [workflow]
   );
 
   const handleDeleteEdge = useCallback((edgeId: string) => {
@@ -556,6 +716,13 @@ export function WorkflowEditor({
         : [],
     [workflow.edges, selectedNode]
   );
+
+  const hoveredConnectCheck = useMemo(() => {
+    if (!connectSourceId || !hoveredTargetId || hoveredTargetId === connectSourceId) {
+      return null;
+    }
+    return canConnectNodes(workflow, connectSourceId, hoveredTargetId);
+  }, [workflow, connectSourceId, hoveredTargetId]);
 
   return (
     <div className="workflow-workspace" data-testid="workflow-editor">
@@ -756,17 +923,39 @@ export function WorkflowEditor({
             </div>
             <div className="workflow-canvas-hint">
               {connectSourceId
-                ? `Click a target node to connect from "${connectSourceId}" (or Esc to cancel)`
-                : 'Drag nodes or use Arrow keys to position'}
+                ? hoveredConnectCheck
+                  ? hoveredConnectCheck.valid
+                    ? `Compatible target "${hoveredTargetId}" — click to connect`
+                    : `Incompatible: ${hoveredConnectCheck.reason}`
+                  : `Click a target node to connect from "${connectSourceId}" (or Esc to cancel)`
+                : 'Drag nodes, hover a wire to insert (+), or use Arrow keys'}
             </div>
           </div>
 
           <div
             className="workflow-canvas"
             data-testid="workflow-canvas"
+            style={{
+              backgroundColor: 'var(--bg-app, #121417)',
+              backgroundImage:
+                'linear-gradient(to right, var(--grid-line, rgba(255, 255, 255, 0.03)) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line, rgba(255, 255, 255, 0.03)) 1px, transparent 1px)',
+              backgroundSize: '20px 20px',
+              borderRadius: 0,
+              border: '2px solid var(--bevel-dark, #0b0c0e)',
+              boxShadow: 'inset 2px 2px 0 var(--shadow-color, #090a0d)',
+            }}
+            onClick={() => {
+              if (insertMenuEdgeId) setInsertMenuEdgeId(null);
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape' && connectSourceId) {
-                setConnectSourceId(null);
+              if (e.key === 'Escape') {
+                if (connectSourceId) {
+                  setConnectSourceId(null);
+                  setHoveredTargetId(null);
+                }
+                if (insertMenuEdgeId) {
+                  setInsertMenuEdgeId(null);
+                }
               }
             }}
           >
@@ -784,7 +973,27 @@ export function WorkflowEditor({
                   refY="4"
                   orient="auto"
                 >
-                  <path d="M0,1 L7,4 L0,7 Z" fill="#60a5fa" />
+                  <path d="M0,1 L7,4 L0,7 Z" fill="var(--accent-light, #68e7f4)" />
+                </marker>
+                <marker
+                  id="workflow-arrow-valid"
+                  markerWidth="8"
+                  markerHeight="8"
+                  refX="7"
+                  refY="4"
+                  orient="auto"
+                >
+                  <path d="M0,1 L7,4 L0,7 Z" fill="var(--success, #55dc83)" />
+                </marker>
+                <marker
+                  id="workflow-arrow-invalid"
+                  markerWidth="8"
+                  markerHeight="8"
+                  refX="7"
+                  refY="4"
+                  orient="auto"
+                >
+                  <path d="M0,1 L7,4 L0,7 Z" fill="var(--playhead, #ff5c00)" />
                 </marker>
               </defs>
               {workflow.edges.map((edge) => {
@@ -792,41 +1001,261 @@ export function WorkflowEditor({
                 const dst = nodeMap.get(edge.targetNodeId);
                 if (!src || !dst) return null;
                 const x1 = src.position.x + NODE_WIDTH;
-                const y1 = src.position.y + NODE_HEIGHT / 2;
+                const y1 =
+                  src.position.y +
+                  (src.collapsed ? COLLAPSED_NODE_HEIGHT / 2 : NODE_HEIGHT / 2);
                 const x2 = dst.position.x;
-                const y2 = dst.position.y + NODE_HEIGHT / 2;
+                const y2 =
+                  dst.position.y +
+                  (dst.collapsed ? COLLAPSED_NODE_HEIGHT / 2 : NODE_HEIGHT / 2);
                 const dx = Math.max(40, Math.abs(x2 - x1) * 0.45);
                 const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+                const isEdgeActive =
+                  hoveredEdgeId === edge.id || insertMenuEdgeId === edge.id;
                 return (
-                  <path
+                  <g
                     key={edge.id}
-                    d={d}
-                    className="workflow-edge-path"
-                    markerEnd="url(#workflow-arrow)"
-                  />
+                    onMouseEnter={() => setHoveredEdgeId(edge.id)}
+                    onMouseLeave={() =>
+                      setHoveredEdgeId((curr) => (curr === edge.id ? null : curr))
+                    }
+                  >
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={16}
+                      style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+                    />
+                    <path
+                      d={d}
+                      className="workflow-edge-path"
+                      style={
+                        isEdgeActive
+                          ? { stroke: 'var(--accent-diamond, #20e7e5)', strokeWidth: 3 }
+                          : { stroke: 'var(--accent-light, #68e7f4)' }
+                      }
+                      markerEnd="url(#workflow-arrow)"
+                    />
+                  </g>
                 );
               })}
+              {connectSourceId &&
+                hoveredTargetId &&
+                hoveredTargetId !== connectSourceId &&
+                (() => {
+                  const src = nodeMap.get(connectSourceId);
+                  const dst = nodeMap.get(hoveredTargetId);
+                  if (!src || !dst) return null;
+                  const x1 = src.position.x + NODE_WIDTH;
+                  const y1 =
+                    src.position.y +
+                    (src.collapsed ? COLLAPSED_NODE_HEIGHT / 2 : NODE_HEIGHT / 2);
+                  const x2 = dst.position.x;
+                  const y2 =
+                    dst.position.y +
+                    (dst.collapsed ? COLLAPSED_NODE_HEIGHT / 2 : NODE_HEIGHT / 2);
+                  const dx = Math.max(40, Math.abs(x2 - x1) * 0.45);
+                  const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+                  const valid = hoveredConnectCheck?.valid ?? false;
+                  return (
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={valid ? 'var(--success, #55dc83)' : 'var(--playhead, #ff5c00)'}
+                      strokeWidth={2.5}
+                      strokeDasharray="6 4"
+                      markerEnd={
+                        valid
+                          ? 'url(#workflow-arrow-valid)'
+                          : 'url(#workflow-arrow-invalid)'
+                      }
+                    />
+                  );
+                })()}
             </svg>
+
+            {/* Inline + badge on SVG edge hover to insert a filter node without manual rewiring */}
+            {workflow.edges.map((edge) => {
+              if (hoveredEdgeId !== edge.id && insertMenuEdgeId !== edge.id) {
+                return null;
+              }
+              const src = nodeMap.get(edge.sourceNodeId);
+              const dst = nodeMap.get(edge.targetNodeId);
+              if (!src || !dst) return null;
+              const x1 = src.position.x + NODE_WIDTH;
+              const y1 =
+                src.position.y +
+                (src.collapsed ? COLLAPSED_NODE_HEIGHT / 2 : NODE_HEIGHT / 2);
+              const x2 = dst.position.x;
+              const y2 =
+                dst.position.y +
+                (dst.collapsed ? COLLAPSED_NODE_HEIGHT / 2 : NODE_HEIGHT / 2);
+              const midX = Math.round((x1 + x2) / 2);
+              const midY = Math.round((y1 + y2) / 2);
+              const menuOpen = insertMenuEdgeId === edge.id;
+
+              return (
+                <div
+                  key={`edge-insert-${edge.id}`}
+                  style={{
+                    position: 'absolute',
+                    left: midX - 12,
+                    top: midY - 12,
+                    zIndex: 5,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                  onMouseEnter={() => setHoveredEdgeId(edge.id)}
+                  onMouseLeave={() =>
+                    setHoveredEdgeId((curr) => (curr === edge.id ? null : curr))
+                  }
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    aria-label={`Insert filter node on edge ${edge.id}`}
+                    title="Insert filter node"
+                    data-testid={`workflow-edge-insert-${edge.id}`}
+                    onClick={() =>
+                      setInsertMenuEdgeId((curr) => (curr === edge.id ? null : edge.id))
+                    }
+                    style={{
+                      width: 24,
+                      height: 24,
+                      borderRadius: 0,
+                      borderTop: `2px solid ${menuOpen ? 'var(--accent-bevel-light, #63c74d)' : 'var(--bevel-light, #4b525e)'}`,
+                      borderLeft: `2px solid ${menuOpen ? 'var(--accent-bevel-light, #63c74d)' : 'var(--bevel-light, #4b525e)'}`,
+                      borderRight: `2px solid ${menuOpen ? 'var(--accent-bevel-dark, #255617)' : 'var(--bevel-dark, #0b0c0e)'}`,
+                      borderBottom: `2px solid ${menuOpen ? 'var(--accent-bevel-dark, #255617)' : 'var(--bevel-dark, #0b0c0e)'}`,
+                      backgroundColor: menuOpen ? 'var(--accent, #3c8527)' : 'var(--bg-elevated, #282c34)',
+                      color: menuOpen ? '#ffffff' : 'var(--accent-diamond, #20e7e5)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      boxShadow: '2px 2px 0 var(--shadow-color, #090a0d)',
+                    }}
+                  >
+                    <Plus size={13} />
+                  </button>
+                  {menuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Insert node type"
+                      data-testid={`workflow-edge-insert-menu-${edge.id}`}
+                      style={{
+                        display: 'flex',
+                        gap: 4,
+                        padding: '4px 6px',
+                        borderRadius: 0,
+                        borderTop: '2px solid var(--bevel-light, #4b525e)',
+                        borderLeft: '2px solid var(--bevel-light, #4b525e)',
+                        borderRight: '2px solid var(--bevel-dark, #0b0c0e)',
+                        borderBottom: '2px solid var(--bevel-dark, #0b0c0e)',
+                        backgroundColor: 'var(--bg-surface, #1c1f24)',
+                        boxShadow: '4px 4px 0 var(--shadow-color, #090a0d)',
+                      }}
+                    >
+                      {(['trim', 'transform', 'audio'] as FilterNodeType[]).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          role="menuitem"
+                          className="btn btn-sm"
+                          data-testid={`workflow-edge-insert-${edge.id}-${t}`}
+                          onClick={() => handleInsertNodeOnEdge(edge.id, t)}
+                          style={{
+                            padding: '2px 6px',
+                            fontSize: 11,
+                            borderRadius: 0,
+                            borderColor: NODE_CATEGORY_THEME[t].accent,
+                          }}
+                        >
+                          {getNodeLabel(t)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
 
             {workflow.nodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
               const isConnectSource = connectSourceId === node.id;
+              const isFilter = isFilterNodeType(node.type);
+              const isBypassed = isFilter && Boolean(node.bypass);
+              const isCollapsed = Boolean(node.collapsed);
+              const theme = NODE_CATEGORY_THEME[node.type];
+              const isHoverTarget =
+                Boolean(connectSourceId) &&
+                connectSourceId !== node.id &&
+                hoveredTargetId === node.id;
+              const hoverValid = isHoverTarget ? (hoveredConnectCheck?.valid ?? false) : null;
+
+              const portBorderColor =
+                hoverValid === true
+                  ? 'var(--success, #55dc83)'
+                  : hoverValid === false
+                    ? 'var(--playhead, #ff5c00)'
+                    : undefined;
+
+              const nodeShadow =
+                hoverValid === true
+                  ? '0 0 0 2px var(--success, #55dc83), 4px 4px 0 var(--shadow-color, #090a0d)'
+                  : hoverValid === false
+                    ? '0 0 0 2px var(--playhead, #ff5c00), 4px 4px 0 var(--shadow-color, #090a0d)'
+                    : isConnectSource
+                      ? '0 0 0 2px var(--waveform, #f7c94b), 4px 4px 0 var(--shadow-color, #090a0d)'
+                      : isSelected
+                        ? '0 0 0 2px var(--accent-diamond, #20e7e5), 4px 4px 0 var(--shadow-color, #090a0d)'
+                        : isBypassed
+                          ? '2px 2px 0 var(--shadow-color, #090a0d)'
+                          : '4px 4px 0 var(--shadow-color, #090a0d)';
+
               return (
                 <div
                   key={node.id}
                   role="button"
                   tabIndex={0}
                   aria-pressed={isSelected}
-                  aria-label={`${getNodeLabel(node.type)} node ${node.id}`}
+                  aria-label={`${getNodeLabel(node.type)} node ${node.id}${isBypassed ? ' (bypassed)' : ''}`}
                   className={`workflow-node-card workflow-node-${node.type} ${
                     isSelected ? 'selected' : ''
                   } ${isConnectSource ? 'connect-source' : ''}`}
-                  style={{ left: node.position.x, top: node.position.y }}
+                  style={{
+                    left: node.position.x,
+                    top: node.position.y,
+                    minHeight: isCollapsed ? COLLAPSED_NODE_HEIGHT : NODE_HEIGHT,
+                    borderRadius: 0,
+                    borderTop: `2px solid ${portBorderColor ?? (isSelected ? 'var(--accent-diamond, #20e7e5)' : 'var(--bevel-light, #4b525e)')}`,
+                    borderRight: `2px solid ${portBorderColor ?? 'var(--bevel-dark, #0b0c0e)'}`,
+                    borderBottom: `2px solid ${portBorderColor ?? 'var(--bevel-dark, #0b0c0e)'}`,
+                    borderLeft: `4px solid ${portBorderColor ?? theme.accent}`,
+                    borderStyle: isBypassed ? 'dashed' : undefined,
+                    opacity: isBypassed ? 0.65 : 1,
+                    boxShadow: nodeShadow,
+                  }}
                   data-testid={`workflow-node-${node.id}`}
+                  data-port-valid={hoverValid === null ? undefined : String(hoverValid)}
                   onPointerDown={(e) => handleNodePointerDown(e, node)}
                   onPointerMove={handleNodePointerMove}
                   onPointerUp={handleNodePointerUp}
-                  onClick={() => {
+                  onMouseEnter={() => {
+                    if (connectSourceId && connectSourceId !== node.id) {
+                      setHoveredTargetId(node.id);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (hoveredTargetId === node.id) {
+                      setHoveredTargetId(null);
+                    }
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
                     if (connectSourceId && connectSourceId !== node.id) {
                       handleConnectNodes(connectSourceId, node.id);
                     } else {
@@ -835,9 +1264,114 @@ export function WorkflowEditor({
                   }}
                   onKeyDown={(e) => handleNodeKeyDown(e, node)}
                 >
-                  <div className="workflow-node-header">
-                    <span className="badge badge-accent">{node.type}</span>
+                  {node.type !== 'input' && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: -7,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: 10,
+                        height: 10,
+                        borderRadius: 0,
+                        backgroundColor: portBorderColor ?? theme.accent,
+                        border: '2px solid var(--bevel-dark, #0b0c0e)',
+                      }}
+                    />
+                  )}
+                  {node.type !== 'output' && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        right: -6,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: 10,
+                        height: 10,
+                        borderRadius: 0,
+                        backgroundColor: isConnectSource ? 'var(--waveform, #f7c94b)' : theme.accent,
+                        border: '2px solid var(--bevel-dark, #0b0c0e)',
+                      }}
+                    />
+                  )}
+
+                  <div
+                    className="workflow-node-header"
+                    style={{
+                      backgroundColor: theme.headerBg,
+                      borderRadius: 0,
+                      padding: '3px 6px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <span
+                        className="badge"
+                        style={{
+                          backgroundColor: theme.pillBg,
+                          color: theme.accent,
+                          border: `1px solid ${theme.accent}`,
+                          borderRadius: 0,
+                          fontSize: 10,
+                          padding: '1px 5px',
+                        }}
+                      >
+                        {node.type}
+                      </span>
+                      {isBypassed && (
+                        <span
+                          className="badge"
+                          data-testid={`workflow-node-bypassed-badge-${node.id}`}
+                          style={{
+                            borderRadius: 0,
+                            fontSize: 9,
+                            padding: '1px 4px',
+                            backgroundColor: 'color-mix(in srgb, var(--waveform, #f7c94b) 18%, transparent)',
+                            color: 'var(--waveform, #f7c94b)',
+                            border: '1px solid var(--waveform, #f7c94b)',
+                          }}
+                        >
+                          BYPASS
+                        </span>
+                      )}
+                    </div>
                     <div className="workflow-node-actions">
+                      {isFilter && (
+                        <button
+                          type="button"
+                          className="workflow-node-icon-btn"
+                          title={isBypassed ? 'Resume filter node' : 'Bypass filter node'}
+                          aria-label={`Bypass ${node.id}`}
+                          aria-pressed={isBypassed}
+                          data-testid={`workflow-node-bypass-${node.id}`}
+                          style={
+                            isBypassed
+                              ? { borderColor: 'var(--waveform, #f7c94b)', color: 'var(--waveform, #f7c94b)' }
+                              : undefined
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleNodeBypass(node.id);
+                          }}
+                        >
+                          <Power size={11} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="workflow-node-icon-btn"
+                        title={isCollapsed ? 'Expand node' : 'Collapse to titlebar'}
+                        aria-label={isCollapsed ? `Expand ${node.id}` : `Collapse ${node.id}`}
+                        aria-expanded={!isCollapsed}
+                        data-testid={`workflow-node-collapse-${node.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleNodeCollapse(node.id);
+                        }}
+                      >
+                        {isCollapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                      </button>
                       {node.type !== 'output' && (
                         <button
                           type="button"
@@ -846,6 +1380,7 @@ export function WorkflowEditor({
                           aria-label={`Connect from ${node.id}`}
                           onClick={(e) => {
                             e.stopPropagation();
+                            setHoveredTargetId(null);
                             setConnectSourceId((curr) =>
                               curr === node.id ? null : node.id
                             );
@@ -854,7 +1389,7 @@ export function WorkflowEditor({
                           <Link2 size={12} />
                         </button>
                       )}
-                      {node.type !== 'input' && node.type !== 'output' && (
+                      {isFilter && (
                         <button
                           type="button"
                           className="workflow-node-icon-btn danger"
@@ -870,8 +1405,14 @@ export function WorkflowEditor({
                       )}
                     </div>
                   </div>
-                  <div className="workflow-node-title">{getNodeLabel(node.type)}</div>
-                  <div className="workflow-node-summary">{getNodeSummary(node)}</div>
+                  {!isCollapsed && (
+                    <>
+                      <div className="workflow-node-title">{getNodeLabel(node.type)}</div>
+                      <div className="workflow-node-summary">
+                        {isBypassed ? 'Bypassed (skipped)' : getNodeSummary(node)}
+                      </div>
+                    </>
+                  )}
                 </div>
               );
             })}
@@ -943,6 +1484,20 @@ export function WorkflowEditor({
                   {getNodeLabel(selectedNode.type)} ({selectedNode.id})
                 </span>
               </div>
+
+              {isFilterNodeType(selectedNode.type) && (
+                <div className="workflow-inspector-fields" style={{ marginBottom: 8 }}>
+                  <label className="workflow-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(selectedNode.bypass)}
+                      onChange={() => handleToggleNodeBypass(selectedNode.id)}
+                      data-testid="workflow-inspector-bypass"
+                    />
+                    Bypass node (skip filter in command)
+                  </label>
+                </div>
+              )}
 
               {selectedNode.type === 'input' && (
                 <div className="workflow-inspector-fields">
