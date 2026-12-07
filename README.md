@@ -20,7 +20,12 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 
 ---
 
-## v0.4.0 Performance & Quality Highlights (Upcoming Release Candidate)
+## v0.5.0 Visual Workflows & Watch Folders Highlights (Upcoming Release Candidate)
+
+- **Node-Based Visual Workflow Engine (`shared/workflows.ts` & `WorkflowEditor.tsx`):** Build reusable DAG pipelines (`input` -> `trim` -> `transform` -> `audio` -> `output`) on an interactive SVG canvas with cycle/self-loop/disconnected-graph detection, live compiled `-n` FFmpeg command preview, JSON import/export (`workflowStore.ts`), and batch enqueueing without auto-execution.
+- **Loop-Safe Watch Folders (`WatchFolderManager`):** Monitor local folders with `validateWatchFolderPaths` loop prevention (refusing `outputDir` equal to or nested inside `watchDir`), dotfile/temp filtering, `stabilityMs` file-size debounce, processed-file deduplication, and `autoStart: false` default.
+
+## v0.4.0 Performance & Quality Highlights
 
 - **Synthetic Hardware Encoder Benchmarking:** Test runtime usability of detected encoders (`NVENC`, `QSV`, `AMF`, `VAAPI`, `VideoToolbox`, `libx264`, etc.) via in-memory `testsrc2` `lavfi` probes (`-f null -`, zero user-file I/O) from **Settings** to measure FPS, speed factor, and driver errors.
 - **Media Quality Analysis (`Quality Check`):** Compare reference vs. encoded videos using built-in **SSIM** and **PSNR** (plus **VMAF** when `libvmaf` is detected), with automatic `scale2ref`/`setsar=1` resolution/SAR normalization and 10-minute bounded streaming execution.
@@ -123,8 +128,8 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 Items below are **planned** and not yet implemented (see [ROADMAP.md](ROADMAP.md) for details):
 
-- **`v0.4.0` (Release Candidate Prepared):** Performance optimization, synthetic hardware benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding — see [R14 Specification](docs/design/r14-v0.4.0-specification.md)
-- **`v0.5.0` (Next Planned):** Node-based visual FFmpeg workflow engine & watch folders
+- **`v0.5.0` (Release Candidate Prepared):** Node-based visual FFmpeg workflow engine & loop-safe watch folders — see [R15 Specification](docs/design/r15-v0.5.0-specification.md)
+- **`v0.6.0` (Next Planned):** Toolkit knowledge center and optional AI integrations
 - **`v0.5.0`:** Node-based visual FFmpeg workflow engine & watch folders
 - **`v0.6.0`:** Toolkit knowledge center and optional AI integrations
 - **`v1.0.0`:** Mature production-ready release

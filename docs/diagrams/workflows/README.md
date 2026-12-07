@@ -1,6 +1,6 @@
-# MediaForge Studio — Workflow Diagrams (`v0.4.0`)
+# MediaForge Studio — Workflow Diagrams (`v0.5.0`)
 
-Editable Mermaid workflow diagrams grounded in the `v0.4.0` codebase.
+Editable Mermaid workflow diagrams grounded in the `v0.5.0` codebase.
 
 ---
 
@@ -63,7 +63,7 @@ flowchart TD
 
 - **Represents:** Multi-worker job lifecycle (`queued`, `running`, `completed`, `failed`, `cancelled`, `interrupted`), GPU session caps, atomic persistence without auto-execution on startup, and `SIGINT`/`SIGKILL` cancellation.
 - **Source modules:** `shared/types.ts`, `electron/ffmpeg/runner.ts`, `electron/queueStore.ts`, `electron/settings.ts`, `src/components/BatchQueue.tsx`
-- **Version:** `v0.4.0`
+- **Version:** `v0.5.0`
 - **Status:** `Current`
 
 ```mermaid
@@ -111,7 +111,7 @@ flowchart LR
 
 - **Represents:** Synthetic `lavfi` encoder benchmarking and reference-vs-distorted SSIM/PSNR/VMAF quality comparison with resolution/SAR normalization.
 - **Source modules:** `electron/ffmpeg/detector.ts`, `electron/ffmpeg/qualityAnalyzer.ts`, `electron/security/ipcValidator.ts`, `src/components/SettingsModal.tsx`, `src/components/QualityModal.tsx`
-- **Version:** `v0.4.0`
+- **Version:** `v0.5.0`
 - **Status:** `Current`
 
 ```mermaid
@@ -123,4 +123,20 @@ flowchart LR
   QualUI["QualityModal: Analyze Quality"] -->|ffmpeg:analyze-quality| QualVal["ipcValidator (validateLocalInputFile on both paths)"]
   QualVal --> Norm["qualityAnalyzer.ts: scale2ref=flags=bicubic + setsar=1 + ssim/psnr/libvmaf"]
   Norm -->|spawn(..., -nostats, 10m timeout)| QualOut["QualityAnalysisResult { ssimAll, psnrAvg, vmafMean, warnings }"]
+```
+
+---
+
+## 6. Node-Based Visual Workflows & Watch Folders (`v0.5.0`)
+
+- **Represents:** DAG workflow validation/compilation and loop-safe, stability-debounced watch-folder job enqueueing.
+- **Source modules:** `shared/workflows.ts`, `electron/store/workflowStore.ts`, `electron/store/watchStore.ts`, `electron/ffmpeg/watchManager.ts`, `electron/security/pathSafety.ts`, `src/components/WorkflowEditor.tsx`, `src/components/WatchFoldersPanel.tsx`
+- **Version:** `v0.5.0`
+- **Status:** `Current`
+
+```mermaid
+flowchart LR
+  Editor["WorkflowEditor (SVG DAG)"] -->|validateWorkflowGraph + compileWorkflowToConfig| Builder["commandBuilder.ts (-n default)"]
+  WatchUI["WatchFoldersPanel"] -->|validateWatchFolderPaths (refuse outputDir inside watchDir)| WatchMgr["WatchFolderManager (fs.watch + stabilityMs debounce)"]
+  WatchMgr -->|compileWorkflowToConfig + dedup ledger| Queue["JobQueueManager (autoStart: false default)"]
 ```

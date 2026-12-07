@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-07
+
+### Added
+- **R15-A Workflow Graph Model & Compiler:** Added pure `shared/workflows.ts` (`WorkflowNodeType`, `validateWorkflowGraph`, `compileWorkflowToConfig`, `createStarterWorkflows`) with strict node-type allowlist (`input`, `trim`, `transform`, `audio`, `output`), bounded graph sizes, cycle/self-loop/disconnected-graph detection, topological sort, default `overwrite: false` (`-n`), and `validateWorkflowDefinition` in `ipcValidator.ts`.
+- **R15-B/C Node-Based Visual Workflow Editor & Store:** Added atomic `electron/store/workflowStore.ts` (`workflows.json`, max 100 workflows), `workflows:{list,save,delete,export,import}` IPC handlers, `WorkflowEditor.tsx` (starter/saved sidebar, SVG DAG canvas, keyboard-accessible/draggable nodes, connect/disconnect, node inspector, live validation & `-n` command preview, batch enqueue without auto-start), and `Workflows` tab (`Ctrl+4`).
+- **R15-D Watch Folders:** Added `validateWatchFolderPaths` in `electron/security/pathSafety.ts` (refusing `outputDir` equal to or nested inside `watchDir`), `validateWatchFolderRuleInput`/`validateWatchFolderId` in `ipcValidator.ts`, atomic `electron/store/watchStore.ts` (`watch-folders.json`, max 20 rules + processed-file ledger), `WatchFolderManager` (`electron/ffmpeg/watchManager.ts` with `fs.watch`, dotfile/temp/ext filtering, `stabilityMs` debounce, `autoStart: false` default, `scanRuleNow`, `closeAll` on `before-quit`), `watch:*` IPC, and `WatchFoldersPanel.tsx`.
+- **R15 (`v0.5.0`) Design Specification:** Added `docs/design/r15-v0.5.0-specification.md`.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added
