@@ -1,0 +1,93 @@
+html .mf-doc-title {
+  padding: 0;
+  background: var(--mf-bg-surface);
+  border: 1px solid var(--mf-border-control);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--mf-border);
+}
+
+.mf-doc-chrome {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem clamp(.85rem, 2vw, 1.5rem);
+  border-block-end: 1px solid var(--mf-border-control);
+  background: var(--mf-bg-elevated);
+  color: var(--mf-text-secondary);
+  font: 650 .75rem/1.5 var(--mf-font-mono);
+}
+
+.mf-doc-prompt { color: var(--mf-accent-light); }
+
+.mf-doc-pixels {
+  width: .35rem;
+  height: .35rem;
+  margin-inline: auto .8rem;
+  background: var(--mf-accent);
+  box-shadow: .8rem 0 0 var(--mf-warning);
+}
+
+.mf-doc-masthead {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(1.1rem, 3vw, 2rem) clamp(.85rem, 2vw, 1.5rem) 3rem;
+}
+
+.mf-doc-title .mf-doc-masthead h1 {
+  font-size: clamp(1.45rem, 3.6vw, 2.65rem);
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+html:has(.mf-header-docs) :is(.sidebar-pane .group-label, .right-sidebar-panel h2) {
+  border-block-end: 1px solid var(--mf-border);
+  padding-block-end: .4rem;
+}
+
+html:has(.mf-header-docs) .right-sidebar-panel {
+  border-inline-start: 2px solid var(--mf-border-control);
+}
+
+html:has(.mf-header-docs) .sl-markdown-content :is(h2, h3, h4) {
+  color: var(--mf-text-primary);
+  text-wrap: pretty;
+}
+
+html:has(.mf-header-docs) .sl-markdown-content :is(h2, h3, h4) code { white-space: nowrap; }
+
+html:has(.mf-header-docs) .sl-markdown-content h2 {
+  border-block-end: 1px solid var(--mf-border);
+  padding-block-end: .4em;
+}
+
+html:has(.mf-header-docs) :is(.expressive-code pre, .starlight-aside, .pagination-links a) {
+  border-radius: 0;
+}
+
+html:has(.mf-header-docs) .sl-markdown-content th {
+  background: var(--mf-bg-elevated);
+  color: var(--mf-text-primary);
+}
+
+html:has(.mf-header-docs) .sl-markdown-content :is(th, td) {
+  border-color: var(--mf-border);
+}
+
+html:has(.mf-header-docs) .pagination-links a {
+  border-color: var(--mf-border-control);
+  background: var(--mf-bg-surface);
+  box-shadow: 2px 2px 0 var(--mf-border);
+}
+
+.mf-header-docs site-search dialog {
+  border: 1px solid var(--mf-border-control);
+  background: var(--mf-bg-surface);
+  border-radius: 0;
+}
+
+.mf-header-docs site-search #starlight__search {
+  --sl-search-corners: 0px;
+  --pagefind-ui-border: var(--mf-border-control);
+  --pagefind-ui-background: var(--mf-bg-app);
+}

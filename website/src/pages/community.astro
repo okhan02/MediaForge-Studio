@@ -1,117 +1,191 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { withBase } from '../data/navigation';
+
+const repository = 'https://github.com/okhan02/MediaForge-Studio';
 ---
 
 <SiteLayout
   title="Community & Contributing — MediaForge Studio"
   description="How to contribute code, report bugs, follow our Code of Conduct, and report security vulnerabilities privately for MediaForge Studio."
 >
-  <section class="mf-page-header">
-    <div class="mf-page-header-inner">
-      <h1>Community &amp; Contributing</h1>
-      <p>
-        MediaForge Studio is open source under the Apache License, Version 2.0.
-      </p>
+  <section class="mf-page-header community-header">
+    <AmbientScene variant="particles" />
+    <div class="mf-page-header-inner community-hero">
+      <div>
+        <p class="community-label">Open source</p>
+        <h1>Community &amp; Contributing</h1>
+        <p>MediaForge Studio is open source under the Apache License, Version 2.0.</p>
+      </div>
+      <a class="mf-btn mf-btn-primary" href={repository}>Explore the repository <span aria-hidden="true">↗</span></a>
     </div>
   </section>
 
-  <section class="mf-container">
-    <div class="mf-grid-3">
-      <article class="mf-card">
-        <h3>Contributor Guide</h3>
-        <p style="margin-bottom: 1rem;">
-          Review our safety invariants: preserve <code>-n</code> overwrite protection, keep <code>commandBuilder.ts</code> pure, and maintain Electron sandbox isolation.
-        </p>
-        <div class="mf-actions">
-          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/contributing/')}>
-            Read Docs Guide
-          </a>
-          <a
-            class="mf-btn mf-btn-secondary"
-            href="https://github.com/okhan02/MediaForge-Studio/blob/main/CONTRIBUTING.md"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            CONTRIBUTING.md
-          </a>
-        </div>
-      </article>
+  <section class="mf-container community-content" aria-labelledby="community-actions">
+    <h2 class="mf-section-title" id="community-actions">Build in the open.</h2>
+    <p class="mf-section-subtitle">Start with documentation, a reproducible bug report, or a workflow you want the project to support.</p>
 
-      <article class="mf-card">
-        <h3>Issues &amp; Pull Requests</h3>
-        <p style="margin-bottom: 1rem;">
-          Report bugs or propose workflows using our GitHub issue templates and pull request checklist.
-        </p>
-        <div class="mf-actions">
-          <a
-            class="mf-btn mf-btn-secondary"
-            href="https://github.com/okhan02/MediaForge-Studio/issues/new/choose"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open an Issue
-          </a>
-          <a
-            class="mf-btn mf-btn-secondary"
-            href="https://github.com/okhan02/MediaForge-Studio/blob/main/.github/PULL_REQUEST_TEMPLATE.md"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            PR Template
-          </a>
-        </div>
-      </article>
+    <div class="community-grid">
+      <div class="community-public">
+        <article class="community-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14M6 9h3m-3 4h3m6-4h3m-3 4h3"/></svg>
+          <div>
+            <h3>Contributor guide</h3>
+            <p>Keep <code>-n</code> overwrite protection, keep <code>commandBuilder.ts</code> pure, and preserve Electron sandbox isolation.</p>
+            <div class="community-links">
+              <a href={withBase('/docs/contributing/')}>Read the guide</a>
+              <a href={`${repository}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>
+            </div>
+          </div>
+        </article>
+        <article class="community-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 4h18v13H10l-5 4v-4H3zM7 8h10M7 13h6"/></svg>
+          <div>
+            <h3>Issues &amp; pull requests</h3>
+            <p>Get help with a problem, report a bug, or propose a workflow using the project’s GitHub templates.</p>
+            <div class="community-links">
+              <a href={`${repository}/issues/new/choose`} target="_blank" rel="noopener noreferrer">Open a public issue</a>
+              <a href={`${repository}/blob/main/.github/PULL_REQUEST_TEMPLATE.md`} target="_blank" rel="noopener noreferrer">Pull request checklist</a>
+            </div>
+          </div>
+        </article>
+        <article class="community-row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5zM8 9l2 2 5-4M8 15h8"/></svg>
+          <div>
+            <h3>Code of conduct</h3>
+            <p>Read and follow the project’s expectations for participation.</p>
+            <div class="community-links"><a href={`${repository}/blob/main/CODE_OF_CONDUCT.md`} target="_blank" rel="noopener noreferrer">Read the code of conduct</a></div>
+          </div>
+        </article>
+      </div>
 
-      <article class="mf-card">
-        <h3>Security &amp; Code of Conduct</h3>
-        <p style="margin-bottom: 1rem;">
-          Report security vulnerabilities privately via GitHub Security Advisories—never in public issues. Please also uphold our Code of Conduct.
-        </p>
-        <div class="mf-actions">
-          <a
-            class="mf-btn mf-btn-primary"
-            href="https://github.com/okhan02/MediaForge-Studio/security/advisories/new"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Security Advisory
-          </a>
-          <a
-            class="mf-btn mf-btn-secondary"
-            href="https://github.com/okhan02/MediaForge-Studio/blob/main/CODE_OF_CONDUCT.md"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Code of Conduct
-          </a>
-        </div>
+      <article class="community-security">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7l2-3h4l2 3v4M12 14v4"/></svg>
+        <p class="community-label">Private reporting</p>
+        <h3>Report a vulnerability</h3>
+        <p>Use a private GitHub Security Advisory for suspected security vulnerabilities. Keep vulnerability details out of public issues.</p>
+        <a class="mf-btn mf-btn-secondary" href={`${repository}/security/advisories/new`} target="_blank" rel="noopener noreferrer">Start a private report <span aria-hidden="true">↗</span></a>
       </article>
     </div>
+  </section>
 
-    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Local Verification Commands</h2>
-    <p class="mf-section-subtitle">
-      Run the desktop and website checks locally before opening a pull request.
-    </p>
+  <section class="mf-container community-verification" aria-labelledby="community-verification">
+    <h2 class="mf-section-title" id="community-verification">Local verification commands</h2>
+    <p class="mf-section-subtitle">Run the desktop and website checks locally before opening a pull request.</p>
 
     <div class="mf-grid-2">
-      <div class="mf-card">
-        <h3 style="margin-bottom: 0.75rem;">Desktop App (Repository Root)</h3>
-        <pre class="mf-code-block" style="margin: 0;"><code>npm ci
+      <div class="community-terminal">
+        <h3>Desktop app <small>Repository root</small></h3>
+        <pre class="mf-code-block"><code>npm ci
 npm run typecheck
 npm test
 npm run build</code></pre>
       </div>
-
-      <div class="mf-card">
-        <h3 style="margin-bottom: 0.75rem;">Website (<code>website/</code>)</h3>
-        <pre class="mf-code-block" style="margin: 0;"><code>npm --prefix website ci
+      <div class="community-terminal">
+        <h3>Website <small>website/</small></h3>
+        <pre class="mf-code-block"><code>npm --prefix website ci
 npm --prefix website run check:releases
 npm --prefix website run check:docs
 npm --prefix website run check:demos
-npm --prefix website run check:a11y
-npm --prefix website run build</code></pre>
+npm --prefix website run check:scenes
+npm --prefix website run build
+npm --prefix website run check:a11y</code></pre>
       </div>
     </div>
   </section>
 </SiteLayout>
+
+<style>
+  .community-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+  }
+  .community-hero > div { flex: 1 1 32rem; min-width: 0; }
+  .community-hero h1 { overflow-wrap: anywhere; }
+  .community-hero .community-label { margin-block-end: .8rem; color: var(--mf-warning); font-size: .75rem; }
+  .community-label {
+    color: var(--mf-warning);
+    font: 650 .75rem/1.5 var(--mf-font-mono);
+    letter-spacing: .085em;
+    text-transform: uppercase;
+  }
+  .community-content, .community-verification { padding-block: clamp(2rem, 5vw, 4rem); }
+  .community-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1rem, 3vw, 2rem);
+    margin-block-start: 1.5rem;
+  }
+  .community-public {
+    background: var(--mf-bg-surface);
+    border: 1px solid var(--mf-border-control);
+    box-shadow: 3px 3px 0 var(--mf-border);
+  }
+  .community-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(.65rem, 2.5vw, 1.25rem);
+    padding: clamp(.85rem, 2.5vw, 1.5rem);
+  }
+  .community-row + .community-row { border-block-start: 1px solid var(--mf-border); }
+  .community-row svg, .community-security svg {
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+    color: var(--mf-accent-light);
+    shape-rendering: crispEdges;
+  }
+  .community-row h3, .community-security h3, .community-terminal h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.35;
+  }
+  .community-row :is(p, code) { overflow-wrap: anywhere; }
+  .community-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem 1.25rem;
+    margin-block-start: .5rem;
+  }
+  .community-links a { display: inline-flex; min-height: 2rem; align-items: center; }
+  .community-security {
+    display: grid;
+    justify-items: start;
+    gap: .65rem;
+    padding: clamp(1rem, 3vw, 1.85rem);
+    background: var(--mf-bg-elevated);
+    border: 1px solid var(--mf-border-control);
+    border-block-start: 3px solid var(--mf-warning);
+    box-shadow: 3px 3px 0 var(--mf-border);
+  }
+  .community-security svg { color: var(--mf-warning); }
+  .community-security p { margin: 0; }
+  .community-security .mf-btn { margin-block-start: .35rem; }
+  .community-verification { padding-block-start: 0; }
+  .community-verification .mf-grid-2 { margin-block-start: 1.5rem; }
+  .community-terminal {
+    min-width: 0;
+    background: var(--mf-bg-surface);
+    border: 1px solid var(--mf-border-control);
+  }
+  .community-terminal h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25rem .85rem;
+    padding: .7rem .85rem;
+    background: var(--mf-bg-elevated);
+    border-block-end: 1px solid var(--mf-border-control);
+  }
+  .community-terminal small { color: var(--mf-text-muted); font: .77rem var(--mf-font-mono); }
+  .community-terminal .mf-code-block { margin: 0; border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  @media (max-width: 49rem) {
+    .community-grid { grid-template-columns: 1fr; }
+  }
+</style>

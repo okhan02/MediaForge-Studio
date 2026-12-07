@@ -1,6 +1,8 @@
 ---
 import { withBase } from '../data/navigation';
+import { getReleasesCatalog } from '../data/releases';
 
+const workflowRelease = getReleasesCatalog().releases.some(({ tagName, prerelease }) => tagName === 'v0.5.0' && !prerelease);
 const nodes = [
   { name: 'Watch Folder', detail: 'Input', icon: 'M3 7h7l2 2h9v10H3Z' },
   { name: 'Transcode Node', detail: 'Process', icon: 'm8 6-6 6 6 6m8-12 6 6-6 6m-2-16-4 20' },
@@ -11,9 +13,11 @@ const nodes = [
 <section class="mf-container mf-section-spaced" aria-labelledby="blueprint-title">
   <div class="mf-blueprint">
     <div>
-      <p class="mf-kicker">v0.5.0 · Planned</p>
+      <p class="mf-kicker">v0.5.0 · {workflowRelease ? 'Published' : 'Planned'}</p>
       <h2 id="blueprint-title" class="mf-section-title">Build workflows as graphs.</h2>
-      <p>Watch folders and a node-based FFmpeg workflow editor are planned. This sketch shows how a future workflow could connect the steps.</p>
+      <p>{workflowRelease
+        ? 'The node-based FFmpeg workflow editor and watch folders shipped in v0.5.0. This sketch illustrates how a workflow can connect the steps.'
+        : 'Watch folders and a node-based FFmpeg workflow editor are planned. This sketch shows how a future workflow could connect the steps.'}</p>
       <a class="mf-text-link" href={withBase('/roadmap/')}>Read the roadmap <span aria-hidden="true">→</span></a>
     </div>
     <ol class="mf-blueprint-nodes" aria-label="Concept for a three-node workflow">

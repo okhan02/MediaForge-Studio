@@ -1,0 +1,18 @@
+
+---
+import PageTitle from '@astrojs/starlight/components/PageTitle.astro';
+import Hero from '@astrojs/starlight/components/Hero.astro';
+import AmbientScene from './AmbientScene.astro';
+const hasHero = Boolean(Astro.locals.starlightRoute.entry.data.hero);
+---
+<div class="mf-doc-title">
+  <div class="mf-doc-chrome" data-pagefind-ignore>
+    <span class="mf-doc-prompt" aria-hidden="true">&gt;_</span>
+    <span>Documentation</span>
+    <span class="mf-doc-pixels" aria-hidden="true"></span>
+  </div>
+  <div class="mf-doc-masthead mf-doc-scene">
+    <AmbientScene variant="matrix" />
+    {hasHero ? <Hero /> : <PageTitle />}
+  </div>
+</div>

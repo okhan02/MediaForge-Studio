@@ -1,4 +1,5 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { withBase } from '../data/navigation';
 import {
@@ -7,15 +8,18 @@ import {
   getLatestPublishedRelease,
   getReleasesCatalog,
 } from '../data/releases';
+import '../styles/release-pages.css';
 
 const catalog = getReleasesCatalog();
-const latest = getLatestPublishedRelease();
-const installerAssets = latest?.assets.filter(
-  (a) => a.kind === 'nsis-installer' || a.kind === 'portable-exe'
+const latest = getLatestPublishedRelease() ?? catalog.releases[0];
+const windowsAssets = latest?.assets.filter(
+  (asset) => asset.kind === 'nsis-installer' || asset.kind === 'portable-exe'
 ) ?? [];
-const checksumAsset = latest?.assets.find((a) => a.kind === 'checksums');
-const sbomAsset = latest?.assets.find((a) => a.kind === 'sbom');
-const extraAssets = latest?.assets.filter((a) => a.kind === 'other') ?? [];
+const verificationAssets = latest?.assets.filter(
+  (asset) => asset.kind !== 'nsis-installer' && asset.kind !== 'portable-exe'
+) ?? [];
+const checksumExample = windowsAssets.find((asset) => asset.kind === 'nsis-installer') ?? windowsAssets[0];
+const examplePath = (checksumExample?.name ?? 'YourDownloadedFile.exe').replaceAll("'", "''");
 ---
 
 <SiteLayout
@@ -23,141 +27,92 @@ const extraAssets = latest?.assets.filter((a) => a.kind === 'other') ?? [];
   description="Download MediaForge Studio for Windows (NSIS installer and portable executable), verify SHA-256 checksums, and check FFmpeg prerequisites."
 >
   <section class="mf-page-header">
+    <AmbientScene variant="pipeline" />
     <div class="mf-page-header-inner">
       <h1>Downloads</h1>
-      <p>
-        Official Windows desktop builds and verification instructions for MediaForge Studio.
-      </p>
+      <p>Official Windows desktop builds and verification instructions for MediaForge Studio.</p>
     </div>
   </section>
 
-  <section class="mf-container">
-    <div class="mf-callout">
-      <strong>Latest Release:</strong>{' '}
-      {latest ? (
-        <>
-          <strong>{latest.tagName}</strong> (published {formatReleaseDate(latest.publishedAt)}) is the latest published Windows release.
-        </>
-      ) : (
-        <>No published release metadata is currently available.</>
-      )}{' '}
-      Release executables are currently <strong>unsigned</strong> (Windows SmartScreen may prompt); always verify the SHA-256 checksum against <code>SHA256SUMS.txt</code> before running.
-    </div>
-
-    {latest && (
-      <>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.75rem; margin-bottom: 1rem;">
+  <div class="mf-container mf-download-station">
+    {latest ? (
+      <section class="mf-cartridge-bay" aria-labelledby="download-release">
+        <div class="mf-cartridge-bay-label">
+          <span class:list={['mf-badge', latest.prerelease ? 'mf-badge-warning' : 'mf-badge-success']}>
+            {latest.prerelease ? 'Pre-release' : 'Latest published release'}
+          </span>
+          <time datetime={latest.publishedAt}>{formatReleaseDate(latest.publishedAt)}</time>
+        </div>
+        <div class="mf-cartridge-heading">
           <div>
-            <h2 class="mf-section-title" style="margin-bottom: 0.25rem;">
-              {latest.name}
-            </h2>
-            <p style="margin: 0; color: var(--mf-text-secondary); font-size: 0.92rem;">
-              Tag <code>{latest.tagName}</code> · Published {formatReleaseDate(latest.publishedAt)} ·{' '}
-              <a href={latest.url} target="_blank" rel="noopener noreferrer">
-                View on GitHub Releases
-              </a>
-            </p>
+            <h2 id="download-release">{latest.name}</h2>
+            <p>Release tag <code>{latest.tagName}</code></p>
           </div>
-          <div style="display: flex; gap: 0.5rem; align-items: center;">
-            {latest.prerelease ? (
-              <span class="mf-badge mf-badge-warning">Pre-release</span>
-            ) : (
-              <span class="mf-badge mf-badge-success">Published Release</span>
-            )}
-          </div>
+          <a class="mf-text-link" href={latest.url} target="_blank" rel="noopener noreferrer">View on GitHub Releases ↗</a>
         </div>
-
-        <div class="mf-grid-2">
-          {installerAssets.map((asset, idx) => (
-            <article class="mf-card">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem;">
-                <span class="mf-badge mf-badge-info">{asset.label}</span>
-                <span class="mf-mono" style="font-size: 0.82rem; color: var(--mf-text-secondary);">
-                  {formatBytes(asset.size)}
-                </span>
-              </div>
-              <h3><code>{asset.name}</code></h3>
-              <p style="margin-bottom: 1rem;">
-                {asset.kind === 'nsis-installer'
-                  ? 'Standard Windows NSIS installer with Start Menu & uninstaller support.'
-                  : 'Standalone Windows portable executable requiring no installation.'}
-              </p>
-              <a
-                class={idx === 0 ? 'mf-btn mf-btn-primary' : 'mf-btn mf-btn-secondary'}
-                href={asset.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Download {asset.kind === 'nsis-installer' ? 'Installer' : 'Portable'}
-              </a>
-            </article>
-          ))}
+        <div class="mf-cartridge-grid">
+          {windowsAssets.map((asset) => {
+            const isInstaller = asset.kind === 'nsis-installer';
+            return (
+              <article class="mf-cartridge">
+                <div class="mf-cartridge-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d={isInstaller ? 'M3 4h18v13H3zM8 21h8m-4-4v4M12 6v7m-3-3 3 3 3-3' : 'M3 7h18v12H3zM8 7V4h8v3M3 12h18m-10 0v3h2v-3'} />
+                  </svg>
+                  <div>
+                    <p>{asset.label}</p>
+                    <h3>{isInstaller ? 'Install on Windows' : 'Run without installing'}</h3>
+                  </div>
+                </div>
+                <p>{isInstaller ? 'Standard Windows NSIS installer with Start Menu and uninstaller support.' : 'Standalone Windows executable requiring no installation.'}</p>
+                <p class="mf-cartridge-file"><code>{asset.name}</code><strong>{formatBytes(asset.size)}</strong></p>
+                <a class:list={['mf-btn', isInstaller ? 'mf-btn-primary' : 'mf-btn-secondary']} href={asset.downloadUrl} target="_blank" rel="noopener noreferrer">
+                  Download {isInstaller ? 'Installer' : 'Portable'} ↓
+                </a>
+              </article>
+            );
+          })}
+          {windowsAssets.length === 0 && <p>No Windows executables are listed for this release.</p>}
         </div>
+      </section>
+    ) : <p class="mf-callout">No published release metadata is currently available.</p>}
 
-        {(checksumAsset || sbomAsset || extraAssets.length > 0) && (
-          <div class="mf-card" style="margin-top: 1.25rem;">
-            <h3 style="margin-bottom: 0.75rem;">Verification &amp; Supply Chain Artifacts</h3>
-            <div class="mf-actions">
-              {checksumAsset && (
-                <a
-                  class="mf-btn mf-btn-secondary"
-                  href={checksumAsset.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {checksumAsset.name} ({formatBytes(checksumAsset.size)})
-                </a>
-              )}
-              {sbomAsset && (
-                <a
-                  class="mf-btn mf-btn-secondary"
-                  href={sbomAsset.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  CycloneDX SBOM ({sbomAsset.name} · {formatBytes(sbomAsset.size)})
-                </a>
-              )}
-              {extraAssets.map((asset) => (
-                <a
-                  class="mf-btn mf-btn-secondary"
-                  href={asset.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {asset.name} ({formatBytes(asset.size)})
-                </a>
+    <div class="mf-download-utilities">
+      <section class="mf-verify-console" aria-labelledby="verify-download">
+        <h2 id="verify-download">Verifying downloads <span>SHA-256</span></h2>
+        <p>Release executables are currently <strong>unsigned</strong>. Windows SmartScreen may prompt you. Before running a download, compare its SHA-256 hash against <code>SHA256SUMS.txt</code>.</p>
+        <pre class="mf-code-block"><code>{`Get-FileHash -LiteralPath '.\\${examplePath}' -Algorithm SHA256`}</code></pre>
+        {verificationAssets.length > 0 && (
+          <div class="mf-verification-files">
+            <h3>Verification &amp; supply chain artifacts</h3>
+            <ul>
+              {verificationAssets.map((asset) => (
+                <li>
+                  <a href={asset.downloadUrl} target="_blank" rel="noopener noreferrer">
+                    {asset.kind === 'sbom' ? `CycloneDX SBOM (${asset.name})` : asset.name}
+                  </a>
+                  <span>{formatBytes(asset.size)}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         )}
-      </>
-    )}
+      </section>
 
-    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Verifying Downloads (SHA-256)</h2>
-    <p class="mf-section-subtitle">
-      You can verify the SHA-256 hash of any downloaded Windows executable using PowerShell and compare it against <code>SHA256SUMS.txt</code>.
-    </p>
-    <pre class="mf-code-block"><code>Get-FileHash .\MediaForge.Studio.Setup.0.5.0.exe -Algorithm SHA256</code></pre>
-
-    <h2 class="mf-section-title" style="margin-top: 2.5rem;">Prerequisites</h2>
-    <p class="mf-section-subtitle">
-      MediaForge Studio orchestrates your local FFmpeg toolchain rather than bundling proprietary codecs.
-    </p>
-    <div class="mf-card">
-      <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
-        <li><strong>FFmpeg, FFprobe, and FFplay</strong> installed on your system <code>PATH</code>, in <code>C:\ffmpeg\bin</code> (Windows), or configured inside the app's Settings modal.</li>
-        <li><strong>For building from source:</strong> Node.js <code>20+</code> and <code>npm</code>.</li>
-      </ul>
+      <section class="mf-download-prereqs" aria-labelledby="download-prereq">
+        <h2 id="download-prereq">Prerequisites</h2>
+        <p>MediaForge Studio uses your local FFmpeg toolchain and does not bundle proprietary codecs.</p>
+        <ul>
+          <li><strong>FFmpeg, FFprobe, and FFplay</strong> installed on your system <code>PATH</code>, in <code>C:\ffmpeg\bin</code> on Windows, or configured in Settings.</li>
+          <li><strong>For building from source:</strong> Node.js <code>20+</code> and <code>npm</code>.</li>
+        </ul>
+        <div class="mf-actions">
+          <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Installation &amp; Build Guide</a>
+          <a class="mf-text-link" href={withBase('/changelog/')}>View Changelog →</a>
+        </div>
+      </section>
     </div>
 
-    <div style="margin-top: 1.75rem;" class="mf-actions">
-      <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Installation &amp; Build Guide</a>
-      <a class="mf-btn mf-btn-secondary" href={withBase('/changelog/')}>View Changelog</a>
-    </div>
-
-    <p style="margin-top: 1.5rem; font-size: 0.8rem; color: var(--mf-text-muted);">
-      Release catalog source: <code>{catalog.source}</code> (synced {formatReleaseDate(catalog.generatedAt)}).
-    </p>
-  </section>
+    <p class="mf-release-source">Release catalog source: <code>{catalog.source}</code> (synced {formatReleaseDate(catalog.generatedAt)}).</p>
+  </div>
 </SiteLayout>

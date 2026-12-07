@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T11:55:51Z",
+  "generatedAt": "2026-12-07T13:29:59.143Z",
   "source": "fallback",
   "repository": "okhan02/MediaForge-Studio",
   "releases": [
@@ -31,13 +31,13 @@
           "kind": "checksums",
           "label": "SHA-256 Checksums",
           "size": 194,
-          "contentType": "text/plain",
+          "contentType": "text/plain; charset=utf-8",
           "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.5.0/SHA256SUMS.txt"
         },
         {
           "name": "sbom.cdx.json",
           "kind": "sbom",
-          "label": "CycloneDX SBOM",
+          "label": "CycloneDX SBOM (JSON)",
           "size": 3729,
           "contentType": "application/json",
           "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.5.0/sbom.cdx.json"
@@ -123,6 +123,47 @@
           "size": 3729,
           "contentType": "application/json",
           "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.3.0/sbom.cdx.json"
+        }
+      ]
+    },
+    {
+      "tagName": "v0.2.0",
+      "name": "MediaForge Studio v0.2.0",
+      "publishedAt": "2026-12-05T22:34:06Z",
+      "prerelease": false,
+      "url": "https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.2.0",
+      "assets": [
+        {
+          "name": "MediaForge.Studio.Setup.0.2.0.exe",
+          "kind": "nsis-installer",
+          "label": "Windows NSIS Installer",
+          "size": 124211138,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.2.0/MediaForge.Studio.Setup.0.2.0.exe"
+        },
+        {
+          "name": "MediaForge.Studio.0.2.0.exe",
+          "kind": "portable-exe",
+          "label": "Windows Portable Executable",
+          "size": 112272208,
+          "contentType": "application/x-msdownload",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.2.0/MediaForge.Studio.0.2.0.exe"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "kind": "checksums",
+          "label": "SHA-256 Checksums",
+          "size": 194,
+          "contentType": "text/plain",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.2.0/SHA256SUMS.txt"
+        },
+        {
+          "name": "sbom.cdx.json",
+          "kind": "sbom",
+          "label": "CycloneDX SBOM",
+          "size": 3263,
+          "contentType": "application/json",
+          "downloadUrl": "https://github.com/okhan02/MediaForge-Studio/releases/download/v0.2.0/sbom.cdx.json"
         }
       ]
     }

@@ -1,0 +1,12 @@
+
+<script is:inline>
+  (() => {
+    const preferred = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    let theme = preferred;
+    try {
+      const stored = localStorage.getItem('mf-theme') ?? localStorage.getItem('starlight-theme');
+      if (stored === 'dark' || stored === 'light') theme = stored;
+    } catch {}
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>

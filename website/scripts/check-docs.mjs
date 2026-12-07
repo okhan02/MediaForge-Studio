@@ -101,4 +101,15 @@ assert.ok(Array.isArray(fallbackRoadmap.milestones) && fallbackRoadmap.milestone
 assertSanitizedJson('fallback-changelog', fallbackChangelog);
 assertSanitizedJson('fallback-roadmap', fallbackRoadmap);
 
-console.log('check:docs PASS — verified live & fallback changelog/roadmap parsing, determinism, and sanitization.');
+const fallbackReleases = JSON.parse(
+  fs.readFileSync(path.join(WEBSITE_ROOT, 'src', 'data', 'releases.fallback.json'), 'utf8')
+);
+const latestStable = fallbackReleases.releases.find((release) => !release.prerelease);
+assert.ok(latestStable, 'Expected a stable published release in the fallback');
+const currentNotes = fallbackChangelog.releases.find((release) => `v${release.version}` === latestStable.tagName);
+const currentMilestone = fallbackRoadmap.milestones.find((milestone) => milestone.milestone === latestStable.tagName);
+assert.equal(currentNotes?.status, 'published', 'Stable release must appear in the fallback changelog');
+assert.equal(currentNotes.date, latestStable.publishedAt.slice(0, 10), 'Fallback changelog date must match GitHub');
+assert.equal(currentMilestone?.statusBadge, 'published', 'Stable release must appear in the fallback roadmap');
+
+console.log('check:docs PASS — verified changelog/roadmap parsing, determinism, sanitization, and stable fallback release consistency.');

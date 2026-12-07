@@ -1,15 +1,33 @@
 ---
+import AmbientScene from '../components/AmbientScene.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { getChangelogCatalog, renderInlineMarkdownHtml } from '../data/changelog';
+import { getLatestPublishedRelease } from '../data/releases';
+import '../styles/release-pages.css';
 
 const catalog = getChangelogCatalog();
+const latest = catalog.releases.find((release) => release.status === 'published');
+const latestPublished = getLatestPublishedRelease();
+const entryCount = (release: (typeof catalog.releases)[number]) => release.sections.reduce((count, section) => count + section.items.length, 0);
+const highlights = [
+  { icon: 'M2 11h4l2-6 4 12 3-8 2 2h5', title: 'Benchmark encoders', detail: 'Compare supported encoders using synthetic video.' },
+  { icon: 'M3 4h18v16H3zM12 4v16M6 15l3-4 3 2 3-5 3 4', title: 'Measure quality', detail: 'Check SSIM and PSNR, with VMAF on compatible FFmpeg builds.' },
+  { icon: 'M4 7h16M4 12h12M4 17h8M19 10v8m-3-3 3 3 3-3', title: 'Run jobs in parallel', detail: 'Set queue limits of up to four CPU or two hardware encoding jobs.' },
+];
+
+function noteParts(text: string, fallback: string) {
+  const match = text.match(/^\*\*(.+?):?\*\*\s*:?\s*(.*)$/s);
+  if (!match) return { title: fallback, body: text };
+  return { title: match[1].replace(/^R\d+(?:-[A-Z])?\s+/, ''), body: match[2] };
+}
 ---
 
 <SiteLayout
   title="Changelog — MediaForge Studio"
-  description="Release history for MediaForge Studio, synced from CHANGELOG.md across v0.1.0, v0.2.0, and upcoming changes."
+  description="Published MediaForge Studio releases and unreleased changes, synced from the project changelog."
 >
   <section class="mf-page-header">
+    <AmbientScene variant="stream" />
     <div class="mf-page-header-inner">
       <h1>Changelog</h1>
       <p>
@@ -18,49 +36,102 @@ const catalog = getChangelogCatalog();
     </div>
   </section>
 
-  <section class="mf-container">
-    {
-      catalog.releases.map((release) => (
-        <article class="mf-card" style="margin-bottom: 1.5rem;">
-          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
-            <h2 style="margin: 0; font-size: 1.3rem;">
-              [{release.version}]{release.date ? ` — ${release.date}` : ''}
-            </h2>
-            <span
-              class:list={[
-                'mf-badge',
-                release.status === 'published' ? 'mf-badge-success' : 'mf-badge-info',
-              ]}
-            >
-              {release.statusLabel}
-            </span>
-          </div>
+  <div class="mf-container mf-release-log">
+    {latest && latestPublished?.tagName === `v${latest.version}` && (
+      <section class="mf-current-log" aria-labelledby="current-log-title">
+        <div>
+          <span class="mf-badge mf-badge-success">Latest published release</span>
+          <h2 id="current-log-title">{latestPublished.name}</h2>
+        </div>
+        <a class="mf-btn mf-btn-primary" href={`#release-${latest.version}`} data-release-link>Read release notes ↓</a>
+      </section>
+    )}
 
-          {release.sections.map((section) => (
-            <div style="margin-top: 1rem;">
-              <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">{section.heading}</h3>
-              <ul style="margin: 0; padding-left: 1.25rem; color: var(--mf-text-secondary);">
-                {section.items.map((item) => (
-                  <li style="margin-bottom: 0.45rem;">
-                    <span set:html={renderInlineMarkdownHtml(item.text)} />
-                    {item.subitems.length > 0 && (
-                      <ul style="margin-top: 0.35rem; padding-left: 1.25rem;">
-                        {item.subitems.map((sub) => (
-                          <li style="margin-bottom: 0.3rem;" set:html={renderInlineMarkdownHtml(sub)} />
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
+    <div class="mf-release-log-grid">
+      <aside class="mf-log-index">
+        <nav aria-label="Jump to a release">
+          <h2>Version index</h2>
+          <ul>
+            {catalog.releases.map((release) => (
+              <li>
+                <a href={`#release-${release.version}`} data-release-link>
+                  <span>{release.version === 'Unreleased' ? release.version : `v${release.version}`}</span><span aria-hidden="true">↘</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      <section class="mf-release-log-entries" aria-label="Technical release notes">
+        <h2>Release log</h2>
+        {catalog.releases.map((release) => (
+          <details class="mf-disclosure mf-release-entry" id={`release-${release.version}`} data-mf-disclosure>
+            <summary>
+              <span class="mf-disclosure-title">{release.version === 'Unreleased' ? release.version : `v${release.version}`}</span>
+              {release.date && <time datetime={release.date}>{release.date}</time>}
+              <span class:list={['mf-badge', release.status === 'published' ? 'mf-badge-success' : 'mf-badge-info']}>
+                {release.statusLabel}
+              </span>
+              <span class="mf-entry-count">{entryCount(release)} {entryCount(release) === 1 ? 'entry' : 'entries'}</span>
+            </summary>
+
+            <div class="mf-disclosure-content mf-release-notes">
+              {release.sections.length === 0 && <p>No changes are listed yet.</p>}
+              {release.sections.map((section) => (
+                <section class="mf-release-note-group">
+                  <h3>{section.heading}</h3>
+                  {section.items.map((item, index) => {
+                    const { title, body } = noteParts(item.text, `Entry ${index + 1}`);
+                    return body || item.subitems.length ? (
+                      <details class="mf-note" data-mf-disclosure>
+                        <summary><span set:html={renderInlineMarkdownHtml(title)} /></summary>
+                        <div class="mf-disclosure-content">
+                          {body && <p set:html={renderInlineMarkdownHtml(body)} />}
+                          {item.subitems.length > 0 && <ul>{item.subitems.map((sub) => (
+                            <li set:html={renderInlineMarkdownHtml(sub)} />
+                          ))}</ul>}
+                        </div>
+                      </details>
+                    ) : <p class="mf-note-standalone" set:html={renderInlineMarkdownHtml(title)} />;
+                  })}
+                </section>
+              ))}
             </div>
-          ))}
-        </article>
-      ))
-    }
+          </details>
+        ))}
+        <p class="mf-release-source">Changelog data source: <code>{catalog.source}</code>.</p>
+      </section>
+    </div>
 
-    <p style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--mf-text-muted);">
-      Changelog data source: <code>{catalog.source}</code>.
-    </p>
-  </section>
+    {catalog.releases.some((release) => release.version === '0.4.0') && (
+    <section class="mf-release-digest" aria-labelledby="release-digest-title">
+      <div class="mf-section-heading">
+        <h2 class="mf-section-title" id="release-digest-title">Highlights from v0.4.0</h2>
+        <a href="#release-0.4.0" class="mf-text-link" data-release-link>Technical notes ↓</a>
+      </div>
+      <div class="mf-grid-3">
+        {highlights.map(({ icon, title, detail }) => (
+          <article class="mf-card mf-release-highlight" data-mf-depth>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
+            <h3>{title}</h3><p>{detail}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  </div>
 </SiteLayout>
+
+<script>
+  const revealRelease = (hash: string) => {
+    const release = document.getElementById(hash.slice(1));
+    if (release instanceof HTMLDetailsElement && release.classList.contains('mf-release-entry')) release.open = true;
+  };
+  document.querySelectorAll<HTMLAnchorElement>('[data-release-link]').forEach((link) => {
+    link.addEventListener('click', () => revealRelease(link.hash));
+  });
+  window.addEventListener('hashchange', () => revealRelease(location.hash));
+  revealRelease(location.hash);
+</script>

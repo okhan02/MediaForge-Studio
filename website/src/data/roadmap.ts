@@ -1,4 +1,5 @@
 import fallbackRoadmap from './roadmap.fallback.json';
+import { formatReleaseDate, getReleasesCatalog } from './releases';
 
 export interface RoadmapMilestone {
   milestone: string;
@@ -20,8 +21,19 @@ const generatedModules = import.meta.glob('./roadmap.generated.json', {
 
 export function getRoadmapCatalog(): RoadmapCatalog {
   const generated = generatedModules['./roadmap.generated.json'];
-  if (generated && Array.isArray(generated.milestones) && generated.milestones.length > 0) {
-    return generated;
-  }
-  return fallbackRoadmap as RoadmapCatalog;
+  const catalog: RoadmapCatalog = generated?.milestones?.length ? generated : fallbackRoadmap;
+  const stableReleases = getReleasesCatalog().releases.filter((release) => !release.prerelease);
+
+  return {
+    ...catalog,
+    milestones: catalog.milestones.map((milestone) => {
+      const tag = milestone.milestone.replaceAll('`', '').trim();
+      const release = stableReleases.find((release) => release.tagName === tag);
+      return release ? {
+        ...milestone,
+        statusBadge: 'published',
+        statusLabel: `Published (${formatReleaseDate(release.publishedAt)})`,
+      } : milestone;
+    }),
+  };
 }
