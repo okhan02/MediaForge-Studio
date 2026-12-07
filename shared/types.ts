@@ -638,6 +638,36 @@ export interface WorkflowImportResult {
   error?: string;
 }
 
+export interface WatchFolderRule {
+  id: string;
+  name: string;
+  folderPath: string;
+  outputDir: string;
+  workflowId: string;
+  extensions: string[];
+  stabilityMs: number;
+  enabled: boolean;
+  autoStart: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WatchFolderStatus {
+  ruleId: string;
+  watching: boolean;
+  pendingFiles: number;
+  processedCount: number;
+  lastScanAt?: string;
+  lastError?: string;
+}
+
+export interface WatchScanResult {
+  ruleId: string;
+  enqueuedCount: number;
+  skippedCount: number;
+  error?: string;
+}
+
 export interface MediaForgeApi {
   getSettings: () => Promise<AppSettings>;
   saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
@@ -693,6 +723,11 @@ export interface MediaForgeApi {
   deleteWorkflow: (workflowId: string) => Promise<boolean>;
   exportWorkflow: (workflow: WorkflowDefinition) => Promise<WorkflowExportResult>;
   importWorkflow: () => Promise<WorkflowImportResult>;
+  listWatchFolders: () => Promise<WatchFolderRule[]>;
+  saveWatchFolder: (rule: WatchFolderRule) => Promise<WatchFolderRule>;
+  deleteWatchFolder: (ruleId: string) => Promise<boolean>;
+  getWatchFolderStatus: () => Promise<WatchFolderStatus[]>;
+  scanWatchFolder: (ruleId: string) => Promise<WatchScanResult>;
   onQueueUpdated: (cb: (jobs: QueueJob[]) => void) => () => void;
   onJobProgress: (cb: (progress: ProgressUpdate) => void) => () => void;
   onJobLog: (cb: (payload: { jobId: string; line: string }) => void) => () => void;

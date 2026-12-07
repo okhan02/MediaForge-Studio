@@ -209,6 +209,7 @@ function main() {
       'qualityVerified',
       'parallelQueueVerified',
       'workflowEditorVerified',
+      'watchFolderVerified',
     ];
 
     for (const key of requiredAssertions) {

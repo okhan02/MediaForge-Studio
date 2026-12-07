@@ -18,10 +18,12 @@ import type {
   VideoCodecOption,
   VideoRotation,
   VideoTransformConfig,
+  WatchFolderRule,
   WorkflowDefinition,
   WorkflowEdge,
   WorkflowNode,
 } from '../../shared/types';
+import { validateWatchFolderPaths } from './pathSafety';
 import { PresetValidationError, stripPrototypePollution, validateSavePresetInput } from '../../shared/presets';
 import {
   MAX_WORKFLOW_DESCRIPTION_LENGTH,
@@ -1301,4 +1303,125 @@ export function validateWorkflowId(raw: unknown): string {
     allowEmpty: false,
     maxLength: MAX_WORKFLOW_ID_LENGTH,
   }).trim();
+}
+
+const WATCH_EXTENSION_RE = /^[a-z0-9]{1,10}$/;
+const IGNORED_TEMP_EXTENSIONS = new Set(['tmp', 'part', 'crdownload', 'partial']);
+const MAX_WATCH_EXTENSIONS = 20;
+
+export function validateWatchFolderId(raw: unknown): string {
+  return assertSafeString(raw, 'ruleId', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+}
+
+/**
+ * Validates and canonicalizes a `WatchFolderRule` payload from the renderer.
+ */
+export function validateWatchFolderRuleInput(raw: unknown): WatchFolderRule {
+  const clean = stripPrototypePollution(raw);
+  const obj = assertPlainObject(clean, 'watchFolderRule');
+
+  const id = assertSafeString(obj.id, 'rule.id', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+  const name = assertSafeString(obj.name, 'rule.name', {
+    allowEmpty: false,
+    maxLength: 80,
+  }).trim();
+  const workflowId = assertSafeString(obj.workflowId, 'rule.workflowId', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+  const rawFolderPath = assertSafeString(obj.folderPath, 'rule.folderPath', {
+    allowEmpty: false,
+    maxLength: MAX_PATH_LENGTH,
+  }).trim();
+  const rawOutputDir = assertSafeString(obj.outputDir, 'rule.outputDir', {
+    allowEmpty: false,
+    maxLength: MAX_PATH_LENGTH,
+  }).trim();
+
+  const pathCheck = validateWatchFolderPaths(rawFolderPath, rawOutputDir);
+  if (!pathCheck.valid) {
+    throw new IpcValidationError('INVALID_PAYLOAD', pathCheck.error);
+  }
+
+  if (!Array.isArray(obj.extensions) || obj.extensions.length === 0) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      'rule.extensions must be a non-empty array of file extensions.'
+    );
+  }
+  if (obj.extensions.length > MAX_WATCH_EXTENSIONS) {
+    throw new IpcValidationError(
+      'OUT_OF_RANGE',
+      `rule.extensions cannot exceed ${MAX_WATCH_EXTENSIONS} entries.`
+    );
+  }
+
+  const extensions: string[] = [];
+  const seenExt = new Set<string>();
+  for (let i = 0; i < obj.extensions.length; i += 1) {
+    const extRaw = assertSafeString(obj.extensions[i], `rule.extensions[${i}]`, {
+      allowEmpty: false,
+      maxLength: 16,
+    })
+      .trim()
+      .replace(/^\.+/, '')
+      .toLowerCase();
+    if (!WATCH_EXTENSION_RE.test(extRaw) || IGNORED_TEMP_EXTENSIONS.has(extRaw)) {
+      throw new IpcValidationError(
+        'INVALID_PAYLOAD',
+        `Invalid watch extension "${extRaw}".`
+      );
+    }
+    if (!seenExt.has(extRaw)) {
+      seenExt.add(extRaw);
+      extensions.push(extRaw);
+    }
+  }
+
+  let stabilityMs = 1500;
+  if (obj.stabilityMs !== undefined) {
+    const val = assertFiniteNumberInRange(obj.stabilityMs, 'rule.stabilityMs', 500, 60000);
+    if (!Number.isInteger(val)) {
+      throw new IpcValidationError(
+        'OUT_OF_RANGE',
+        'rule.stabilityMs must be an integer between 500 and 60000.'
+      );
+    }
+    stabilityMs = val;
+  }
+
+  const enabled =
+    obj.enabled !== undefined ? assertBoolean(obj.enabled, 'rule.enabled') : true;
+  const autoStart =
+    obj.autoStart !== undefined ? assertBoolean(obj.autoStart, 'rule.autoStart') : false;
+
+  const now = new Date().toISOString();
+  const createdAt =
+    typeof obj.createdAt === 'string' && obj.createdAt.trim()
+      ? obj.createdAt.trim()
+      : now;
+  const updatedAt =
+    typeof obj.updatedAt === 'string' && obj.updatedAt.trim()
+      ? obj.updatedAt.trim()
+      : now;
+
+  return {
+    id,
+    name,
+    folderPath: pathCheck.canonicalWatchDir,
+    outputDir: pathCheck.canonicalOutputDir,
+    workflowId,
+    extensions,
+    stabilityMs,
+    enabled,
+    autoStart,
+    createdAt,
+    updatedAt,
+  };
 }

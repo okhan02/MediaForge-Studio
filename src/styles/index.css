@@ -1788,3 +1788,75 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* Watch Folders Panel (R15-D) */
+.watch-folders-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.watch-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.watch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.watch-path-row {
+  display: flex;
+  gap: 6px;
+}
+
+.watch-toggles-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.watch-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+}
+
+.watch-rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg-app);
+}
+
+.watch-rule-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 240px;
+  flex: 1;
+}
+
+.watch-rule-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.watch-rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

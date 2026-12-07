@@ -39,6 +39,7 @@ import {
   createStarterWorkflows,
   validateWorkflowGraph,
 } from '../../shared/workflows';
+import { WatchFoldersPanel } from './WatchFoldersPanel';
 
 interface WorkflowEditorProps {
   savedWorkflows: WorkflowDefinition[];
@@ -1362,6 +1363,8 @@ export function WorkflowEditor({
           )}
         </aside>
       </div>
+
+      <WatchFoldersPanel savedWorkflows={savedWorkflows} />
     </div>
   );
 }

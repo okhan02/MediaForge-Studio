@@ -33,11 +33,15 @@ import type {
   QueueJob,
   SavePresetInput,
   ShellSyntax,
+  WatchFolderRule,
+  WatchFolderStatus,
+  WatchScanResult,
   WorkflowDefinition,
   WorkflowExportResult,
   WorkflowImportResult,
 } from '../shared/types';
 import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } from '../shared/recipes';
+import { createStarterWorkflows } from '../shared/workflows';
 import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
 import { benchmarkEncoders, detectFfmpegEnvironment } from './ffmpeg/detector';
 import { PreviewProcessManager } from './ffmpeg/previewManager';
@@ -67,12 +71,18 @@ import {
 } from './presets';
 import { loadPersistedQueue, savePersistedQueue } from './queueStore';
 import {
+  deleteWatchRule,
+  loadWatchRules,
+  saveWatchRule,
+} from './store/watchStore';
+import {
   deleteWorkflow,
   exportWorkflowToFile,
   importWorkflowFromFile,
   loadWorkflows,
   saveWorkflow,
 } from './store/workflowStore';
+import { WatchFolderManager } from './ffmpeg/watchManager';
 import { validateLocalInputFile } from './security/pathSafety';
 import {
   MediaTokenRegistry,
@@ -101,6 +111,8 @@ import {
   validateSaveFileDefaultPath,
   validateSavePresetPayload,
   validateSettingsPatch,
+  validateWatchFolderId,
+  validateWatchFolderRuleInput,
   validateWorkflowDefinition,
   validateWorkflowId,
   type SenderValidationOptions,
@@ -179,6 +191,18 @@ const queueManager = new JobQueueManager({
         recordHistoryEntry(entry);
       }
     }
+  },
+});
+
+const watchManager = new WatchFolderManager({
+  queueManager: {
+    enqueue: (items) => queueManager.enqueue(items),
+    startQueue: () => queueManager.startQueue(),
+  },
+  getWorkflowById: (workflowId: string) => {
+    const saved = loadWorkflows().find((w) => w.id === workflowId);
+    if (saved) return saved;
+    return createStarterWorkflows().find((w) => w.id === workflowId);
   },
 });
 
@@ -767,6 +791,36 @@ function registerIpcHandlers(): void {
       workflow,
     };
   });
+
+  registerSecureHandler('watch:list', (): WatchFolderRule[] => {
+    return loadWatchRules();
+  });
+
+  registerSecureHandler(
+    'watch:save',
+    (_event, rawRule: WatchFolderRule): WatchFolderRule => {
+      const validated = validateWatchFolderRuleInput(rawRule);
+      const saved = saveWatchRule(validated);
+      watchManager.syncWatchers();
+      return saved;
+    }
+  );
+
+  registerSecureHandler('watch:delete', (_event, ruleId: string): boolean => {
+    const validatedId = validateWatchFolderId(ruleId);
+    const removed = deleteWatchRule(validatedId);
+    watchManager.syncWatchers();
+    return removed;
+  });
+
+  registerSecureHandler('watch:status', (): WatchFolderStatus[] => {
+    return watchManager.getStatus();
+  });
+
+  registerSecureHandler('watch:scan-now', (_event, ruleId: string): WatchScanResult => {
+    const validatedId = validateWatchFolderId(ruleId);
+    return watchManager.scanRuleNow(validatedId);
+  });
 }
 
 async function runE2eVerification(reportPath: string): Promise<void> {
@@ -821,6 +875,17 @@ async function runE2eVerification(reportPath: string): Promise<void> {
     const burnRecipe = STARTER_RECIPES.find((r) => r.id === 'burn-subtitles');
     const baseConfig = createDefaultOperationConfig(e2eMediaPath ?? '', false);
     const e2eConfig = applyRecipeToConfig(baseConfig, h264Recipe);
+
+    let e2eWatchInDir: string | null = null;
+    let e2eWatchOutDir: string | null = null;
+    if (e2eMediaPath && fs.existsSync(e2eMediaPath)) {
+      const baseTemp = path.dirname(e2eMediaPath);
+      e2eWatchInDir = path.join(baseTemp, 'watch-in');
+      e2eWatchOutDir = path.join(baseTemp, 'watch-out');
+      fs.mkdirSync(e2eWatchInDir, { recursive: true });
+      fs.mkdirSync(e2eWatchOutDir, { recursive: true });
+      fs.copyFileSync(e2eMediaPath, path.join(e2eWatchInDir, 'watch_sample.mp4'));
+    }
 
     const scriptResult = await win.webContents.executeJavaScript(
       `(async () => {
@@ -887,6 +952,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let qualityResult = null;
         let parallelJobs = null;
         let workflowRoundTripOk = false;
+        let watchFolderRoundTripOk = false;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -1226,6 +1292,40 @@ async function runE2eVerification(reportPath: string): Promise<void> {
               Array.isArray(listedWfs) &&
               listedWfs.some((w) => w.id === 'e2e-workflow-test') &&
               deletedWf === true;
+
+            // 7. Verify Watch Folders panel, saveWatchFolder, scanWatchFolder (enqueue without auto-start), and deleteWatchFolder
+            const watchPanel = document.querySelector('[data-testid="watch-folders-panel"]');
+            const watchInDir = ${JSON.stringify(e2eWatchInDir)};
+            const watchOutDir = ${JSON.stringify(e2eWatchOutDir)};
+            if (watchPanel && watchInDir && watchOutDir) {
+              const jobsBefore = (await api.getJobs()).length;
+              const savedWatch = await api.saveWatchFolder({
+                id: 'e2e-watch-1',
+                name: 'E2E Watch Rule',
+                folderPath: watchInDir,
+                outputDir: watchOutDir,
+                workflowId: 'starter-web-1080p',
+                extensions: ['mp4'],
+                stabilityMs: 500,
+                enabled: false,
+                autoStart: false,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              });
+              const scanRes = await api.scanWatchFolder('e2e-watch-1');
+              const jobsAfter = await api.getJobs();
+              const watchJob = jobsAfter.find(
+                (j) => typeof j.label === 'string' && j.label.includes('[Watch: E2E Watch Rule]')
+              );
+              const deletedWatch = await api.deleteWatchFolder('e2e-watch-1');
+              watchFolderRoundTripOk =
+                savedWatch?.id === 'e2e-watch-1' &&
+                scanRes?.enqueuedCount === 1 &&
+                jobsAfter.length === jobsBefore + 1 &&
+                watchJob?.status === 'queued' &&
+                watchJob?.config?.overwrite === false &&
+                deletedWatch === true;
+            }
           } finally {
             unsubProgress();
             unsubQueue();
@@ -1252,6 +1352,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           qualityResult,
           parallelJobs,
           workflowRoundTripOk,
+          watchFolderRoundTripOk,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -1343,6 +1444,9 @@ async function runE2eVerification(reportPath: string): Promise<void> {
       workflowEditorVerified: e2eMediaPath
         ? Boolean(scriptResult?.domChecks?.workflowEditorDomOk) &&
           Boolean(scriptResult?.workflowRoundTripOk)
+        : true,
+      watchFolderVerified: e2eMediaPath
+        ? Boolean(scriptResult?.watchFolderRoundTripOk)
         : true,
     };
 
@@ -1467,6 +1571,9 @@ app.whenReady().then(() => {
   }
 
   mainWindow = createMainWindow();
+  if (!isE2eMode) {
+    watchManager.syncWatchers();
+  }
 
   if (e2eVerifyReportPath) {
     void runE2eVerification(e2eVerifyReportPath);
@@ -1491,6 +1598,7 @@ app.on('before-quit', (event) => {
   isQuitting = true;
   event.preventDefault();
   mediaTokenRegistry.clear();
+  watchManager.closeAll();
   void Promise.all([
     queueManager.shutdownAll(),
     previewManager.shutdownAll(),

@@ -10,6 +10,7 @@ import type {
   QueueJob,
   SavePresetInput,
   ShellSyntax,
+  WatchFolderRule,
   WorkflowDefinition,
 } from '../shared/types';
 
@@ -107,6 +108,19 @@ const api: MediaForgeApi = {
     ipcRenderer.invoke('workflows:export', workflow),
 
   importWorkflow: () => ipcRenderer.invoke('workflows:import'),
+
+  listWatchFolders: () => ipcRenderer.invoke('watch:list'),
+
+  saveWatchFolder: (rule: WatchFolderRule) =>
+    ipcRenderer.invoke('watch:save', rule),
+
+  deleteWatchFolder: (ruleId: string) =>
+    ipcRenderer.invoke('watch:delete', ruleId),
+
+  getWatchFolderStatus: () => ipcRenderer.invoke('watch:status'),
+
+  scanWatchFolder: (ruleId: string) =>
+    ipcRenderer.invoke('watch:scan-now', ruleId),
 
   getPathForFile: (file: File): string => {
     try {
