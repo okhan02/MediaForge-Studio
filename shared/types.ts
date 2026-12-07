@@ -90,6 +90,8 @@ export interface WorkflowNode {
   label: string;
   position: WorkflowNodePosition;
   params: Record<string, unknown>;
+  bypass?: boolean;
+  collapsed?: boolean;
 }
 
 export interface WorkflowEdge {

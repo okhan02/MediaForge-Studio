@@ -1239,13 +1239,28 @@ export function validateWorkflowDefinition(raw: unknown): WorkflowDefinition {
       nObj.params !== undefined
         ? assertPlainObject(nObj.params, `workflow.nodes[${idx}].params`)
         : {};
-    return {
+    const bypass =
+      nObj.bypass !== undefined
+        ? assertBoolean(nObj.bypass, `workflow.nodes[${idx}].bypass`)
+        : undefined;
+    const collapsed =
+      nObj.collapsed !== undefined
+        ? assertBoolean(nObj.collapsed, `workflow.nodes[${idx}].collapsed`)
+        : undefined;
+    const validatedNode: WorkflowNode = {
       id: nodeId,
       type,
       label,
       position: { x, y },
       params,
     };
+    if (bypass !== undefined) {
+      validatedNode.bypass = bypass;
+    }
+    if (collapsed !== undefined) {
+      validatedNode.collapsed = collapsed;
+    }
+    return validatedNode;
   });
 
   const edges: WorkflowEdge[] = obj.edges.map((e, idx) => {

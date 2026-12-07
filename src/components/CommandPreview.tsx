@@ -144,7 +144,7 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
           {builtCommand && builtCommand.explanations.length > 0 && (
             <button
               type="button"
-              className="btn btn-sm"
+              className="btn btn-sm tabular-nums"
               onClick={() => setShowExplanations((v) => !v)}
               data-testid="toggle-explanations-btn"
             >

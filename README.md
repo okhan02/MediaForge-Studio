@@ -7,7 +7,7 @@
 [![Latest release](https://img.shields.io/github/v/release/okhan02/MediaForge-Studio?label=release)](https://github.com/okhan02/MediaForge-Studio/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay** built with Electron, React, TypeScript, and Vite. MediaForge Studio helps you inspect media streams, configure transcoding and target-size compression visually, review exact PowerShell or Bash commands before execution, and run batch jobs with default `-n` overwrite protection.
+An open-source desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay** built with Electron, React, TypeScript, and Vite. MediaForge Studio helps you inspect media streams, configure transcoding and target-size compression visually, review exact PowerShell or Bash commands before execution, and run batch jobs with default `-n` overwrite protection in both Night and Day themes.
 
 - **Latest Release:** [Download for Windows x64](https://github.com/okhan02/MediaForge-Studio/releases/latest) (installer or portable `.exe`)
 - **Project Website:** [okhan02.github.io/MediaForge-Studio](https://okhan02.github.io/MediaForge-Studio/)
@@ -16,7 +16,31 @@ An open-source, dark-mode desktop workbench for **FFmpeg**, **FFprobe**, and **F
 
 ## Quick Demo
 
-![MediaForge Studio v0.2.0 interactive workflow walkthrough](docs/demos/v0.2.0/mediaforge-v0.2.0-demo.gif)
+![MediaForge Studio v0.5.1 Night and Day pixel workbench walkthrough](docs/demos/v0.5.1/mediaforge-v0.5.1-demo.gif)
+
+---
+
+## v0.5.1 Pixel UI, Dual Night/Day Themes & Timeline Polish
+
+- **Minecraft-Inspired Night & Day Themes (`[data-theme="dark"]` / `[data-theme="light"]`):** Crisp `0px` blocky geometry, `2px` raised/recessed pixel bevels, hard-offset pixel shadows, and an accessible **Night / Day** header toggle (`localStorage` persisted, CSP-safe).
+- **2-Lane Visual Timeline & Edit Tool Hotbar (`MediaPreviewPlayer.tsx`):** Slim horizontal `Trim` / `Crop` / `Rotate` / `Flip` / `FFplay` hotbar directly above a unified 2-lane filmstrip + amber SVG waveform timeline with In/Out range bounding box and `#FF5C00` playhead needle.
+- **Tabbed Operation Builder (`OperationBuilder.tsx`):** Accessible ARIA `tablist`/`tabpanel` (`Basic` / `Codec` / `Command`), paired CRF/Volume/Fade range sliders with compact numeric steppers, and a pinned full-width `Add to Queue` / `Run Now` footer.
+- **Node Workflow Polish (`WorkflowEditor.tsx`):** Category-colored node headers, collapse-to-titlebar toggle, wire hover validation, inline `+` edge-insert popover, and per-node `Bypass` toggle for filter nodes.
+- **Compact Batch Queue & 3-Column Quick-Start (`BatchQueue.tsx` & `MediaInspector.tsx`):** Compact 16:9 thumbnail queue cards with semantic status pills and `tabular-nums` telemetry, plus a 3-step Quick-Start empty-state strip.
+
+### Screenshots (`v0.5.1`)
+
+| Night Quick-Start (`dark`) | Day Theme Toggle (`light`) |
+|---|---|
+| ![MediaForge Studio v0.5.1 Night theme with 3-column Quick-Start strip](docs/screenshots/v0.5.1/01-night-quickstart.png) | ![MediaForge Studio v0.5.1 Day theme with header theme toggle](docs/screenshots/v0.5.1/02-day-theme-toggle.png) |
+
+| 2-Lane Timeline & Tabbed Operation Builder | Visual Workflow Editor |
+|---|---|
+| ![MediaForge Studio v0.5.1 2-lane filmstrip and waveform timeline with tabbed Operation Builder](docs/screenshots/v0.5.1/03-timeline-builder.png) | ![MediaForge Studio v0.5.1 Visual Workflow Editor with category-colored nodes](docs/screenshots/v0.5.1/04-workflow-editor.png) |
+
+| Compact Batch Queue Cards |
+|---|
+| ![MediaForge Studio v0.5.1 Compact Batch Queue cards with 16:9 thumbnails and status pills](docs/screenshots/v0.5.1/05-batch-queue.png) |
 
 ---
 
@@ -89,11 +113,11 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 1. Ensure **FFmpeg**, **FFprobe**, and **FFplay** are installed on `PATH`, in `C:\ffmpeg\bin`, or configured in MediaForge Studio's **Settings** modal.
 2. Open the [latest GitHub release](https://github.com/okhan02/MediaForge-Studio/releases/latest). Under **Assets**, choose:
-   - **Installer:** The `.exe` with `.Setup.` in its name (`MediaForge.Studio.Setup.0.5.0.exe` in v0.5.0).
-   - **Portable:** The `.exe` without `.Setup.` in its name (`MediaForge.Studio.0.5.0.exe` in v0.5.0).
-3. Before running the file, calculate its SHA-256 hash in PowerShell and compare it with the entry for that exact filename in `SHA256SUMS.txt` from the same release. For example, if you downloaded the v0.5.0 installer:
+   - **Installer:** The `.exe` with `.Setup.` in its name (`MediaForge.Studio.Setup.0.5.1.exe` in v0.5.1).
+   - **Portable:** The `.exe` without `.Setup.` in its name (`MediaForge.Studio.0.5.1.exe` in v0.5.1).
+3. Before running the file, calculate its SHA-256 hash in PowerShell and compare it with the entry for that exact filename in `SHA256SUMS.txt` from the same release. For example, if you downloaded the v0.5.1 installer:
    ```powershell
-   Get-FileHash -LiteralPath '.\MediaForge.Studio.Setup.0.5.0.exe' -Algorithm SHA256
+   Get-FileHash -LiteralPath '.\MediaForge.Studio.Setup.0.5.1.exe' -Algorithm SHA256
    ```
    A CycloneDX 1.5 SBOM (`sbom.cdx.json`) is also attached to the release.
 

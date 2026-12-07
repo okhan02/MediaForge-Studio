@@ -18,6 +18,8 @@
 - **R13 — `v0.3.0` Visual Media Editing (Published 2026-12-06, PR #16 `2797038`):** Implemented `R13-A` (`mediaforge-media:` safe local-media protocol + `MediaPreviewPlayer`), `R13-B` (interactive timeline, In/Out markers, frame stepping), `R13-C` (visual crop overlay, rotate/flip, coordinate mapping), `R13-D` (audio track selection, volume, fade in/out, thumbnail strip & SVG waveform), and `R13-E` (docs, diagrams, and `v0.3.0` GitHub Release with `MediaForge.Studio.Setup.0.3.0.exe`, `MediaForge.Studio.0.3.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 - **R14 — `v0.4.0` Performance Optimization, Benchmarking, Quality Analysis & Parallel Encoding (Published 2026-12-06, PR #19 `3cfe8c2`):** Implemented `R14-A` (synthetic `lavfi` encoder benchmarking in `detector.ts` + Settings UI), `R14-B` (`qualityAnalyzer.ts` SSIM/PSNR/VMAF with `scale2ref`/`setsar=1` normalization + `QualityModal`), `R14-C` (bounded multi-worker `JobQueueManager` `1..4` CPU / `1..2` GPU), and `R14-D` (`v0.4.0` GitHub Release with `MediaForge.Studio.Setup.0.4.0.exe`, `MediaForge.Studio.0.4.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 - **R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Published 2026-12-07, PR #29 `c815948`):** Implemented `R15-A` (`shared/workflows.ts` DAG validator & compiler with `-n` default), `R15-B/C` (`WorkflowEditor.tsx` SVG canvas & atomic `workflowStore.ts` import/export), `R15-D` (`WatchFolderManager` with `validateWatchFolderPaths` loop prevention, `stabilityMs` debounce, and `autoStart: false` default), and `R15-E` (`v0.5.0` GitHub Release with `MediaForge.Studio.Setup.0.5.0.exe`, `MediaForge.Studio.0.5.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
+- **U1–U5 — UI/UX Polish & Visual Editing Workspace (Verified 2026-12-07):** Completed `U1` (CSS palette tokens, WCAG `:focus-visible` rings, and `tabular-nums`), `U2` (slim Edit Tool Strip, 2-lane thumbnail + waveform timeline with playhead, accessible `OperationBuilder` `tablist`/`tabpanel` + numeric steppers + pinned action footer), `U3` (workflow node category headers/pills, collapse toggle, wire hover validation, inline `+` edge insert, and filter node `bypass` with `ipcValidator` & `compileWorkflowToConfig` support), `U4` (compact 16:9 Queue cards with semantic status pills and 3-column Quick-Start empty states), and `U5` (full verification & roadmap sync).
+- **`v0.5.1` — UI/UX Polish & Minecraft Night/Day Pixel Theme (Release Prep 2026-12-08):** Built on `U1–U5` with blocky `0px`-radius pixel bevels, hard-offset shadows, dual Night (`[data-theme="dark"]`) and Day (`[data-theme="light"]`) themes, accessible Day/Night header toggle (`mediaforge-theme`), theme-aware `WorkflowEditor`/`BatchQueue`/`MediaInspector`/`MediaPreviewPlayer`, and updated `v0.5.1` screenshots & demo in `README.md`.
 
 ---
 
@@ -35,6 +37,7 @@
 | **`v0.3.0`** | Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails) | **Released (`v0.3.0`, 2026-12-06)** |
 | **`v0.4.0`** | Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding (`R14-A`..`R14-D`) | **Released (`v0.4.0`, 2026-12-06)** |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders (`R15-A`..`R15-E`) | **Released (`v0.5.0`, 2026-12-07)** |
+| **`v0.5.1`** | `U1–U5` UI/UX polish, Minecraft-inspired Night/Day pixel UI, Day/Night header toggle, workflow node bypass & inline `+` insert, compact queue cards & Quick-Start strip, `v0.5.1` visual docs | **Release Prep (`v0.5.1`, 2026-12-08)** |
 | **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | **Next Planned Release** |
 | **`v1.0.0`** | Mature production-ready release | Planned |
 
@@ -44,7 +47,7 @@
 
 **Goal:** Build on the published `v0.5.0` baseline (`c815948`) to design the toolkit knowledge center and optional AI integrations for **`v0.6.0`**.
 
-1. **Published Baseline (`v0.5.0`, 2026-12-07):** Node-based visual FFmpeg workflow DAG editor/compiler, loop-safe watch folders, `228/228` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
+1. **Published Baseline (`v0.5.0`, 2026-12-07) & `v0.5.1` (`U1–U5` + Night/Day Minecraft UI):** Node-based visual FFmpeg workflow DAG editor/compiler, loop-safe watch folders, `U1–U5` UI/UX polish, dual Night/Day Minecraft-inspired pixel theme, `234/234` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
 2. **Next Planned (`R16` / `v0.6.0`):** Toolkit knowledge center and optional AI integrations.
 
 ---
@@ -62,7 +65,7 @@
 | **Git & Branching** | Work on focused feature/fix branches when appropriate; keep commits atomic; never force-push or rewrite `main` history; exclude build/media/private files via `.gitignore`. |
 | **GitHub Settings & Permissions** | Keep repository public under Apache-2.0; require PRs and passing CI (`windows-latest` + `ubuntu-latest`) on `main` once branch protection is approved by the owner. |
 | **CI & Automated Testing** | `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and PRs to `main`/`master`. |
-| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.5.0` (published). |
+| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.5.1` (release prep). |
 | **Release & Windows Packaging** | Verify clean diff, green CI, `CHANGELOG.md`, and `package.json` version; build via `npm run package:win` (NSIS + portable `.exe`); publish GitHub Release only with owner approval. |
 | **Issues & Pull Requests** | Triage using `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; verify reproducibility, tests, and safety invariants; public replies/merges require owner approval. |
 | **Security & Dependencies** | Private vulnerability reporting via [SECURITY.md](SECURITY.md) (GitHub Security Advisories); review dependencies for license, necessity, and advisories (`npm audit`). |
