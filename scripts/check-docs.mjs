@@ -16,6 +16,7 @@ const CORE_DOCS = [
   'CHANGELOG.md',
   'AGENTS.md',
   'PROGRESS.md',
+  'docs/RELEASE_CHECKLIST.md',
 ];
 
 function stripCodeBlocksAndInlineCode(markdown) {
@@ -127,6 +128,69 @@ function checkVersionConsistency(rootDir) {
   const readme = fs.readFileSync(readmePath, 'utf8');
   if (!readme.includes(`v${version}`)) {
     errors.push(`README.md does not reference "v${version}".`);
+  }
+
+  errors.push(...checkReadmeReleaseLinks(readme, version));
+
+  return errors;
+}
+
+export function checkReadmeReleaseLinks(readme, version) {
+  const errors = [];
+  const latestReleaseUrl = 'https://github.com/okhan02/MediaForge-Studio/releases/latest';
+
+  const hasReleaseBadge =
+    /\[!\[[^\]]*release[^\]]*\]\(https:\/\/img\.shields\.io\/github\/v\/release\/okhan02\/MediaForge-Studio[^)]*\)\]\(https:\/\/github\.com\/okhan02\/MediaForge-Studio\/releases\/latest\)/i.test(
+      readme,
+    );
+  if (!hasReleaseBadge) {
+    errors.push(
+      `README.md release badge must link to ${latestReleaseUrl} (found missing or non-/releases/latest badge target).`,
+    );
+  }
+
+  const hasDownloadLink =
+    /\[[^\]]*(?:Download|Latest|GitHub release)[^\]]*\]\(https:\/\/github\.com\/okhan02\/MediaForge-Studio\/releases\/latest\)/i.test(
+      readme,
+    );
+  if (!hasDownloadLink) {
+    errors.push(`README.md Windows download link must point to ${latestReleaseUrl}.`);
+  }
+
+  const staleTagLinks = readme.match(
+    /https:\/\/github\.com\/okhan02\/MediaForge-Studio\/releases\/tag\/v\d+\.\d+\.\d+/g,
+  );
+  if (staleTagLinks && staleTagLinks.length > 0) {
+    errors.push(
+      `README.md contains hardcoded release tag link(s) (${[...new Set(staleTagLinks)].join(', ')}); use ${latestReleaseUrl} instead.`,
+    );
+  }
+
+  const expectedSetupExe = `MediaForge.Studio.Setup.${version}.exe`;
+  const expectedPortableExe = `MediaForge.Studio.${version}.exe`;
+  if (!readme.includes(expectedSetupExe)) {
+    errors.push(`README.md does not reference current installer "${expectedSetupExe}".`);
+  }
+  if (!readme.includes(expectedPortableExe)) {
+    errors.push(`README.md does not reference current portable binary "${expectedPortableExe}".`);
+  }
+
+  const exeMatches = readme.match(/MediaForge\.Studio(?:\.Setup)?\.(\d+\.\d+\.\d+)\.exe/g) ?? [];
+  const staleExes = [...new Set(exeMatches)].filter(
+    (name) => name !== expectedSetupExe && name !== expectedPortableExe,
+  );
+  if (staleExes.length > 0) {
+    errors.push(
+      `README.md references stale release binary name(s) (${staleExes.join(', ')}) instead of v${version}.`,
+    );
+  }
+
+  if (
+    new RegExp(`v${version.replace(/\./g, '\\.')}[^\\n]*(?:Upcoming Release Candidate|Release Candidate Prepared)`, 'i').test(
+      readme,
+    )
+  ) {
+    errors.push(`README.md still labels v${version} as an unreleased/upcoming release candidate.`);
   }
 
   return errors;

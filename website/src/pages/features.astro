@@ -43,6 +43,22 @@ const workflowRelease = getReleasesCatalog().releases.find((release) => release.
         {workflowRelease && <a class="mf-text-link" href={workflowRelease.url}>What’s new in {workflowRelease.tagName} →</a>}
       </div>
       <div class="feature-readouts mf-grid-3">
+        {workflowRelease && (
+          <article class="mf-card">
+            <span class="mf-badge mf-badge-info">Introduced in v0.5.0</span>
+            <h3>Visual Workflows</h3>
+            <p>Build reusable FFmpeg workflows with cycle detection, JSON import and export, and a live command preview.</p>
+            <a href={withBase('/docs/features/')}>Feature and architecture details →</a>
+          </article>
+        )}
+        {workflowRelease && (
+          <article class="mf-card">
+            <span class="mf-badge mf-badge-info">Introduced in v0.5.0</span>
+            <h3>Watch Folders</h3>
+            <p>Queue media from local folders with file stability checks and loop prevention. Automatic processing is off by default.</p>
+            <a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch queue guide →</a>
+          </article>
+        )}
         <article class="mf-card">
           <span class="feature-glyph feature-glyph-benchmark" aria-hidden="true"></span>
           <span class="mf-badge mf-badge-info">Introduced in v0.4.0</span>

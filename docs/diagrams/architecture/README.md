@@ -1,21 +1,21 @@
-# MediaForge Studio — Architecture Diagrams (`v0.4.0`)
+# MediaForge Studio — Architecture Diagrams (`v0.5.0`)
 
-Editable Mermaid architecture diagrams grounded in the `v0.4.0` codebase.
+Editable Mermaid architecture diagrams grounded in the `v0.5.0` codebase.
 
 ---
 
 ## 1. Overall System Architecture & Electron Trust Boundaries
 
 - **Represents:** Process isolation, preload bridge, `mediaforge-media:` local preview protocol, runtime IPC validation, and main-process service boundaries.
-- **Source modules:** `src/App.tsx`, `src/components/*.tsx`, `electron/preload.ts`, `electron/security/ipcValidator.ts`, `electron/security/mediaProtocol.ts`, `electron/main.ts`, `electron/settings.ts`, `electron/presets.ts`, `electron/queueStore.ts`, `electron/historyStore.ts`, `electron/ffmpeg/*.ts`
-- **Version:** `v0.4.0`
+- **Source modules:** `src/App.tsx`, `src/components/*.tsx`, `electron/preload.ts`, `electron/security/ipcValidator.ts`, `electron/security/mediaProtocol.ts`, `electron/main.ts`, `electron/settings.ts`, `electron/store/*.ts`, `electron/ffmpeg/*.ts`
+- **Version:** `v0.5.0`
 - **Status:** `Current`
 
 ```mermaid
 flowchart TB
   subgraph Renderer["Sandboxed Renderer (contextIsolation: true, nodeIntegration: false, sandbox: true)"]
-    UI["React UI (src/App.tsx, MediaPreviewPlayer, OperationBuilder, QualityModal)"]
-    SharedUI["Shared Pure Logic (recipes, compatibility, compression, errorExplainer)"]
+    UI["React UI (App, MediaPreviewPlayer, OperationBuilder, WorkflowEditor, WatchFoldersPanel, QualityModal)"]
+    SharedUI["Shared Pure Logic (recipes, compatibility, compression, workflows DAG, errorExplainer)"]
     UI --> SharedUI
   end
 
@@ -26,17 +26,15 @@ flowchart TB
 
   subgraph Security["Main-Process Security Gate (electron/security/)"]
     IPCVal["ipcValidator.ts (registerSecureHandler + assertAuthorizedSender)"]
-    PathSafe["pathSafety.ts (canonicalizePath, reserved-name & traversal checks)"]
+    PathSafe["pathSafety.ts (canonicalizePath, validateWatchFolderPaths loop guard)"]
     MediaProto["mediaProtocol.ts (MediaTokenRegistry + HTTP 206 Range streaming)"]
     NavGuard["main.ts (CSP + media-src mediaforge-media:, will-navigate, window.open deny)"]
   end
 
   subgraph MainServices["Main-Process Services & Persistence"]
-    Settings["settings.ts (settings.json, maxConcurrency 1..4, maxHardwareConcurrency 1..2)"]
-    Presets["presets.ts (presets.json, atomic write)"]
-    QueueStore["queueStore.ts (queue.json, max 200 jobs)"]
-    HistoryStore["history.ts (history.json, max 500 entries / 4 MiB)"]
-    FFEngine["electron/ffmpeg/* (detector, prober, commandBuilder, qualityAnalyzer, runner, previewManager, previewAssets)"]
+    Settings["settings.ts (maxConcurrency 1..4, maxHardwareConcurrency 1..2)"]
+    Stores["presets.ts, workflowStore.ts, watchStore.ts, queueStore.ts, historyStore.ts"]
+    FFEngine["electron/ffmpeg/* (detector, prober, commandBuilder, qualityAnalyzer, runner, watchManager, previewManager, previewAssets)"]
   end
 
   UI -->|window.mediaforge.*| Bridge
@@ -52,9 +50,9 @@ flowchart TB
 
 ## 2. FFmpeg & FFprobe Integration, Explicit Execution & Path Safety
 
-- **Represents:** Pure command construction (visual transform & audio filters), synthetic encoder benchmarking, quality analysis (`scale2ref`/`setsar=1`), `-n` overwrite protection, and `shell: false` multi-worker spawning.
-- **Source modules:** `electron/ffmpeg/commandBuilder.ts`, `electron/ffmpeg/detector.ts`, `electron/ffmpeg/prober.ts`, `electron/ffmpeg/qualityAnalyzer.ts`, `electron/ffmpeg/runner.ts`, `electron/ffmpeg/previewManager.ts`, `electron/ffmpeg/previewAssets.ts`, `electron/security/pathSafety.ts`, `shared/errorExplainer.ts`
-- **Version:** `v0.4.0`
+- **Represents:** Pure command construction (workflows DAG + visual transform & audio filters), synthetic encoder benchmarking, quality analysis, loop-safe watch folders, `-n` overwrite protection, and `shell: false` multi-worker spawning.
+- **Source modules:** `shared/workflows.ts`, `electron/ffmpeg/commandBuilder.ts`, `electron/ffmpeg/detector.ts`, `electron/ffmpeg/prober.ts`, `electron/ffmpeg/qualityAnalyzer.ts`, `electron/ffmpeg/runner.ts`, `electron/ffmpeg/watchManager.ts`, `electron/security/pathSafety.ts`
+- **Version:** `v0.5.0`
 - **Status:** `Current`
 
 ```mermaid
@@ -76,7 +74,7 @@ flowchart LR
 
 - **Represents:** Automated CI checks, Windows packaging + SBOM/checksum generation, and GitHub Pages website deployment.
 - **Source modules:** `.github/workflows/ci.yml`, `.github/workflows/website.yml`, `package.json`, `scripts/build-electron.mjs`, `scripts/check-docs.mjs`, `scripts/release-artifacts.mjs`, `website/scripts/*`
-- **Version:** `v0.4.0`
+- **Version:** `v0.5.0`
 - **Status:** `Current`
 
 ```mermaid

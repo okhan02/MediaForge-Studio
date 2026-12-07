@@ -18,8 +18,22 @@ import type {
   VideoCodecOption,
   VideoRotation,
   VideoTransformConfig,
+  WatchFolderRule,
+  WorkflowDefinition,
+  WorkflowEdge,
+  WorkflowNode,
 } from '../../shared/types';
-import { PresetValidationError, validateSavePresetInput } from '../../shared/presets';
+import { validateWatchFolderPaths } from './pathSafety';
+import { PresetValidationError, stripPrototypePollution, validateSavePresetInput } from '../../shared/presets';
+import {
+  MAX_WORKFLOW_DESCRIPTION_LENGTH,
+  MAX_WORKFLOW_EDGES,
+  MAX_WORKFLOW_ID_LENGTH,
+  MAX_WORKFLOW_NAME_LENGTH,
+  MAX_WORKFLOW_NODES,
+  WORKFLOW_NODE_TYPES,
+  validateWorkflowGraph,
+} from '../../shared/workflows';
 import { STARTER_RECIPES } from '../../shared/recipes';
 
 export const MAX_PATH_LENGTH = 4096;
@@ -1143,5 +1157,271 @@ export function validateQualityAnalysisInput(raw: unknown): QualityAnalysisReque
     referencePath,
     distortedPath,
     metrics,
+  };
+}
+
+const WORKFLOW_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
+
+/**
+ * Validates a `WorkflowDefinition` payload at the IPC boundary:
+ * strips prototype-pollution keys, enforces bounds, and runs DAG validation.
+ */
+export function validateWorkflowDefinition(raw: unknown): WorkflowDefinition {
+  const sanitized = stripPrototypePollution(raw);
+  const obj = assertPlainObject(sanitized, 'workflow');
+
+  if (obj.schemaVersion !== 1) {
+    throw new IpcValidationError('INVALID_PAYLOAD', 'workflow.schemaVersion must be 1.');
+  }
+
+  const id = assertSafeString(obj.id, 'workflow.id', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+  if (!WORKFLOW_ID_RE.test(id)) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      'workflow.id may only contain letters, numbers, hyphens, and underscores.'
+    );
+  }
+
+  const name = assertSafeString(obj.name, 'workflow.name', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_NAME_LENGTH,
+  }).trim();
+
+  const description =
+    obj.description !== undefined
+      ? assertSafeString(obj.description, 'workflow.description', {
+          allowEmpty: true,
+          maxLength: MAX_WORKFLOW_DESCRIPTION_LENGTH,
+        }).trim()
+      : '';
+
+  if (!Array.isArray(obj.nodes) || obj.nodes.length === 0) {
+    throw new IpcValidationError('INVALID_PAYLOAD', 'workflow.nodes must be a non-empty array.');
+  }
+  if (obj.nodes.length > MAX_WORKFLOW_NODES) {
+    throw new IpcValidationError(
+      'OUT_OF_RANGE',
+      `workflow.nodes exceeds maximum of ${MAX_WORKFLOW_NODES} nodes.`
+    );
+  }
+
+  if (!Array.isArray(obj.edges)) {
+    throw new IpcValidationError('INVALID_PAYLOAD', 'workflow.edges must be an array.');
+  }
+  if (obj.edges.length > MAX_WORKFLOW_EDGES) {
+    throw new IpcValidationError(
+      'OUT_OF_RANGE',
+      `workflow.edges exceeds maximum of ${MAX_WORKFLOW_EDGES} edges.`
+    );
+  }
+
+  const nodes: WorkflowNode[] = obj.nodes.map((n, idx) => {
+    const nObj = assertPlainObject(n, `workflow.nodes[${idx}]`);
+    const nodeId = assertSafeString(nObj.id, `workflow.nodes[${idx}].id`, {
+      allowEmpty: false,
+      maxLength: MAX_WORKFLOW_ID_LENGTH,
+    }).trim();
+    const type = assertEnum(nObj.type, `workflow.nodes[${idx}].type`, WORKFLOW_NODE_TYPES);
+    const label =
+      nObj.label !== undefined
+        ? assertSafeString(nObj.label, `workflow.nodes[${idx}].label`, {
+            allowEmpty: true,
+            maxLength: MAX_WORKFLOW_NAME_LENGTH,
+          })
+        : type;
+    const posObj = assertPlainObject(nObj.position, `workflow.nodes[${idx}].position`);
+    const x = assertFiniteNumberInRange(posObj.x, `workflow.nodes[${idx}].position.x`, -10000, 10000);
+    const y = assertFiniteNumberInRange(posObj.y, `workflow.nodes[${idx}].position.y`, -10000, 10000);
+    const params =
+      nObj.params !== undefined
+        ? assertPlainObject(nObj.params, `workflow.nodes[${idx}].params`)
+        : {};
+    return {
+      id: nodeId,
+      type,
+      label,
+      position: { x, y },
+      params,
+    };
+  });
+
+  const edges: WorkflowEdge[] = obj.edges.map((e, idx) => {
+    const eObj = assertPlainObject(e, `workflow.edges[${idx}]`);
+    const edgeId = assertSafeString(eObj.id, `workflow.edges[${idx}].id`, {
+      allowEmpty: false,
+      maxLength: MAX_WORKFLOW_ID_LENGTH,
+    }).trim();
+    const sourceNodeId = assertSafeString(
+      eObj.sourceNodeId,
+      `workflow.edges[${idx}].sourceNodeId`,
+      { allowEmpty: false, maxLength: MAX_WORKFLOW_ID_LENGTH }
+    ).trim();
+    const targetNodeId = assertSafeString(
+      eObj.targetNodeId,
+      `workflow.edges[${idx}].targetNodeId`,
+      { allowEmpty: false, maxLength: MAX_WORKFLOW_ID_LENGTH }
+    ).trim();
+    return { id: edgeId, sourceNodeId, targetNodeId };
+  });
+
+  const createdAt =
+    typeof obj.createdAt === 'string' && obj.createdAt.trim()
+      ? obj.createdAt.trim()
+      : new Date().toISOString();
+  const updatedAt =
+    typeof obj.updatedAt === 'string' && obj.updatedAt.trim()
+      ? obj.updatedAt.trim()
+      : createdAt;
+
+  const workflow: WorkflowDefinition = {
+    id,
+    name,
+    description,
+    schemaVersion: 1,
+    nodes,
+    edges,
+    createdAt,
+    updatedAt,
+  };
+
+  const graphCheck = validateWorkflowGraph(workflow);
+  if (!graphCheck.valid) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      graphCheck.errors[0] ?? 'Invalid workflow DAG.'
+    );
+  }
+
+  return workflow;
+}
+
+export function validateWorkflowId(raw: unknown): string {
+  return assertSafeString(raw, 'workflowId', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+}
+
+const WATCH_EXTENSION_RE = /^[a-z0-9]{1,10}$/;
+const IGNORED_TEMP_EXTENSIONS = new Set(['tmp', 'part', 'crdownload', 'partial']);
+const MAX_WATCH_EXTENSIONS = 20;
+
+export function validateWatchFolderId(raw: unknown): string {
+  return assertSafeString(raw, 'ruleId', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+}
+
+/**
+ * Validates and canonicalizes a `WatchFolderRule` payload from the renderer.
+ */
+export function validateWatchFolderRuleInput(raw: unknown): WatchFolderRule {
+  const clean = stripPrototypePollution(raw);
+  const obj = assertPlainObject(clean, 'watchFolderRule');
+
+  const id = assertSafeString(obj.id, 'rule.id', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+  const name = assertSafeString(obj.name, 'rule.name', {
+    allowEmpty: false,
+    maxLength: 80,
+  }).trim();
+  const workflowId = assertSafeString(obj.workflowId, 'rule.workflowId', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+  const rawFolderPath = assertSafeString(obj.folderPath, 'rule.folderPath', {
+    allowEmpty: false,
+    maxLength: MAX_PATH_LENGTH,
+  }).trim();
+  const rawOutputDir = assertSafeString(obj.outputDir, 'rule.outputDir', {
+    allowEmpty: false,
+    maxLength: MAX_PATH_LENGTH,
+  }).trim();
+
+  const pathCheck = validateWatchFolderPaths(rawFolderPath, rawOutputDir);
+  if (!pathCheck.valid) {
+    throw new IpcValidationError('INVALID_PAYLOAD', pathCheck.error);
+  }
+
+  if (!Array.isArray(obj.extensions) || obj.extensions.length === 0) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      'rule.extensions must be a non-empty array of file extensions.'
+    );
+  }
+  if (obj.extensions.length > MAX_WATCH_EXTENSIONS) {
+    throw new IpcValidationError(
+      'OUT_OF_RANGE',
+      `rule.extensions cannot exceed ${MAX_WATCH_EXTENSIONS} entries.`
+    );
+  }
+
+  const extensions: string[] = [];
+  const seenExt = new Set<string>();
+  for (let i = 0; i < obj.extensions.length; i += 1) {
+    const extRaw = assertSafeString(obj.extensions[i], `rule.extensions[${i}]`, {
+      allowEmpty: false,
+      maxLength: 16,
+    })
+      .trim()
+      .replace(/^\.+/, '')
+      .toLowerCase();
+    if (!WATCH_EXTENSION_RE.test(extRaw) || IGNORED_TEMP_EXTENSIONS.has(extRaw)) {
+      throw new IpcValidationError(
+        'INVALID_PAYLOAD',
+        `Invalid watch extension "${extRaw}".`
+      );
+    }
+    if (!seenExt.has(extRaw)) {
+      seenExt.add(extRaw);
+      extensions.push(extRaw);
+    }
+  }
+
+  let stabilityMs = 1500;
+  if (obj.stabilityMs !== undefined) {
+    const val = assertFiniteNumberInRange(obj.stabilityMs, 'rule.stabilityMs', 500, 60000);
+    if (!Number.isInteger(val)) {
+      throw new IpcValidationError(
+        'OUT_OF_RANGE',
+        'rule.stabilityMs must be an integer between 500 and 60000.'
+      );
+    }
+    stabilityMs = val;
+  }
+
+  const enabled =
+    obj.enabled !== undefined ? assertBoolean(obj.enabled, 'rule.enabled') : true;
+  const autoStart =
+    obj.autoStart !== undefined ? assertBoolean(obj.autoStart, 'rule.autoStart') : false;
+
+  const now = new Date().toISOString();
+  const createdAt =
+    typeof obj.createdAt === 'string' && obj.createdAt.trim()
+      ? obj.createdAt.trim()
+      : now;
+  const updatedAt =
+    typeof obj.updatedAt === 'string' && obj.updatedAt.trim()
+      ? obj.updatedAt.trim()
+      : now;
+
+  return {
+    id,
+    name,
+    folderPath: pathCheck.canonicalWatchDir,
+    outputDir: pathCheck.canonicalOutputDir,
+    workflowId,
+    extensions,
+    stabilityMs,
+    enabled,
+    autoStart,
+    createdAt,
+    updatedAt,
   };
 }

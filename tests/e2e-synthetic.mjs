@@ -208,6 +208,8 @@ function main() {
       'benchmarkVerified',
       'qualityVerified',
       'parallelQueueVerified',
+      'workflowEditorVerified',
+      'watchFolderVerified',
     ];
 
     for (const key of requiredAssertions) {
@@ -226,6 +228,7 @@ function main() {
       'previewMediaDomOk',
       'queueCompletedDomOk',
       'verificationDomOk',
+      'workflowEditorDomOk',
     ];
 
     for (const key of requiredDomChecks) {

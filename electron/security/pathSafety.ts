@@ -456,3 +456,113 @@ export function assertValidOutputTarget(options: OutputValidationOptions): {
     compareKey: result.compareKey,
   };
 }
+
+export type WatchFolderPathValidationResult =
+  | {
+      valid: true;
+      canonicalWatchDir: string;
+      canonicalOutputDir: string;
+    }
+  | {
+      valid: false;
+      error: string;
+    };
+
+function normalizeDirCompareKey(dirPath: string): string {
+  const cleaned = path.resolve(dirPath).replace(/[\\/]+$/, '');
+  return process.platform === 'win32' ? cleaned.toLowerCase() : cleaned;
+}
+
+function canonicalizeDirectoryPath(
+  rawDir: string,
+  mustExist: boolean
+): { ok: true; canonicalPath: string } | { ok: false; error: string } {
+  const resolved = path.resolve(rawDir);
+  if (fs.existsSync(resolved)) {
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(resolved);
+    } catch {
+      return { ok: false, error: `Directory could not be accessed: ${resolved}` };
+    }
+    if (!stat.isDirectory()) {
+      return { ok: false, error: `Path is not a directory: ${resolved}` };
+    }
+    try {
+      return { ok: true, canonicalPath: fs.realpathSync(resolved) };
+    } catch {
+      return { ok: true, canonicalPath: resolved };
+    }
+  }
+  if (mustExist) {
+    return { ok: false, error: `Watch folder does not exist: ${resolved}` };
+  }
+  // Canonicalize nearest existing parent so symlinks/junctions are resolved
+  const parts: string[] = [];
+  let cursor = resolved;
+  while (!fs.existsSync(cursor)) {
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break;
+    parts.unshift(path.basename(cursor));
+    cursor = parent;
+  }
+  try {
+    const base = fs.existsSync(cursor) ? fs.realpathSync(cursor) : cursor;
+    return { ok: true, canonicalPath: path.join(base, ...parts) };
+  } catch {
+    return { ok: true, canonicalPath: resolved };
+  }
+}
+
+/**
+ * Validates watch folder and output directory paths:
+ * - Rejects control chars, protocols, leading dashes, traversal (`..`), and device namespaces.
+ * - Canonicalizes both directories.
+ * - Refuses `outputDir === folderPath` or `outputDir` inside `folderPath` to prevent infinite loops.
+ */
+export function validateWatchFolderPaths(
+  folderPath: string,
+  outputDir: string
+): WatchFolderPathValidationResult {
+  const watchSyntax = checkRawPathSyntax(folderPath, 'Watch folder');
+  if (!watchSyntax.ok) {
+    return { valid: false, error: watchSyntax.error };
+  }
+  if (hasTraversalSegment(watchSyntax.trimmed)) {
+    return { valid: false, error: 'Watch folder path must not contain traversal segments (..).' };
+  }
+
+  const outSyntax = checkRawPathSyntax(outputDir, 'Output directory');
+  if (!outSyntax.ok) {
+    return { valid: false, error: outSyntax.error };
+  }
+  if (hasTraversalSegment(outSyntax.trimmed)) {
+    return { valid: false, error: 'Output directory path must not contain traversal segments (..).' };
+  }
+
+  const watchCanon = canonicalizeDirectoryPath(watchSyntax.trimmed, true);
+  if (!watchCanon.ok) {
+    return { valid: false, error: watchCanon.error };
+  }
+
+  const outCanon = canonicalizeDirectoryPath(outSyntax.trimmed, false);
+  if (!outCanon.ok) {
+    return { valid: false, error: outCanon.error };
+  }
+
+  const watchKey = normalizeDirCompareKey(watchCanon.canonicalPath);
+  const outKey = normalizeDirCompareKey(outCanon.canonicalPath);
+  const rel = path.relative(watchKey, outKey);
+  if (rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))) {
+    return {
+      valid: false,
+      error: 'Output directory must be outside the watch folder to prevent infinite processing loops.',
+    };
+  }
+
+  return {
+    valid: true,
+    canonicalWatchDir: watchCanon.canonicalPath,
+    canonicalOutputDir: outCanon.canonicalPath,
+  };
+}

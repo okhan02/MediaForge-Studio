@@ -1,8 +1,8 @@
 {
   "source": "fallback",
   "baseline": [
-    "**`v0.4.0` (Published 2026-12-06):** Synthetic hardware encoder benchmarking (`detector.ts` + Settings UI), SSIM/PSNR/VMAF quality analysis (`qualityAnalyzer.ts` with `scale2ref`/`setsar=1`), and bounded parallel batch encoding (`1–4` CPU / `1–2` GPU workers), plus Windows NSIS/portable builds with `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json`.",
-    "**`v0.3.0` (Published 2026-12-06):** Visual Media Editing (`R13-A`..`R13-E`) adding `mediaforge-media:` in-app preview with FFplay fallback, interactive timeline & In/Out trimming, visual crop & rotate/flip transforms, audio track/volume/fade/waveform/thumbnail controls."
+    "**`v0.5.0` (Published 2026-12-07):** Node-based visual FFmpeg workflow DAG editor & compiler (`shared/workflows.ts`, `WorkflowEditor.tsx`, `workflowStore.ts`) and loop-safe watch folders (`WatchFolderManager` with `validateWatchFolderPaths`, `stabilityMs` debounce, `autoStart: false` default), plus Windows NSIS/portable builds with `SHA256SUMS.txt` and CycloneDX `sbom.cdx.json`.",
+    "**`v0.4.0` (Published 2026-12-06):** Synthetic hardware encoder benchmarking (`detector.ts` + Settings UI), SSIM/PSNR/VMAF quality analysis (`qualityAnalyzer.ts` with `scale2ref`/`setsar=1`), and bounded parallel batch encoding (`1–4` CPU / `1–2` GPU workers)."
   ],
   "milestones": [
     {

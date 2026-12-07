@@ -17,6 +17,7 @@
 - **R12 — Post-`v0.2.0` Stabilization, Repository Overhaul & Website Sync (Merged 2026-12-06, PR #15 `d7b36c7`):** Completed `R12-A` release-artifact filename/SBOM fixes, `R12-B` repository documentation & `check:docs` governance, `R12-C` visual assets & Mermaid diagrams, and `R12-D` website `v0.2.0` sync.
 - **R13 — `v0.3.0` Visual Media Editing (Published 2026-12-06, PR #16 `2797038`):** Implemented `R13-A` (`mediaforge-media:` safe local-media protocol + `MediaPreviewPlayer`), `R13-B` (interactive timeline, In/Out markers, frame stepping), `R13-C` (visual crop overlay, rotate/flip, coordinate mapping), `R13-D` (audio track selection, volume, fade in/out, thumbnail strip & SVG waveform), and `R13-E` (docs, diagrams, and `v0.3.0` GitHub Release with `MediaForge.Studio.Setup.0.3.0.exe`, `MediaForge.Studio.0.3.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 - **R14 — `v0.4.0` Performance Optimization, Benchmarking, Quality Analysis & Parallel Encoding (Published 2026-12-06, PR #19 `3cfe8c2`):** Implemented `R14-A` (synthetic `lavfi` encoder benchmarking in `detector.ts` + Settings UI), `R14-B` (`qualityAnalyzer.ts` SSIM/PSNR/VMAF with `scale2ref`/`setsar=1` normalization + `QualityModal`), `R14-C` (bounded multi-worker `JobQueueManager` `1..4` CPU / `1..2` GPU), and `R14-D` (`v0.4.0` GitHub Release with `MediaForge.Studio.Setup.0.4.0.exe`, `MediaForge.Studio.0.4.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
+- **R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Published 2026-12-07, PR #29 `c815948`):** Implemented `R15-A` (`shared/workflows.ts` DAG validator & compiler with `-n` default), `R15-B/C` (`WorkflowEditor.tsx` SVG canvas & atomic `workflowStore.ts` import/export), `R15-D` (`WatchFolderManager` with `validateWatchFolderPaths` loop prevention, `stabilityMs` debounce, and `autoStart: false` default), and `R15-E` (`v0.5.0` GitHub Release with `MediaForge.Studio.Setup.0.5.0.exe`, `MediaForge.Studio.0.5.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 
 ---
 
@@ -33,18 +34,18 @@
 | **R12 — Stabilization & Overhaul** | Post-release artifact/SBOM fixes, README/docs overhaul, visual assets, and website `v0.2.0` sync | **Done (PR #15 `d7b36c7`)** |
 | **`v0.3.0`** | Visual media editing (in-app preview, visual timeline/trim, crop/rotate/flip, audio volume/fade, waveform/thumbnails) | **Released (`v0.3.0`, 2026-12-06)** |
 | **`v0.4.0`** | Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding (`R14-A`..`R14-D`) | **Released (`v0.4.0`, 2026-12-06)** |
-| **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders | **Next Planned Release** |
-| **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | Planned |
+| **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders (`R15-A`..`R15-E`) | **Released (`v0.5.0`, 2026-12-07)** |
+| **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | **Next Planned Release** |
 | **`v1.0.0`** | Mature production-ready release | Planned |
 
 ---
 
-## Active Milestone: R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Planning)
+## Active Milestone: R16 — `v0.6.0` Toolkit Knowledge Center & Optional AI Integrations (Planning)
 
-**Goal:** Build on the published `v0.4.0` baseline (`3cfe8c2`) to design node-based visual FFmpeg workflows and watch folders for **`v0.5.0`**.
+**Goal:** Build on the published `v0.5.0` baseline (`c815948`) to design the toolkit knowledge center and optional AI integrations for **`v0.6.0`**.
 
-1. **Published Baseline (`v0.4.0`, 2026-12-06):** Synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis (`scale2ref`/`setsar=1`), controlled parallel batch encoding (`1..4` CPU / `1..2` GPU), `213/213` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
-2. **Next Planned (`R15` / `v0.5.0`):** Node-based visual FFmpeg workflow engine and watch folders.
+1. **Published Baseline (`v0.5.0`, 2026-12-07):** Node-based visual FFmpeg workflow DAG editor/compiler, loop-safe watch folders, `228/228` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, and CycloneDX `sbom.cdx.json`.
+2. **Next Planned (`R16` / `v0.6.0`):** Toolkit knowledge center and optional AI integrations.
 
 ---
 
@@ -61,7 +62,7 @@
 | **Git & Branching** | Work on focused feature/fix branches when appropriate; keep commits atomic; never force-push or rewrite `main` history; exclude build/media/private files via `.gitignore`. |
 | **GitHub Settings & Permissions** | Keep repository public under Apache-2.0; require PRs and passing CI (`windows-latest` + `ubuntu-latest`) on `main` once branch protection is approved by the owner. |
 | **CI & Automated Testing** | `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and PRs to `main`/`master`. |
-| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.4.0` (published). |
+| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.5.0` (published). |
 | **Release & Windows Packaging** | Verify clean diff, green CI, `CHANGELOG.md`, and `package.json` version; build via `npm run package:win` (NSIS + portable `.exe`); publish GitHub Release only with owner approval. |
 | **Issues & Pull Requests** | Triage using `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; verify reproducibility, tests, and safety invariants; public replies/merges require owner approval. |
 | **Security & Dependencies** | Private vulnerability reporting via [SECURITY.md](SECURITY.md) (GitHub Security Advisories); review dependencies for license, necessity, and advisories (`npm audit`). |

@@ -77,6 +77,58 @@ export interface QualityAnalysisResult {
   warnings: string[];
 }
 
+export type WorkflowNodeType = 'input' | 'trim' | 'transform' | 'audio' | 'output';
+
+export interface WorkflowNodePosition {
+  x: number;
+  y: number;
+}
+
+export interface WorkflowNode {
+  id: string;
+  type: WorkflowNodeType;
+  label: string;
+  position: WorkflowNodePosition;
+  params: Record<string, unknown>;
+}
+
+export interface WorkflowEdge {
+  id: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+}
+
+export interface WorkflowDefinition {
+  id: string;
+  name: string;
+  description: string;
+  schemaVersion: 1;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkflowValidationResult {
+  valid: boolean;
+  errors: string[];
+  orderedNodeIds: string[];
+}
+
+export interface WorkflowCompileOptions {
+  inputPath: string;
+  outputDir?: string;
+  outputFileName?: string;
+  sourceMeta?: SourceStreamMeta;
+}
+
+export interface WorkflowCompileResult {
+  valid: boolean;
+  errors: string[];
+  orderedNodeIds: string[];
+  config?: OperationConfig;
+}
+
 export type MetadataProvenance =
   | 'measured'
   | 'reported'
@@ -573,6 +625,49 @@ export interface PreviewThumbnailItem {
   dataUrl: string;
 }
 
+export interface WorkflowExportResult {
+  canceled: boolean;
+  filePath?: string;
+  workflowId?: string;
+}
+
+export interface WorkflowImportResult {
+  canceled: boolean;
+  filePath?: string;
+  workflow?: WorkflowDefinition;
+  error?: string;
+}
+
+export interface WatchFolderRule {
+  id: string;
+  name: string;
+  folderPath: string;
+  outputDir: string;
+  workflowId: string;
+  extensions: string[];
+  stabilityMs: number;
+  enabled: boolean;
+  autoStart: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WatchFolderStatus {
+  ruleId: string;
+  watching: boolean;
+  pendingFiles: number;
+  processedCount: number;
+  lastScanAt?: string;
+  lastError?: string;
+}
+
+export interface WatchScanResult {
+  ruleId: string;
+  enqueuedCount: number;
+  skippedCount: number;
+  error?: string;
+}
+
 export interface MediaForgeApi {
   getSettings: () => Promise<AppSettings>;
   saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
@@ -623,6 +718,16 @@ export interface MediaForgeApi {
   deletePreset: (presetId: string) => Promise<boolean>;
   exportPresets: (presetIds?: string[]) => Promise<PresetExportResult>;
   importPresets: () => Promise<PresetImportResult>;
+  listWorkflows: () => Promise<WorkflowDefinition[]>;
+  saveWorkflow: (workflow: WorkflowDefinition) => Promise<WorkflowDefinition>;
+  deleteWorkflow: (workflowId: string) => Promise<boolean>;
+  exportWorkflow: (workflow: WorkflowDefinition) => Promise<WorkflowExportResult>;
+  importWorkflow: () => Promise<WorkflowImportResult>;
+  listWatchFolders: () => Promise<WatchFolderRule[]>;
+  saveWatchFolder: (rule: WatchFolderRule) => Promise<WatchFolderRule>;
+  deleteWatchFolder: (ruleId: string) => Promise<boolean>;
+  getWatchFolderStatus: () => Promise<WatchFolderStatus[]>;
+  scanWatchFolder: (ruleId: string) => Promise<WatchScanResult>;
   onQueueUpdated: (cb: (jobs: QueueJob[]) => void) => () => void;
   onJobProgress: (cb: (progress: ProgressUpdate) => void) => () => void;
   onJobLog: (cb: (payload: { jobId: string; line: string }) => void) => () => void;
