@@ -1,0 +1,74 @@
+---
+const steps = [
+  { name: 'Inspect', detail: 'Check the input streams, metadata, and preview before making changes.', path: 'M2 12h4l2-6 4 12 3-8 2 2h5' },
+  { name: 'Configure', detail: 'Choose a recipe, adjust its settings, and set a distinct output path.', path: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4' },
+  { name: 'Review', detail: 'Read the generated command and verify the output path. The -n flag refuses overwrites.', path: 'm8 6-6 6 6 6m8-12 6 6-6 6m-2-16-4 20' },
+  { name: 'Run', detail: 'Start the job when ready, then follow progress and verify the output.', path: 'm7 4 13 8-13 8Z' },
+];
+---
+
+<section class="mf-pipeline" aria-labelledby="pipeline-title">
+  <h2 id="pipeline-title">From input to output</h2>
+  <ol class="mf-pipeline-steps">
+    {steps.map(({ name, detail, path }, index) => (
+      <li>
+        <button type="button" data-stage={detail} aria-pressed={index === 0 ? 'true' : 'false'} aria-controls="pipeline-detail">
+          <span class="mf-pipeline-number" aria-hidden="true">0{index + 1}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
+          <strong>{name}</strong>
+        </button>
+        {index < steps.length - 1 && <svg class="mf-pipeline-wire" viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h24" /></svg>}
+      </li>
+    ))}
+  </ol>
+  <p id="pipeline-detail" class="mf-pipeline-detail" aria-live="polite">{steps[0].detail}</p>
+  <div class="mf-command-card">
+    <div class="mf-command-head">
+      <span>Command preview</span>
+      <strong>No overwrite</strong>
+    </div>
+    <div class="mf-command-row">
+      <code id="pipeline-command"><span aria-hidden="true">$ </span><span data-command>ffmpeg <mark>-n</mark> -i input.mp4</span></code>
+      <button type="button" id="pipeline-copy">Copy</button>
+    </div>
+    <p id="pipeline-copy-status" class="mf-command-status" role="status">Command excerpt</p>
+  </div>
+</section>
+
+<script>
+  const stages = document.querySelectorAll<HTMLButtonElement>('[data-stage]');
+  const detail = document.querySelector('#pipeline-detail');
+  stages.forEach((stage) => {
+    stage.addEventListener('click', () => {
+      stages.forEach((button) => button.setAttribute('aria-pressed', String(button === stage)));
+      if (detail) detail.textContent = stage.dataset.stage ?? '';
+    });
+  });
+
+  const copy = document.querySelector<HTMLButtonElement>('#pipeline-copy');
+  const command = document.querySelector('[data-command]');
+  const status = document.querySelector('#pipeline-copy-status');
+  let resetCopy: ReturnType<typeof setTimeout>;
+
+  copy?.addEventListener('click', async () => {
+    if (!command || !status) return;
+    clearTimeout(resetCopy);
+    try {
+      await navigator.clipboard.writeText(command.textContent ?? '');
+      copy.textContent = '✓ Copied';
+      status.textContent = 'Command excerpt copied.';
+      resetCopy = setTimeout(() => {
+        copy.textContent = 'Copy';
+        status.textContent = 'Command excerpt';
+      }, 2500);
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(command);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      copy.textContent = 'Copy';
+      status.textContent = 'Command selected. Use your device’s Copy command.';
+    }
+  });
+</script>

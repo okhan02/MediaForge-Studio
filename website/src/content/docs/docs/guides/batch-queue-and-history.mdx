@@ -1,13 +1,14 @@
 ---
 title: Batch Queue & Processing History
-description: Sequential batch execution, real-time progress telemetry, safe crash/close recovery, and JSON/TXT/CSV processing history export.
+description: Bounded parallel batch execution, real-time progress telemetry, safe crash/close recovery, and JSON/TXT/CSV processing history export.
 ---
 
-The **Batch Queue** executes single or multi-file jobs sequentially and keeps a verifiable record of every run.
+The **Batch Queue** executes single or multi-file jobs with configurable, bounded concurrency and keeps a verifiable record of every run.
 
-## Sequential Execution & Live Telemetry
+## Controlled Parallel Execution & Live Telemetry (v0.4.0)
 
-- Jobs run one at a time via `JobQueueManager` (`electron/ffmpeg/runner.ts`) using `spawn` with argument arrays (no shell).
+- Configure up to **4 concurrent CPU jobs** or **2 concurrent hardware-encoder jobs**. The app enforces these limits; set fewer workers when you want to leave more resources available for other work.
+- Jobs run via `JobQueueManager` (`electron/ffmpeg/runner.ts`) using `spawn` with argument arrays (no shell).
 - FFmpeg emits structured progress over `-progress pipe:1`, surfacing **frame**, **FPS**, **bitrate**, **speed**, **percent**, **ETA**, and **Pass 1/2** / **Pass 2/2** status for 2-pass jobs.
 - A bounded live log viewer stores up to `500` lines (`512 KiB` cap) per job.
 - **Cancellation**: Clicking cancel sends `SIGINT` and falls back to `SIGKILL` if the process does not exit, cleaning up temporary 2-pass passlog directories.

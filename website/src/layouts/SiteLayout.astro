@@ -20,6 +20,8 @@ const canonicalUrl = Astro.site
 const ogImageUrl = Astro.site
   ? new URL(withBase('/banner.jpg'), Astro.site).toString()
   : 'https://okhan02.github.io/MediaForge-Studio/banner.jpg';
+const pathParts = Astro.url.pathname.split('/').filter(Boolean);
+const pageName = pathParts.length > 1 ? pathParts.at(-1) : 'home';
 ---
 
 <!doctype html>
@@ -29,7 +31,19 @@ const ogImageUrl = Astro.site
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0d1117" />
+    <meta name="theme-color" content="#0b0f19" />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('mf-theme');
+          const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          localStorage.setItem('starlight-theme', theme);
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0f19' : '#f8fafc');
+        } catch {}
+      })();
+    </script>
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
 
@@ -47,7 +61,7 @@ const ogImageUrl = Astro.site
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
   </head>
-  <body class="mf-body">
+  <body class="mf-body" data-page={pageName}>
     <a class="mf-skip-link" href="#main-content">Skip to main content</a>
     <SiteHeader />
     <main id="main-content" class="mf-main" tabindex="-1">

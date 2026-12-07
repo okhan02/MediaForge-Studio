@@ -45,33 +45,38 @@ function contrastRatio(hex1, hex2) {
 
 // 1. Parse theme tokens from custom.css and assert WCAG 2.1 AA >= 4.5:1
 const css = fs.readFileSync(CSS_PATH, 'utf8');
-const tokens = {};
-const tokenRe = /(--mf-[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\s*;/g;
-let m;
-while ((m = tokenRe.exec(css)) !== null) {
-  tokens[m[1]] = m[2];
-}
-
 const contrastPairs = [
-  ['text-primary on bg-app', tokens['--mf-text-primary'], tokens['--mf-bg-app'], 4.5],
-  ['text-primary on bg-surface', tokens['--mf-text-primary'], tokens['--mf-bg-surface'], 4.5],
-  ['text-secondary on bg-app', tokens['--mf-text-secondary'], tokens['--mf-bg-app'], 4.5],
-  ['text-secondary on bg-surface', tokens['--mf-text-secondary'], tokens['--mf-bg-surface'], 4.5],
-  ['text-muted on bg-app', tokens['--mf-text-muted'], tokens['--mf-bg-app'], 4.5],
-  ['text-muted on bg-surface', tokens['--mf-text-muted'], tokens['--mf-bg-surface'], 4.5],
-  ['accent-light on bg-app', tokens['--mf-accent-light'], tokens['--mf-bg-app'], 4.5],
-  ['accent-light on bg-surface', tokens['--mf-accent-light'], tokens['--mf-bg-surface'], 4.5],
-  ['button #ffffff on accent', '#ffffff', tokens['--mf-accent'], 4.5],
-  ['button #ffffff on accent-hover', '#ffffff', tokens['--mf-accent-hover'], 4.5],
+  ['text-primary', 'bg-app'],
+  ['text-primary', 'bg-surface'],
+  ['text-secondary', 'bg-app'],
+  ['text-secondary', 'bg-surface'],
+  ['text-muted', 'bg-app'],
+  ['text-muted', 'bg-surface'],
+  ['accent-light', 'bg-app'],
+  ['accent-light', 'bg-surface'],
+  ['button-ink', 'accent'],
+  ['button-ink', 'accent-hover'],
+  ['success', 'bg-app'],
+  ['success', 'bg-surface'],
+  ['warning', 'bg-surface'],
 ];
 
-for (const [label, fg, bg, minRatio] of contrastPairs) {
-  assert.ok(fg && bg, `Missing color token for pair: ${label}`);
-  const ratio = contrastRatio(fg, bg);
-  assert.ok(
-    ratio >= minRatio,
-    `WCAG AA contrast failed for ${label} (${fg} on ${bg}): ${ratio.toFixed(2)}:1 < ${minRatio}:1`
+const themes = ['dark', 'light'];
+for (const theme of themes) {
+  const palette = css.split(`:root[data-theme='${theme}'] {`)[1]?.split('}')[0];
+  assert.ok(palette, `Missing palette for ${theme}`);
+  const tokens = Object.fromEntries(
+    [...palette.matchAll(/--mf-([a-z0-9-]+)\s*:\s*(#[0-9a-f]{3,6})\s*;/gi)]
+      .map(([, token, color]) => [token, color])
   );
+  for (const [foreground, background] of contrastPairs) {
+    const label = `${theme} ${foreground} on ${background}`;
+    const fg = tokens[foreground];
+    const bg = tokens[background];
+    assert.ok(fg && bg, `Missing color token for pair: ${label}`);
+    const ratio = contrastRatio(fg, bg);
+    assert.ok(ratio >= 4.5, `WCAG AA contrast failed for ${label} (${fg} on ${bg}): ${ratio.toFixed(2)}:1`);
+  }
 }
 
 // 2. Static HTML accessibility & SEO checks on built website/dist/
@@ -128,5 +133,5 @@ for (const file of htmlFiles) {
 }
 
 console.log(
-  `check:a11y PASS — verified ${contrastPairs.length} WCAG AA contrast pairs (>=4.5:1) and ${htmlFiles.length} built HTML pages.`
+  `check:a11y PASS — verified ${contrastPairs.length * themes.length} WCAG AA contrast pairs (>=4.5:1) and ${htmlFiles.length} built HTML pages.`
 );

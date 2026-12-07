@@ -1,36 +1,128 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import WorkflowPipeline from '../components/WorkflowPipeline.astro';
+import QualityShowcase from '../components/QualityShowcase.astro';
+import WorkbenchShowcase from '../components/WorkbenchShowcase.astro';
+import RoadmapBlueprint from '../components/RoadmapBlueprint.astro';
 import { withBase } from '../data/navigation';
+import '../styles/home-showcase.css';
+
+const capabilities = [
+  {
+    name: 'Inspect',
+    title: 'Understand your media',
+    description: 'Review streams, formats, color details, chapters, and metadata. Preview with FFplay before choosing what to change.',
+    link: 'Media Inspector guide',
+    href: '/docs/guides/media-inspector/',
+  },
+  {
+    name: 'Prepare',
+    title: 'Build a repeatable workflow',
+    description: 'Start with curated recipes, adjust operation settings, and save custom presets for work you want to repeat.',
+    link: 'Recipes and presets',
+    href: '/docs/guides/recipes-and-presets/',
+  },
+  {
+    name: 'Review',
+    title: 'Know what will run',
+    description: 'See the generated command, verify the target path, and preserve existing output by default.',
+    link: 'How safety works',
+    href: '/docs/safety/',
+  },
+];
 ---
 <SiteLayout title="MediaForge Studio — Safety-First FFmpeg Desktop Workbench" description="A desktop media workbench for FFmpeg, FFprobe, and FFplay. Inspect media, plan conversions, preview commands, and run jobs with overwrite protection.">
   <section class="mf-hero mf-home-hero" aria-labelledby="home-title">
     <div class="mf-hero-grid">
       <div class="mf-hero-copy">
-        <p class="mf-eyebrow"><span class="mf-status-dot" aria-hidden="true"></span> Open source <span aria-hidden="true">·</span> Apache-2.0 <span aria-hidden="true">·</span> v0.4.0 available</p>
+        <p class="mf-eyebrow"><span class="mf-status-dot" aria-hidden="true"></span> Open source · Apache-2.0 · v0.4.0</p>
         <h1 id="home-title">Media workflows,<br /><span>with nothing hidden.</span></h1>
-        <p class="mf-lead">Inspect media, shape a conversion, and review the exact FFmpeg command before a job runs. MediaForge Studio keeps each step visible and protects existing output by default.</p>
+        <p class="mf-lead">Inspect media, shape a conversion, and review the exact FFmpeg command before a job runs. MediaForge Studio protects existing output by default.</p>
         <div class="mf-actions mf-hero-actions">
           <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Get v0.4.0 <span aria-hidden="true">↗</span></a>
           <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Read the quick start</a>
         </div>
-        <p class="mf-hero-note">Windows desktop app <span aria-hidden="true">·</span> Installer and portable download</p>
+        <p class="mf-hero-note">Windows desktop app · Installer and portable download</p>
       </div>
-      <div class="mf-hero-visual" role="group" aria-label="Four-step workflow: inspect media, configure a recipe, review the command, then run with progress and verification">
-        <div class="mf-visual-label"><span>THE WORKFLOW</span><span>01 — 04</span></div>
-        <ol class="mf-workflow-steps">
-          <li class="mf-workflow-step"><span class="mf-step-number" aria-hidden="true">01</span><span class="mf-step-icon" aria-hidden="true">◉</span><span><strong>Inspect</strong><small>Streams, metadata, preview</small></span><span class="mf-step-check" aria-hidden="true">✓</span></li>
-          <li class="mf-workflow-step"><span class="mf-step-number" aria-hidden="true">02</span><span class="mf-step-icon" aria-hidden="true">⌘</span><span><strong>Configure</strong><small>Recipes, presets, controls</small></span><span class="mf-step-check" aria-hidden="true">✓</span></li>
-          <li class="mf-workflow-step mf-workflow-step-active"><span class="mf-step-number" aria-hidden="true">03</span><span class="mf-step-icon" aria-hidden="true">{ }</span><span><strong>Review command</strong><small>PowerShell or Bash preview</small></span><span class="mf-step-live">REVIEW</span></li>
-          <li class="mf-workflow-step"><span class="mf-step-number" aria-hidden="true">04</span><span class="mf-step-icon" aria-hidden="true">▶</span><span><strong>Run with confidence</strong><small>Progress, logs, verification</small></span><span class="mf-step-lock" aria-hidden="true">⌑</span></li>
-        </ol>
-        <div class="mf-terminal-preview" role="group" aria-label="Illustrative command preview. The application shows the full generated command before execution.">
-          <div class="mf-terminal-head" aria-hidden="true"><span></span><span></span><span></span><small>COMMAND PREVIEW</small><b>NO OVERWRITE</b></div>
-          <code aria-hidden="true"><i>$</i> ffmpeg <em>-n</em> -i input.mp4 …</code>
-        </div>
+      <WorkflowPipeline />
+    </div>
+  </section>
+
+  <section class="mf-container mf-section-spaced" aria-labelledby="capabilities-title">
+    <div class="mf-section-heading">
+      <h2 class="mf-section-title" id="capabilities-title">From source to safe output.</h2>
+      <a class="mf-text-link" href={withBase('/features/')}>Explore features <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="mf-grid-3 mf-capability-grid">
+      {capabilities.map(({ name, title, description, link, href }) => (
+        <article class="mf-card mf-capability-card">
+          <div class:list={['mf-bento-art', `mf-bento-${name.toLowerCase()}`]} aria-hidden="true">
+            {name === 'Inspect' && (
+              <>
+                <svg viewBox="0 0 220 55" preserveAspectRatio="none" focusable="false"><path d="M0 29h22l5-6 6 11 6-21 7 26 7-9 6-23 8 40 9-36 9 32 8-39 7 43 8-25 7 9 7-8 9 11 8-16 7 12 8-20 7 31 7-21 7 9 9-7 7 3h29" /></svg>
+                <span class="mf-art-chip">VIDEO · 1080p</span><span class="mf-art-chip">AUDIO · 48 kHz</span>
+              </>
+            )}
+            {name === 'Prepare' && (
+              <div class="mf-art-faders">
+                <span>Codec <i style="--position:34%"></i></span>
+                <span>Quality <i style="--position:70%"></i></span>
+                <span>Bitrate <i style="--position:52%"></i></span>
+              </div>
+            )}
+            {name === 'Review' && (
+              <div class="mf-art-protected">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z" /><path d="M9 11h6v5H9zm1 0V9a2 2 0 0 1 4 0v2" /></svg>
+                <div><small>Protected output</small><code>output.mp4</code></div>
+              </div>
+            )}
+          </div>
+          <p class="mf-card-index">{name}</p>
+          <h3>{title}</h3>
+          <p class="mf-capability-desc">{description}</p>
+          <a href={withBase(href)}>{link} <span aria-hidden="true">↗</span></a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="mf-release-band" aria-labelledby="release-title">
+    <div class="mf-release-inner">
+      <div>
+        <p class="mf-kicker">Current release</p>
+        <h2 id="release-title">MediaForge Studio <span>v0.4.0</span></h2>
+        <p>Benchmark encoders, compare video quality, and control parallel jobs. Windows downloads include published checksums and a software bill of materials.</p>
+      </div>
+      <div class="mf-release-links">
+        <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Get v0.4.0</a>
+        <a class="mf-text-link" href={withBase('/news/')}>Read release notes <span aria-hidden="true">→</span></a>
       </div>
     </div>
-    <div class="mf-hero-bottom"><span>BUILT FOR TRANSPARENT MEDIA PROCESSING</span><span>FFmpeg <b aria-hidden="true">·</b> FFprobe <b aria-hidden="true">·</b> FFplay</span></div>
   </section>
-  <section class="mf-container mf-section-spaced" aria-labelledby="capabilities-title"><div class="mf-section-heading"><div><p class="mf-kicker">A clearer path from source to output</p><h2 class="mf-section-title" id="capabilities-title">Everything you need to stay in control.</h2></div><a class="mf-text-link" href={withBase('/features/')}>Explore features <span aria-hidden="true">→</span></a></div><div class="mf-grid-3 mf-capability-grid"><article class="mf-card mf-capability-card"><span class="mf-card-index">01 / INSPECT</span><h3>Understand your media</h3><p>Review streams, formats, color details, chapters, and metadata. Preview with <code>ffplay</code> before choosing what to change.</p><a href={withBase('/docs/guides/media-inspector/')}>Media Inspector guide <span aria-hidden="true">↗</span></a></article><article class="mf-card mf-capability-card"><span class="mf-card-index">02 / PREPARE</span><h3>Build a repeatable workflow</h3><p>Start with curated recipes, adjust operation settings, and save custom presets for work you want to repeat.</p><a href={withBase('/docs/guides/recipes-and-presets/')}>Recipes and presets <span aria-hidden="true">↗</span></a></article><article class="mf-card mf-capability-card"><span class="mf-card-index">03 / REVIEW</span><h3>Know what will run</h3><p>See the generated command and its flags in your chosen shell. Review the target path and preserve existing files by default.</p><a href={withBase('/docs/safety/')}>How safety works <span aria-hidden="true">↗</span></a></article></div></section>
-  <section class="mf-release-band" aria-labelledby="release-title"><div class="mf-release-inner"><div><p class="mf-kicker">CURRENT RELEASE <span class="mf-badge mf-badge-success">AVAILABLE</span></p><h2 id="release-title">MediaForge Studio <span>v0.3.0</span></h2><p>Download the Windows installer or portable app, with published checksums and a software bill of materials.</p></div><div class="mf-release-links"><a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>View downloads</a><a class="mf-text-link" href={withBase('/news/')}>See v0.3.0 release notes <span aria-hidden="true">→</span></a></div></div></section><section class="mf-container mf-showcase" aria-labelledby="showcase-title"><div class="mf-section-heading"><div><p class="mf-kicker">SEE THE WORKFLOW</p><h2 class="mf-section-title" id="showcase-title">A closer look at v0.2.0.</h2></div><a class="mf-text-link" href={withBase('/news/')}>What’s new in v0.2.0 <span aria-hidden="true">→</span></a></div><figure class="mf-banner-card mf-showcase-image"><img src={withBase('/banner.jpg')} alt="MediaForge Studio desktop workbench interface" /><figcaption class="mf-banner-caption"><span>MediaForge Studio desktop workbench</span><a href={withBase('/features/')}>Explore all features <span aria-hidden="true">→</span></a></figcaption></figure><figure class="mf-banner-card mf-showcase-image mf-showcase-demo"><img src={withBase('/assets/v0.2.0/mediaforge-v0.2.0-demo.gif')} alt="MediaForge Studio v0.2.0 workflow walkthrough: inspecting media, planning compression, reviewing commands, and monitoring a batch job" /><figcaption class="mf-banner-caption"><span>v0.2.0 walkthrough</span><a href={withBase('/demos/')}>Try the interactive demos <span aria-hidden="true">→</span></a></figcaption></figure></section><section class="mf-container mf-bottom-cta"><p class="mf-kicker">START WITH THE BASICS</p><h2>Make your first workflow feel familiar.</h2><p>Follow the quick start, or try a browser demo to explore how command previews and bitrate planning work.</p><div class="mf-actions"><a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Open getting started</a><a class="mf-btn mf-btn-secondary" href={withBase('/demos/')}>Explore interactive demos</a></div></section>
+
+  <section class="mf-container mf-section-spaced" aria-labelledby="quality-title">
+    <div class="mf-section-heading">
+      <div><p class="mf-kicker">New in v0.4.0</p><h2 class="mf-section-title" id="quality-title">Measure quality. Set your pace.</h2></div>
+      <a class="mf-text-link" href={withBase('/features/')}>Explore v0.4.0 features <span aria-hidden="true">→</span></a>
+    </div>
+    <QualityShowcase />
+  </section>
+
+  <section class="mf-container mf-section-spaced mf-workbench-section" aria-labelledby="showcase-title">
+    <div class="mf-section-heading">
+      <h2 class="mf-section-title" id="showcase-title">Inside the desktop workbench.</h2>
+      <a class="mf-text-link" href={withBase('/demos/')}>Try the interactive demos <span aria-hidden="true">→</span></a>
+    </div>
+    <WorkbenchShowcase />
+  </section>
+
+  <RoadmapBlueprint />
+
+  <section class="mf-container mf-bottom-cta">
+    <h2>Start with the basics.</h2>
+    <p>Set up FFmpeg and try your first MediaForge workflow.</p>
+    <div class="mf-actions">
+      <a class="mf-btn mf-btn-secondary" href={withBase('/docs/getting-started/')}>Open getting started</a>
+    </div>
+  </section>
 </SiteLayout>

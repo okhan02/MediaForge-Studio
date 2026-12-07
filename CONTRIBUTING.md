@@ -32,4 +32,5 @@ Thank you for your interest in contributing to **MediaForge Studio**! Contributi
 - [ ] `npm test` passes (and new unit tests cover new command builder or parser behavior)
 - [ ] `npm run build` completes cleanly
 - [ ] `npm run check:docs` passes with zero broken links or version mismatches
+- [ ] Release changes follow [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)
 - [ ] Changes respect `-n` overwrite protection and explicit execution rules

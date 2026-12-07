@@ -34,13 +34,23 @@ Configure stream copy vs. re-encoding across CPU (`libx264`, `libx265`, `libvpx-
 
 The **Target-Size Compression Assistant** calculates deterministic 1-pass/2-pass bitrates for a target MB/GB output size, accounting for audio and container overhead.
 
+## v0.4.0 Performance & Quality Tools
+
+- **Hardware Probe & Synthetic Benchmarking:** The app detects supported hardware encoders and can benchmark eligible encoders with an in-memory `testsrc2` source routed to a null output. This synthetic benchmark does not read or write user media files; results describe the local encoder run and are not a universal performance guarantee.
+- **Media Quality Analysis:** Compare reference and output media with SSIM and PSNR; VMAF is optional and depends on `libvmaf` being available in the local FFmpeg build. The analyzer normalizes resolution and sample aspect ratio before comparison. Metric scores are comparative signals, not a substitute for watching the result.
+- **Controlled Parallel Encoding:** Configure bounded queue concurrency from 1–4 workers for CPU encoding and 1–2 for supported hardware encoders. The hardware limit helps avoid oversubscribing a device; the configured setting remains capped by the app.
+
 ## Live PowerShell & Bash Command Preview
 
 Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for **PowerShell** or **Bash**, complete with flag-by-flag explanations, compatibility warnings, and copy-to-clipboard.
 
 ## Batch Queue & Processing History
 
-- Execute single jobs or multi-file batches sequentially with real-time `-progress pipe:1` telemetry (including `Pass 1/2` and `Pass 2/2`), speed/FPS/ETA, cancellation (`SIGINT` + `SIGKILL` fallback), live logs, and post-run `ffprobe` verification.
+- Execute single jobs or multi-file batches with bounded parallel workers (1–4 CPU / 1–2 supported hardware) and real-time `-progress pipe:1` telemetry (including `Pass 1/2` and `Pass 2/2`), speed/FPS/ETA, per-job cancellation (`SIGINT` + `SIGKILL` fallback), live logs, and post-run `ffprobe` verification.
 - Queued jobs persist safely across restarts without auto-executing FFmpeg—previously running jobs recover as `interrupted` with explicit **Resume Queue**, **Retry**, and **Move Up / Move Down** controls, alongside a **Processing History** sub-tab with JSON/Text/CSV export and offline FFmpeg error explanations.
 
 ![MediaForge Studio v0.2.0 interactive workflow walkthrough](/MediaForge-Studio/assets/v0.2.0/mediaforge-v0.2.0-demo.gif)
+
+## Next Planned Release
+
+The roadmap lists **v0.5.0 node-based visual workflows and watch folders** as planned work. These features are not part of the published v0.4.0 release.

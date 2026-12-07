@@ -218,3 +218,56 @@ Before and after each desktop release:
 | Whitespace | `git diff --check` | PASS (exit 0). |
 
 GitHub Releases returned v0.3.0 as latest published; the homepage now labels it current and keeps v0.2.0 artwork as historical release media. No dependency or generated-data changes are included.
+
+## v0.4.0 Website Synchronization — 2026-12-06
+
+- Updated the homepage release band to v0.4.0 and added a concise overview of synthetic encoder benchmarks, SSIM/PSNR/optional VMAF analysis, and bounded parallel jobs. The v0.2.0 walkthrough remains explicitly historical; v0.5.0 node-based workflows and watch folders are marked planned.
+- Updated Features and Guides pages with v0.4.0 release status and links to the relevant guides. Updated News metadata and release title to reflect the latest published release.
+- Expanded Starlight feature and user documentation with benchmark behavior and limits, quality metric availability and caveats, and 1–4 CPU / 1–2 hardware queue concurrency. Corrected earlier sequential-only queue wording and consolidated the docs index links to avoid duplicate entries.
+- Files changed: `website/src/pages/index.astro`, `news.astro`, `features.astro`, `guides.astro`; `website/src/content/docs/docs/index.mdx`, `features.mdx`, `guides/operation-builder.mdx`, `guides/batch-queue-and-history.mdx`.
+- Verification on `feat/website-v040-polish`: `npm ci` PASS (366 packages installed; npm reported 8 audit findings: 2 low, 2 moderate, 3 high, 1 critical; three package install scripts were blocked by the configured allowScripts policy); `npm run check:releases` PASS; `npm run check:docs` PASS; `npm run check:demos` PASS; `npm run build` PASS (20 static pages, 10 pages / 1,077 words indexed); `npm run check:a11y` PASS (10 WCAG AA contrast pairs across 20 HTML pages); `git diff --check` PASS.
+- Git handoff: branch `feat/website-v040-polish` created from standalone clone `main` at `c18d6d1`; implementation committed as `7c080e9` and pushed to `origin`. Pull request #21 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/21. No merge or deployment was performed.
+
+## Visual Theme & Navigation Refresh — 2026-12-06
+
+### Plan
+
+1. Reproduce the reported docs sidebar hover/selection issue and inspect the site’s shared layout, navigation, and theme tokens.
+2. Correct active, hover, and keyboard-focus states so sidebar labels remain legible in both themes.
+3. Add one accessible day/night switch shared across marketing pages and Starlight docs; follow the system theme initially and remember a manual choice across routes.
+4. Apply one original “field notes” identity—warm paper, graphite, and citrus green—with page-specific heading, card, and section treatments while keeping layouts responsive and reduced-motion friendly.
+5. Verify the built site, both themes, sidebar interaction, and all website checks; prepare a focused review branch.
+
+### Findings & implementation
+
+- The live docs showed `Overview` with blue foreground and the same blue active fill, making the selected label look blank. The active item now uses high-contrast foreground/background, while hover and keyboard focus have a separate surface treatment.
+- Added a shared, labelled theme button. It follows the system choice on first visit and stores day/night selection for both the marketing layout and Starlight.
+- Applied the original paper/graphite/citrus palette and differentiated Features, Downloads, Guides, News, Changelog, Roadmap, Community, Demos, Home, and docs surfaces.
+- Design cues reviewed: Vercel Docs’ clear documentation navigation and mobile treatment ([docs](https://vercel.com/docs), [navigation update](https://vercel.com/changelog/dashboard-navigation-redesign-rollout)); Raycast’s product-led framing and light/dark asset pairing ([press kit](https://www.raycast.com/press)). The palette, typography treatment, and layouts are original to MediaForge.
+- Changed: `website/src/components/ThemeToggle.astro`, `SiteHeader.astro`, `StarlightHeader.astro`, `website/src/layouts/SiteLayout.astro`, `website/src/styles/custom.css`, and this progress log.
+
+### Verification
+
+- `npm ci`: PASS; installed 366 packages. npm reported 8 audit findings (2 low, 2 moderate, 3 high, 1 critical) and blocked install scripts for `esbuild`/`sharp` under the configured allowScripts policy.
+- `npm run check:releases`: PASS.
+- `npm run check:docs`: PASS.
+- `npm run check:demos`: PASS.
+- `npm run build`: PASS; 20 static pages built; Pagefind indexed 10 pages / 1,077 words.
+- `npm run check:a11y`: PASS; 10 WCAG AA contrast pairs and 20 built HTML pages. The first run exposed light-theme muted text at 4.26:1; darkened the token and reran successfully.
+- Local browser check: PASS; selected Overview text and fill have contrasting colors, hover treatment is distinct, toggle changed both themes, and dark preference persisted after navigating from docs to a marketing page.
+- `git diff --check`: PASS.
+- Branch/commit/PR: `feat/website-visual-theme` created from current `main` (`d6a72fd`); implementation commit `e2591e3` is pushed to `origin`; PR #22 is open for owner review: https://github.com/okhan02/MediaForge-Studio/pull/22. No merge or deployment was performed. Local browser preview used port `4334`; it is not the public deployment.
+
+## Homepage Workflow Showcase — 2026-12-07
+
+- Plan: apply the slate/cyan Night and alabaster/cobalt Day palettes, build interactive visuals for the five homepage sections, and capture the built site for owner review before merge.
+- Replaced the static workflow list with four selectable steps, an animated flow, and a copyable command excerpt. Added feature illustrations, a keyboard-operable quality comparison, CPU and hardware queue capacity indicators, and a clearly labeled planned v0.5.0 node-graph concept.
+- The comparison uses one 960 × 540 `testsrc2` frame and its H.264 CRF 38 encode. FFmpeg measured SSIM 0.986741, PSNR 39.970531 dB, and VMAF 90.479178 for that sample.
+- Added a screenshot viewer with native-size zoom, numbered annotations, and a Day/Night frame. The homepage uses a 13.17-second WebM/AV1 loop with an MP4/H.264 fallback and a WebP poster. Both the screenshot and walkthrough are labeled v0.2.0. No v0.4.0 capture was available in the website source or release assets.
+- Verification: `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The build produced 20 pages, and the accessibility script verified 26 theme contrast pairs. The browser check covered desktop and a 360 px viewport, copy, slider keyboard controls, screenshot zoom and annotation, Escape and focus return, theme persistence into docs, reduced motion, and playback in both encodings. npm reported eight dependency audit findings and three blocked install scripts.
+
+## Windows Demo Path Regression — 2026-12-07
+
+- Preserved the literal backslashes in the Command Preview Playground’s default Windows input. Added a post-build check of the input in `dist/demos/index.html` so the website build catches markup regressions that the command simulation checks cannot see.
+- The new check failed against the previous HTML with `C:VideosMy Vacation (2026) — clip.mkv` and passed after rebuilding with the fix.
+- `npm ci`, `npm run check:releases`, `npm run check:docs`, `npm run check:demos`, `npm run build`, `npm run check:a11y`, and `git diff --check` passed. The build produced 20 pages, and the accessibility check covered 26 contrast pairs. npm reported eight dependency audit findings and three blocked install scripts.

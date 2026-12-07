@@ -5,7 +5,7 @@ import { withBase } from '../data/navigation';
 
 <SiteLayout
   title="Guides — MediaForge Studio"
-  description="Practical workflow guides for MediaForge Studio: Media Inspector, Recipes & Presets, Operation Builder, Batch Queue & History, and Safety & Security."
+  description="Practical MediaForge Studio guides for v0.4.0 benchmarking, quality analysis, parallel encoding, media inspection, recipes, and safe batch processing."
 >
   <section class="mf-page-header">
     <div class="mf-page-header-inner">
@@ -37,7 +37,7 @@ import { withBase } from '../data/navigation';
       <article class="mf-card">
         <h3>Operation Builder &amp; Compression</h3>
         <p style="margin-bottom: 1rem;">
-          Configure CPU/GPU encoders, scaling, trimming, speed, <code>loudnorm</code>, subtitles, target MB/GB 1-pass/2-pass compression, and live PowerShell/Bash previews.
+          Configure encoders and filters, target-size compression, SSIM/PSNR/optional VMAF quality comparisons, and review live PowerShell/Bash previews.
         </p>
         <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/operation-builder/')}>Read Guide</a>
       </article>
@@ -45,7 +45,7 @@ import { withBase } from '../data/navigation';
       <article class="mf-card">
         <h3>Batch Queue &amp; Processing History</h3>
         <p style="margin-bottom: 1rem;">
-          Monitor <code>-progress pipe:1</code> telemetry, recover <code>interrupted</code> jobs safely on restart without auto-running FFmpeg, and export JSON/TXT/CSV history reports.
+          Set bounded concurrency (up to 4 CPU or 2 hardware workers), monitor <code>-progress pipe:1</code>, recover interrupted jobs safely, and export JSON/TXT/CSV history reports.
         </p>
         <a class="mf-btn mf-btn-secondary" href={withBase('/docs/guides/batch-queue-and-history/')}>Read Guide</a>
       </article>
@@ -64,6 +64,12 @@ import { withBase } from '../data/navigation';
           Try the static Command Preview Playground and Target-Size Bitrate Calculator directly in your browser.
         </p>
         <a class="mf-btn mf-btn-secondary" href={withBase('/demos/')}>Open Demos</a>
+      </article>
+
+      <article class="mf-card">
+        <h3>Hardware Probe &amp; Encoder Benchmark</h3>
+        <p style="margin-bottom: 1rem;">Review detected hardware encoders and compare them using an in-memory synthetic source, without benchmarking against your media files.</p>
+        <a class="mf-btn mf-btn-secondary" href={withBase('/docs/features/')}>Read Feature Details</a>
       </article>
 
       <article class="mf-card">

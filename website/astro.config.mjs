@@ -10,7 +10,7 @@ export default defineConfig({
       description:
         'Open-source, dark-mode desktop media workbench for FFmpeg, FFprobe, and FFplay with overwrite protection and live command explanations.',
       head: [
-        { tag: 'meta', attrs: { name: 'theme-color', content: '#0d1117' } },
+        { tag: 'meta', attrs: { name: 'theme-color', content: '#0b0f19' } },
         { tag: 'meta', attrs: { property: 'og:site_name', content: 'MediaForge Studio' } },
         {
           tag: 'meta',
