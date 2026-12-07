@@ -10,6 +10,7 @@ import type {
   QueueJob,
   SavePresetInput,
   ShellSyntax,
+  WorkflowDefinition,
 } from '../shared/types';
 
 const api: MediaForgeApi = {
@@ -93,6 +94,19 @@ const api: MediaForgeApi = {
   exportPresets: (presetIds?: string[]) => ipcRenderer.invoke('presets:export', presetIds),
 
   importPresets: () => ipcRenderer.invoke('presets:import'),
+
+  listWorkflows: () => ipcRenderer.invoke('workflows:list'),
+
+  saveWorkflow: (workflow: WorkflowDefinition) =>
+    ipcRenderer.invoke('workflows:save', workflow),
+
+  deleteWorkflow: (workflowId: string) =>
+    ipcRenderer.invoke('workflows:delete', workflowId),
+
+  exportWorkflow: (workflow: WorkflowDefinition) =>
+    ipcRenderer.invoke('workflows:export', workflow),
+
+  importWorkflow: () => ipcRenderer.invoke('workflows:import'),
 
   getPathForFile: (file: File): string => {
     try {

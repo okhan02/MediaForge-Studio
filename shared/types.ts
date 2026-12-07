@@ -625,6 +625,19 @@ export interface PreviewThumbnailItem {
   dataUrl: string;
 }
 
+export interface WorkflowExportResult {
+  canceled: boolean;
+  filePath?: string;
+  workflowId?: string;
+}
+
+export interface WorkflowImportResult {
+  canceled: boolean;
+  filePath?: string;
+  workflow?: WorkflowDefinition;
+  error?: string;
+}
+
 export interface MediaForgeApi {
   getSettings: () => Promise<AppSettings>;
   saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
@@ -675,6 +688,11 @@ export interface MediaForgeApi {
   deletePreset: (presetId: string) => Promise<boolean>;
   exportPresets: (presetIds?: string[]) => Promise<PresetExportResult>;
   importPresets: () => Promise<PresetImportResult>;
+  listWorkflows: () => Promise<WorkflowDefinition[]>;
+  saveWorkflow: (workflow: WorkflowDefinition) => Promise<WorkflowDefinition>;
+  deleteWorkflow: (workflowId: string) => Promise<boolean>;
+  exportWorkflow: (workflow: WorkflowDefinition) => Promise<WorkflowExportResult>;
+  importWorkflow: () => Promise<WorkflowImportResult>;
   onQueueUpdated: (cb: (jobs: QueueJob[]) => void) => () => void;
   onJobProgress: (cb: (progress: ProgressUpdate) => void) => () => void;
   onJobLog: (cb: (payload: { jobId: string; line: string }) => void) => () => void;

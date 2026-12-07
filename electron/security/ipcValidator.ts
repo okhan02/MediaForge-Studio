@@ -1295,3 +1295,10 @@ export function validateWorkflowDefinition(raw: unknown): WorkflowDefinition {
 
   return workflow;
 }
+
+export function validateWorkflowId(raw: unknown): string {
+  return assertSafeString(raw, 'workflowId', {
+    allowEmpty: false,
+    maxLength: MAX_WORKFLOW_ID_LENGTH,
+  }).trim();
+}

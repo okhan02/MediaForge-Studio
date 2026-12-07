@@ -33,6 +33,9 @@ import type {
   QueueJob,
   SavePresetInput,
   ShellSyntax,
+  WorkflowDefinition,
+  WorkflowExportResult,
+  WorkflowImportResult,
 } from '../shared/types';
 import { STARTER_RECIPES, applyRecipeToConfig, createDefaultOperationConfig } from '../shared/recipes';
 import { buildFfmpegCommand } from './ffmpeg/commandBuilder';
@@ -63,6 +66,13 @@ import {
   savePreset,
 } from './presets';
 import { loadPersistedQueue, savePersistedQueue } from './queueStore';
+import {
+  deleteWorkflow,
+  exportWorkflowToFile,
+  importWorkflowFromFile,
+  loadWorkflows,
+  saveWorkflow,
+} from './store/workflowStore';
 import { validateLocalInputFile } from './security/pathSafety';
 import {
   MediaTokenRegistry,
@@ -91,6 +101,8 @@ import {
   validateSaveFileDefaultPath,
   validateSavePresetPayload,
   validateSettingsPatch,
+  validateWorkflowDefinition,
+  validateWorkflowId,
   type SenderValidationOptions,
 } from './security/ipcValidator';
 import { loadSettings, saveSettings } from './settings';
@@ -693,6 +705,68 @@ function registerIpcHandlers(): void {
       totalPresets,
     };
   });
+
+  registerSecureHandler('workflows:list', (): WorkflowDefinition[] => {
+    return loadWorkflows();
+  });
+
+  registerSecureHandler(
+    'workflows:save',
+    (_event, rawWorkflow: WorkflowDefinition): WorkflowDefinition => {
+      const validated = validateWorkflowDefinition(rawWorkflow);
+      return saveWorkflow(validated);
+    }
+  );
+
+  registerSecureHandler('workflows:delete', (_event, workflowId: string): boolean => {
+    const validatedId = validateWorkflowId(workflowId);
+    return deleteWorkflow(validatedId);
+  });
+
+  registerSecureHandler(
+    'workflows:export',
+    async (_event, rawWorkflow: WorkflowDefinition): Promise<WorkflowExportResult> => {
+      const validated = validateWorkflowDefinition(rawWorkflow);
+      const safeSlug =
+        validated.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 40) || 'workflow';
+      const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
+        title: 'Export Workflow',
+        defaultPath: `${safeSlug}.workflow.json`,
+        filters: [{ name: 'MediaForge Workflow', extensions: ['json'] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { canceled: true };
+      }
+      exportWorkflowToFile(result.filePath, validated, app.getVersion());
+      return {
+        canceled: false,
+        filePath: result.filePath,
+        workflowId: validated.id,
+      };
+    }
+  );
+
+  registerSecureHandler('workflows:import', async (): Promise<WorkflowImportResult> => {
+    const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
+      title: 'Import Workflow',
+      properties: ['openFile'],
+      filters: [{ name: 'MediaForge Workflow', extensions: ['json'] }],
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return { canceled: true };
+    }
+    const sourcePath = result.filePaths[0];
+    const workflow = importWorkflowFromFile(sourcePath);
+    return {
+      canceled: false,
+      filePath: sourcePath,
+      workflow,
+    };
+  });
 }
 
 async function runE2eVerification(reportPath: string): Promise<void> {
@@ -812,6 +886,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
         let benchmarkResult = null;
         let qualityResult = null;
         let parallelJobs = null;
+        let workflowRoundTripOk = false;
         let progressEventsCount = 0;
         let queueUpdatesCount = 0;
 
@@ -823,6 +898,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           previewMediaDomOk: !mediaPath,
           queueCompletedDomOk: !mediaPath,
           verificationDomOk: !mediaPath,
+          workflowEditorDomOk: !mediaPath,
         };
 
         if (mediaPath) {
@@ -1092,6 +1168,64 @@ async function runE2eVerification(reportPath: string): Promise<void> {
             } finally {
               await api.saveSettings({ maxConcurrency: prevSettings.maxConcurrency ?? 1 });
             }
+
+            // 6. Verify Workflows tab UI, SVG canvas, -n compiled preview, and save/list/delete IPC
+            const workflowsTabBtn = document.querySelector('[data-testid="tab-workflows"]');
+            if (!(workflowsTabBtn instanceof HTMLElement)) {
+              throw new Error('Missing [data-testid="tab-workflows"] button');
+            }
+            workflowsTabBtn.click();
+
+            const workflowDomState = await waitFor(() => {
+              const editor = document.querySelector('[data-testid="workflow-editor"]');
+              const svg = document.querySelector('[data-testid="workflow-svg-edges"]');
+              const validBadge = document.querySelector('[data-testid="workflow-dag-valid"]');
+              const cmdPreview =
+                document.querySelector('[data-testid="workflow-command-preview"]')?.textContent || '';
+              const safetyBadge =
+                document.querySelector('[data-testid="workflow-safety-badge"]')?.textContent || '';
+              if (
+                editor &&
+                svg &&
+                validBadge &&
+                safetyBadge.includes('-n No Overwrite') &&
+                cmdPreview.includes('ffmpeg') &&
+                cmdPreview.includes('-n')
+              ) {
+                return { cmdPreview };
+              }
+              return null;
+            }, 'WorkflowEditor SVG & -n command preview DOM');
+
+            domChecks.workflowEditorDomOk = Boolean(workflowDomState);
+
+            const wfPayload = {
+              id: 'e2e-workflow-test',
+              name: 'E2E Saved Workflow',
+              description: 'Synthetic E2E workflow',
+              schemaVersion: 1,
+              nodes: [
+                { id: 'input-1', type: 'input', label: 'Source Input', position: { x: 40, y: 100 }, params: {} },
+                {
+                  id: 'output-1',
+                  type: 'output',
+                  label: 'Output',
+                  position: { x: 360, y: 100 },
+                  params: { outputContainer: 'mp4', videoCodec: 'libx264', crf: 23 },
+                },
+              ],
+              edges: [{ id: 'edge-1', sourceNodeId: 'input-1', targetNodeId: 'output-1' }],
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            };
+            const savedWf = await api.saveWorkflow(wfPayload);
+            const listedWfs = await api.listWorkflows();
+            const deletedWf = await api.deleteWorkflow('e2e-workflow-test');
+            workflowRoundTripOk =
+              savedWf?.id === 'e2e-workflow-test' &&
+              Array.isArray(listedWfs) &&
+              listedWfs.some((w) => w.id === 'e2e-workflow-test') &&
+              deletedWf === true;
           } finally {
             unsubProgress();
             unsubQueue();
@@ -1117,6 +1251,7 @@ async function runE2eVerification(reportPath: string): Promise<void> {
           benchmarkResult,
           qualityResult,
           parallelJobs,
+          workflowRoundTripOk,
           progressEventsCount,
           queueUpdatesCount,
           rendererErrors,
@@ -1204,6 +1339,10 @@ async function runE2eVerification(reportPath: string): Promise<void> {
             (j: { status?: string; verification?: { verified?: boolean } }) =>
               j.status === 'completed' && Boolean(j.verification?.verified)
           )
+        : true,
+      workflowEditorVerified: e2eMediaPath
+        ? Boolean(scriptResult?.domChecks?.workflowEditorDomOk) &&
+          Boolean(scriptResult?.workflowRoundTripOk)
         : true,
     };
 
