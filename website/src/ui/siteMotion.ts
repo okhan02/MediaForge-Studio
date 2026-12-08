@@ -15,6 +15,7 @@ function refreshThemeControls() {
   themeButtons.forEach((button) => {
     const action = dark ? 'Switch to light mode' : 'Switch to dark mode';
     button.setAttribute('aria-label', action);
+    button.setAttribute('aria-pressed', String(!dark));
     button.title = action;
   });
   const homeHeader = document.querySelector<HTMLElement>('.mf-header-home');

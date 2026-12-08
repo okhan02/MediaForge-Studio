@@ -99,21 +99,6 @@ const notes = [
     pin.addEventListener('click', showAnnotation);
   });
 
-  const video = document.querySelector<HTMLVideoElement>('#workbench-video');
-  if (video && 'IntersectionObserver' in window) {
-    let started = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) video.pause();
-      else if (!started && !document.hidden && !reducedMotion.matches) {
-        started = true;
-        video.play().catch(() => {});
-      }
-    }, { threshold: 0.65 });
-    observer.observe(video);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
-    reducedMotion.addEventListener('change', (event) => { if (event.matches) video.pause(); });
-  }
-
   const windowFrame = opener?.closest<HTMLElement>('.mf-window');
   const grid = windowFrame?.closest<HTMLElement>('.mf-workbench-grid');
   if (windowFrame && grid) {
