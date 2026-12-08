@@ -33,6 +33,7 @@ const latest = getLatestPublishedRelease();
         <div>
           <p class="mf-bulletin-meta"><span class="mf-badge mf-badge-success">Latest published release</span><time datetime={latest.publishedAt}>{formatReleaseDate(latest.publishedAt)}</time></p>
           <h2>{latest.name}</h2>
+          {latest.tagName === 'v0.5.1' && <p>Minecraft-inspired Night and Day pixel themes with an accessible header toggle, 2-lane filmstrip + amber waveform timeline, ARIA tabbed Operation Builder, Workflow node bypass and inline edge insert, and compact 16:9 queue cards.</p>}
           {latest.tagName === 'v0.5.0' && <p>Build node-based FFmpeg workflows with live validation and command preview. Watch folders can queue media as it arrives, with automatic starts disabled by default.</p>}
           <div class="mf-actions">
             <a class="mf-btn mf-btn-primary" href={withBase('/downloads/')}>Get {latest.tagName} ↓</a>
@@ -45,6 +46,25 @@ const latest = getLatestPublishedRelease();
     <section class="mf-bulletin-editions" aria-labelledby="news-archive-title">
       <h2 id="news-archive-title">Bulletin archive</h2>
       <div class="mf-bulletin-grid">
+        <article class="mf-bulletin-story">
+          <div class="mf-bulletin-meta">
+            <span class="mf-badge mf-badge-success">Published Release · 2026-12-07</span>
+            <span class="mf-badge mf-badge-info">v0.5.0</span>
+          </div>
+          <h3>MediaForge Studio v0.5.0 — Visual Workflows &amp; Watch Folders</h3>
+          <p style="margin-bottom: 0.85rem;">
+            <strong>v0.5.0</strong> is published on{' '}
+            <a href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.5.0" target="_blank" rel="noopener noreferrer">
+              GitHub Releases
+            </a>{' '}
+            with the node-based Visual Workflow Editor (<code>shared/workflows.ts</code> &amp; <code>WorkflowEditor.tsx</code>), live <code>-n</code> command compilation, and loop-safe Watch Folders (<code>autoStart: false</code> by default).
+          </p>
+          <div class="mf-actions">
+            <a class="mf-btn mf-btn-secondary" href="https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.5.0">Get the v0.5.0 archive</a>
+            <a class="mf-text-link" href={withBase('/roadmap/')}>View Roadmap →</a>
+          </div>
+        </article>
+
         <article class="mf-bulletin-story">
           <div class="mf-bulletin-meta">
             <span class="mf-badge mf-badge-success">Published Release · 2026-12-06</span>
@@ -166,17 +186,18 @@ const latest = getLatestPublishedRelease();
             <a href="https://github.com/okhan02/MediaForge-Studio/blob/main/docs/diagrams/workflows/README.md" target="_blank" rel="noopener noreferrer">
               Workflow Diagrams
             </a>{' '}
-            grounded in the <code>v0.2.0</code> codebase, alongside verified desktop screenshots and a recorded walkthrough:
+            grounded in the codebase, alongside verified desktop screenshots and an animated walkthrough of <code>v0.5.1</code>:
           </p>
           <div class="mf-banner-card mf-news-video" style="max-width: 820px;">
-            <video controls muted playsinline preload="none" width="960" height="600"
-              poster={withBase('/assets/workflow/workbench-demo-poster.webp')}
-              aria-label="Silent MediaForge Studio v0.2.0 workflow walkthrough">
-              <source src={withBase('/assets/workflow/workbench-v0.2.0.mp4')} type="video/mp4" />
-              <a href={withBase('/assets/workflow/workbench-v0.2.0.mp4')}>Download the MP4 walkthrough</a>
-            </video>
+            <img
+              src={withBase('/assets/v0.5.1/mediaforge-v0.5.1-demo.gif')}
+              width="1200"
+              height="750"
+              loading="lazy"
+              alt="Animated MediaForge Studio v0.5.1 Night and Day pixel workbench walkthrough"
+            />
             <div class="mf-banner-caption">
-              <span>MediaForge Studio v0.2.0 Desktop Walkthrough</span>
+              <span>MediaForge Studio v0.5.1 Desktop Walkthrough</span>
               <span>Captured from live Electron + FFmpeg 9.0.2</span>
             </div>
           </div>

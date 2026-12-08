@@ -49,8 +49,15 @@ Inspect the exact generated FFmpeg command (1-pass or 2-pass) formatted for **Po
 - Execute single jobs or multi-file batches with bounded parallel workers (1–4 CPU / 1–2 supported hardware) and real-time `-progress pipe:1` telemetry (including `Pass 1/2` and `Pass 2/2`), speed/FPS/ETA, per-job cancellation (`SIGINT` + `SIGKILL` fallback), live logs, and post-run `ffprobe` verification.
 - Queued jobs persist safely across restarts without auto-executing FFmpeg—previously running jobs recover as `interrupted` with explicit **Resume Queue**, **Retry**, and **Move Up / Move Down** controls, alongside a **Processing History** sub-tab with JSON/Text/CSV export and offline FFmpeg error explanations.
 
-![MediaForge Studio v0.2.0 interactive workflow walkthrough](/MediaForge-Studio/assets/v0.2.0/mediaforge-v0.2.0-demo.gif)
+![MediaForge Studio v0.5.1 desktop walkthrough showing Night/Day themes, 2-lane timeline, Workflow Editor, and Batch Queue](/MediaForge-Studio/assets/v0.5.1/mediaforge-v0.5.1-demo.gif)
+
+## v0.5.1 UI/UX Polish & Night/Day Pixel Theme
+
+- **Night & Day Minecraft-Inspired Pixel UI:** Switch between **Night** (Obsidian & Deepslate) and **Day** (Overworld Birch & Stone) themes via the header toggle (`localStorage` persisted, CSP-safe), with `0px`-radius blocky geometry, `2px` pixel bevels, and WCAG `:focus-visible` rings.
+- **Preview & Operation Builder (`U1–U2`):** Slim Edit Tool Strip (`Trim`, `Crop`, `Rotate`, `Flip`, `FFplay`), 2-lane filmstrip + amber waveform timeline with In/Out bounding box and playhead needle, ARIA `tablist`/`tabpanel` segmented tabs (`Basic` / `Codec` / `Command`), paired range sliders with numeric steppers, and a pinned `Add to Queue` / `Run Now` footer.
+- **Node Workflow Canvas (`U3`):** Category-colored node headers and left-edge pills, collapse-to-titlebar toggle, wire hover compatibility validation, inline `+` edge-insert badge, and per-node `Bypass` toggles (`trim`, `transform`, `audio`; never `input`/`output`).
+- **Compact Queue Cards & Quick-Start (`U4`):** 16:9 dark/stone Batch Queue cards with semantic status pills and `tabular-nums`, plus a 3-column Quick-Start empty state (`1. Drop Media` -> `2. Pick Preset or Workflow` -> `3. Queue & Export`).
 
 ## Visual Workflow Graph & Watch Folders
 
-The [v0.5.0 release](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.5.0) introduced a node-based visual workflow editor and watch folders for batch jobs.
+The [v0.5.0 release](https://github.com/okhan02/MediaForge-Studio/releases/tag/v0.5.0) introduced a node-based visual workflow editor and watch folders for batch jobs, with `v0.5.1` adding node bypass, collapse, and inline `+` edge insertion.

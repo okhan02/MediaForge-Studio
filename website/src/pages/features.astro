@@ -8,6 +8,8 @@ import { getReleasesCatalog } from '../data/releases';
 import '../styles/home-showcase.css';
 
 const workflowRelease = getReleasesCatalog().releases.find((release) => release.tagName === 'v0.5.0' && !release.prerelease);
+const pixelRelease = getReleasesCatalog().releases.find((release) => release.tagName === 'v0.5.1' && !release.prerelease);
+const latestFeatureRelease = pixelRelease ?? workflowRelease;
 ---
 
 <SiteLayout
@@ -40,9 +42,33 @@ const workflowRelease = getReleasesCatalog().releases.find((release) => release.
     <div class="feature-surface" id="workflow-controls">
       <div class="feature-surface-title">
         <h2 class="mf-section-title">Workflow controls</h2>
-        {workflowRelease && <a class="mf-text-link" href={workflowRelease.url}>What’s new in {workflowRelease.tagName} →</a>}
+        {latestFeatureRelease && <a class="mf-text-link" href={latestFeatureRelease.url}>What’s new in {latestFeatureRelease.tagName} →</a>}
       </div>
       <div class="feature-readouts mf-grid-3">
+        {pixelRelease && (
+          <article class="mf-card">
+            <span class="mf-badge mf-badge-info">Introduced in v0.5.1</span>
+            <h3>Dual Night &amp; Day Pixel Themes</h3>
+            <p>Switch between Obsidian/Deepslate Night and Birch/Stone Day themes with 0px pixel bevels, hard-offset shadows, and an accessible header toggle.</p>
+            <a href={withBase('/docs/features/')}>Feature and architecture details →</a>
+          </article>
+        )}
+        {pixelRelease && (
+          <article class="mf-card">
+            <span class="mf-badge mf-badge-info">Introduced in v0.5.1</span>
+            <h3>2-Lane Timeline &amp; Tabbed Builder</h3>
+            <p>Use the slim Edit Tool Strip (Trim, Crop, Rotate, Flip, FFplay) above a 2-lane filmstrip and amber waveform timeline, paired with ARIA Basic/Codec/Command tabs and RangeSteppers.</p>
+            <a href={withBase('/docs/guides/operation-builder/')}>Operation builder guide →</a>
+          </article>
+        )}
+        {pixelRelease && (
+          <article class="mf-card">
+            <span class="mf-badge mf-badge-info">Introduced in v0.5.1</span>
+            <h3>Workflow Bypass &amp; Compact Queue</h3>
+            <p>Toggle per-node Bypass, collapse nodes, or insert filters inline via + edge badges, and track jobs in compact 16:9 queue cards with a 3-column Quick-Start strip.</p>
+            <a href={withBase('/docs/guides/batch-queue-and-history/')}>Batch queue guide →</a>
+          </article>
+        )}
         {workflowRelease && (
           <article class="mf-card">
             <span class="mf-badge mf-badge-info">Introduced in v0.5.0</span>
