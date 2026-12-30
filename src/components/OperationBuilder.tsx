@@ -41,6 +41,7 @@ import type {
 } from '../../shared/types';
 import { applyAspectRatioPreset, roundDownEven } from '../utils/cropUtils';
 import { RECIPE_CATEGORIES } from '../../shared/recipes';
+import { getKnowledgeArticleIdForSection } from '../../shared/knowledge';
 import { buildPresetConfigPatch } from '../../shared/presets';
 import {
   calculateTargetSizeCompression,
@@ -68,6 +69,7 @@ export interface OperationBuilderProps {
   onSavePreset?: (input: SavePresetInput) => Promise<CustomPreset>;
   onAddToQueue?: () => Promise<void>;
   onRunNow?: () => Promise<void>;
+  onOpenKnowledgeArticle?: (articleId: string) => void;
 }
 
 const CONTAINERS: Array<{ value: '' | OutputContainer; label: string }> = [
@@ -224,6 +226,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
   onSavePreset,
   onAddToQueue,
   onRunNow,
+  onOpenKnowledgeArticle,
 }) => {
   const [activeBuilderTab, setActiveBuilderTab] = useState<'basic' | 'codec' | 'command'>('basic');
   const [copiedCommand, setCopiedCommand] = useState(false);
@@ -541,6 +544,27 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           >
             Reset Defaults
           </button>
+          {onOpenKnowledgeArticle && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                const section = isTargetSizeMode
+                  ? 'compression'
+                  : activeBuilderTab === 'command'
+                  ? 'quoting'
+                  : config.video.codec.includes('nvenc') ||
+                    config.video.codec.includes('qsv') ||
+                    config.video.codec.includes('amf')
+                  ? 'hardware'
+                  : 'video';
+                onOpenKnowledgeArticle(getKnowledgeArticleIdForSection(section));
+              }}
+              data-testid="builder-knowledge-btn"
+            >
+              FFmpeg Guide
+            </button>
+          )}
         </div>
       </div>
 

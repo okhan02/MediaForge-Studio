@@ -32,6 +32,7 @@ import {
   formatMediaProbeJsonReport,
   formatMediaProbeTextReport,
 } from '../../shared/mediaReport';
+import { getKnowledgeArticleIdForSection } from '../../shared/knowledge';
 
 export interface MediaInspectorProps {
   probeResult: MediaProbeResult | null;
@@ -42,6 +43,7 @@ export interface MediaInspectorProps {
   onSendToBuilder: () => void;
   onBrowseRecipes: () => void;
   onOpenQueue?: () => void;
+  onOpenKnowledgeArticle?: (articleId: string) => void;
 }
 
 export interface QuickStartStripProps {
@@ -280,6 +282,7 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
   onSendToBuilder,
   onBrowseRecipes,
   onOpenQueue,
+  onOpenKnowledgeArticle,
 }) => {
   const [localDragActive, setLocalDragActive] = useState(false);
   const [selectedStreamIndex, setSelectedStreamIndex] = useState<number | null>(null);
@@ -381,6 +384,17 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
             <Upload size={15} />
             Browse Media File
           </button>
+          {onOpenKnowledgeArticle && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onOpenKnowledgeArticle(getKnowledgeArticleIdForSection('inspector'))}
+              data-testid="inspector-knowledge-btn"
+            >
+              <BookOpen size={15} />
+              Inspection Guide
+            </button>
+          )}
           {probeResult && (
             <>
               <button

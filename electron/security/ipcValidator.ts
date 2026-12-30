@@ -1440,3 +1440,21 @@ export function validateWatchFolderRuleInput(raw: unknown): WatchFolderRule {
     updatedAt,
   };
 }
+
+const KNOWLEDGE_ARTICLE_ID_RE = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+
+export function validateKnowledgeArticleId(raw: unknown): string {
+  const id = assertSafeString(raw, 'articleId', { allowEmpty: false, maxLength: 128 }).trim();
+  if (id.includes('..') || !KNOWLEDGE_ARTICLE_ID_RE.test(id)) {
+    throw new IpcValidationError(
+      'INVALID_PAYLOAD',
+      'Knowledge article ID must be a lowercase "category/slug" identifier.'
+    );
+  }
+  return id;
+}
+
+export function validateKnowledgeSearchQuery(raw: unknown): string {
+  if (raw === undefined || raw === null) return '';
+  return assertSafeString(raw, 'query', { allowEmpty: true, maxLength: 200 }).trim();
+}

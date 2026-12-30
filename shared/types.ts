@@ -670,6 +670,41 @@ export interface WatchScanResult {
   error?: string;
 }
 
+export type KnowledgeCategory =
+  | 'capabilities'
+  | 'workflows'
+  | 'recipes'
+  | 'examples'
+  | 'docs';
+
+export type KnowledgeBlock =
+  | { type: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; text: string }
+  | { type: 'paragraph'; text: string }
+  | { type: 'code'; language?: string; code: string }
+  | { type: 'list'; ordered: boolean; items: string[] }
+  | { type: 'table'; headers: string[]; rows: string[][] }
+  | { type: 'blockquote'; text: string };
+
+export interface KnowledgeArticleSummary {
+  id: string;
+  category: KnowledgeCategory;
+  title: string;
+  headings: string[];
+  tags: string[];
+  summary: string;
+}
+
+export interface KnowledgeArticle extends KnowledgeArticleSummary {
+  blocks: KnowledgeBlock[];
+  sourcePath: string;
+}
+
+export interface KnowledgeSearchResult {
+  article: KnowledgeArticleSummary;
+  score: number;
+  matchSnippet?: string;
+}
+
 export interface MediaForgeApi {
   getSettings: () => Promise<AppSettings>;
   saveSettings: (settings: Partial<AppSettings>) => Promise<AppSettings>;
@@ -730,6 +765,9 @@ export interface MediaForgeApi {
   deleteWatchFolder: (ruleId: string) => Promise<boolean>;
   getWatchFolderStatus: () => Promise<WatchFolderStatus[]>;
   scanWatchFolder: (ruleId: string) => Promise<WatchScanResult>;
+  listKnowledgeArticles: () => Promise<KnowledgeArticleSummary[]>;
+  getKnowledgeArticle: (articleId: string) => Promise<KnowledgeArticle>;
+  searchKnowledge: (query: string) => Promise<KnowledgeSearchResult[]>;
   onQueueUpdated: (cb: (jobs: QueueJob[]) => void) => () => void;
   onJobProgress: (cb: (progress: ProgressUpdate) => void) => () => void;
   onJobLog: (cb: (payload: { jobId: string; line: string }) => void) => () => void;

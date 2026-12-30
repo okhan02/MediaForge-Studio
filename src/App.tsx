@@ -9,6 +9,7 @@ import {
   Upload,
   Activity,
   GitBranch,
+  Library,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -45,8 +46,9 @@ import { BatchQueue } from './components/BatchQueue';
 import { SettingsModal } from './components/SettingsModal';
 import { QualityModal } from './components/QualityModal';
 import { WorkflowEditor } from './components/WorkflowEditor';
+import { KnowledgeCenter } from './components/KnowledgeCenter';
 
-type AppTab = 'inspector' | 'recipes' | 'builder' | 'workflows' | 'queue';
+type AppTab = 'inspector' | 'recipes' | 'builder' | 'workflows' | 'queue' | 'knowledge';
 type ThemeMode = 'dark' | 'light';
 
 const THEME_STORAGE_KEY = 'mediaforge-theme';
@@ -57,6 +59,7 @@ const APP_TABS: ReadonlyArray<{ id: AppTab; label: string; shortcut: string }> =
   { id: 'builder', label: 'Operation Builder', shortcut: 'Ctrl+3' },
   { id: 'workflows', label: 'Workflows', shortcut: 'Ctrl+4' },
   { id: 'queue', label: 'Batch Queue', shortcut: 'Ctrl+5' },
+  { id: 'knowledge', label: 'Knowledge', shortcut: 'Ctrl+6' },
 ];
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -140,6 +143,7 @@ export function App() {
   const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
   const [activePresetId, setActivePresetId] = useState<string | undefined>(undefined);
   const [savedWorkflows, setSavedWorkflows] = useState<WorkflowDefinition[]>([]);
+  const [knowledgeArticleId, setKnowledgeArticleId] = useState<string | null>(null);
 
   const dragCounterRef = useRef(0);
   const buildSeqRef = useRef(0);
@@ -149,7 +153,13 @@ export function App() {
     builder: null,
     workflows: null,
     queue: null,
+    knowledge: null,
   });
+
+  const openKnowledgeArticle = useCallback((articleId: string) => {
+    setKnowledgeArticleId(articleId);
+    setActiveTab('knowledge');
+  }, []);
 
   // Sync Day/Night theme attribute & localStorage without inline scripts (CSP-safe)
   useEffect(() => {
@@ -331,6 +341,7 @@ export function App() {
           '3': 'builder',
           '4': 'workflows',
           '5': 'queue',
+          '6': 'knowledge',
         };
         const target = tabMap[e.key];
         if (target) {
@@ -690,6 +701,26 @@ export function App() {
               </span>
             )}
           </button>
+
+          <button
+            ref={(el) => {
+              tabRefs.current.knowledge = el;
+            }}
+            id="main-tab-knowledge"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'knowledge'}
+            aria-controls="main-panel-knowledge"
+            tabIndex={activeTab === 'knowledge' ? 0 : -1}
+            className={`nav-tab ${activeTab === 'knowledge' ? 'active' : ''}`}
+            onClick={() => setActiveTab('knowledge')}
+            onKeyDown={(e) => handleMainTabKeyDown(e, 5)}
+            title="Knowledge (Ctrl+6)"
+            data-testid="tab-knowledge"
+          >
+            <Library size={16} />
+            <span>Knowledge</span>
+          </button>
         </nav>
 
         <div className="sidebar-spacer" />
@@ -775,6 +806,7 @@ export function App() {
               onSendToBuilder={() => setActiveTab('builder')}
               onBrowseRecipes={() => setActiveTab('recipes')}
               onOpenQueue={() => setActiveTab('queue')}
+              onOpenKnowledgeArticle={openKnowledgeArticle}
             />
           )}
 
@@ -834,6 +866,7 @@ export function App() {
                 }));
               }}
               onSavePreset={handleSavePreset}
+              onOpenKnowledgeArticle={openKnowledgeArticle}
             />
           )}
 
@@ -927,6 +960,16 @@ export function App() {
               }
               onOpenInspector={() => setActiveTab('inspector')}
               onOpenRecipes={() => setActiveTab('recipes')}
+              onOpenKnowledgeArticle={openKnowledgeArticle}
+            />
+          )}
+
+          {activeTab === 'knowledge' && (
+            <KnowledgeCenter
+              initialArticleId={knowledgeArticleId}
+              onOpenRecipes={() => setActiveTab('recipes')}
+              onOpenBuilder={() => setActiveTab('builder')}
+              onOpenSettings={() => setIsSettingsOpen(true)}
             />
           )}
         </div>
