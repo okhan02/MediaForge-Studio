@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-30
+
+### Added
+- **R16-A Offline Toolkit Knowledge Center Engine:**
+  - Added pure `shared/knowledge.ts` (zero `fs`/`electron` imports) with `KNOWLEDGE_ALLOWLIST` covering all 26 verified read-only `toolkit/` Markdown guides across 5 categories (`capabilities`, `workflows`, `recipes`, `examples`, `docs`), `parseMarkdownToBlocks` (headings, paragraphs, code, lists, tables, blockquotes), pure `parseInlineMarkdown` tokenizer (bold and inline code only; raw HTML and `javascript:` links remain inert text), deterministic offline `searchKnowledgeIndex`, and contextual deep-link maps (`getKnowledgeArticleIdForError`, `getKnowledgeArticleIdForSection`).
+  - Added confined read-only loader `electron/knowledge/toolkitIndex.ts` using `canonicalizePath` / `toCompareKey` (`electron/security/pathSafety.ts`), strict root-prefix containment, `..` traversal and symlink-escape rejection, and a `512 KiB` per-article cap.
+  - Added `validateKnowledgeArticleId` and `validateKnowledgeSearchQuery` in `electron/security/ipcValidator.ts`, wired `knowledge:list`, `knowledge:get-article`, and `knowledge:search` via `registerSecureHandler` and `contextBridge`, and added 8 unit tests in `tests/knowledge.test.ts`.
+- **R16-B Knowledge Center UI & Safe Markdown Renderer:**
+  - Added `src/components/SafeMarkdownView.tsx` rendering typed `KnowledgeBlock[]` as pure React JSX (zero `dangerouslySetInnerHTML`, `innerHTML`, or `eval`) with copyable code blocks and heading anchors.
+  - Added `src/components/KnowledgeCenter.tsx` with category filter pills, offline search with match snippets (`/` shortcut and `Escape` clear), heading jump pills, read-only source badge, quick workspace cross-links, and Night/Day Minecraft pixel bevel styling in `src/styles/index.css`.
+  - Added `Knowledge` sidebar tab (`Ctrl+6`) in `src/App.tsx` and contextual help links in `BatchQueue.tsx` (`ErrorExplanationCard`), `OperationBuilder.tsx`, and `MediaInspector.tsx`.
+- **R16 Scope & Deferred AI Plan:** Added `docs/design/r16-v0.6.0-specification.md` and saved the verbatim `R16-C` implementation plan in `docs/design/r16c-v0.6.0-implementation-plan.md`. `R16-C` and `R16-D` (optional AI backend & UI) are deferred together to a future pre-`v1.0.0` release.
+
 ## [0.5.1] - 2026-12-08
 
 ### Added

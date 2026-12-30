@@ -20,6 +20,13 @@ An open-source desktop workbench for **FFmpeg**, **FFprobe**, and **FFplay** bui
 
 ---
 
+## v0.6.0 Offline Toolkit Knowledge Center Highlights
+
+- **Offline Toolkit Reference (`R16-A`):** Indexes **26** allowlisted read-only `toolkit/` Markdown guides across 5 categories (`Capabilities`, `Workflows`, `Recipes`, `Examples`, `Docs`) with canonical `pathSafety.ts` root confinement, traversal/symlink-escape rejection, deterministic offline search, and zero network traffic.
+- **Safe Markdown Reader & Workspace Tab (`R16-B`):** Browse guides in the new **Knowledge** tab (`Ctrl+6`, `/` quick-search, `Escape` clear) rendered via pure React JSX (`SafeMarkdownView.tsx`, zero `dangerouslySetInnerHTML`) with copyable code blocks, heading jump pills, and Night/Day Minecraft pixel bevel styling.
+- **Contextual Deep-Links:** Jump directly to relevant FFmpeg guides from **Batch Queue / History** error cards (`Open Troubleshooting Guide`), **Operation Builder** (`FFmpeg Guide`), and **Media Inspector** (`Inspection Guide`).
+- **Scope Note:** Optional AI backend & UI (`R16-C` + `R16-D`) are deferred together to a future pre-`v1.0.0` release; `v0.6.0` remains 100% offline.
+
 ## v0.5.1 Pixel UI, Dual Night/Day Themes & Timeline Polish
 
 - **Minecraft-Inspired Night & Day Themes (`[data-theme="dark"]` / `[data-theme="light"]`):** Crisp `0px` blocky geometry, `2px` raised/recessed pixel bevels, hard-offset pixel shadows, and an accessible **Night / Day** header toggle (`localStorage` persisted, CSP-safe).
@@ -113,11 +120,11 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 1. Ensure **FFmpeg**, **FFprobe**, and **FFplay** are installed on `PATH`, in `C:\ffmpeg\bin`, or configured in MediaForge Studio's **Settings** modal.
 2. Open the [latest GitHub release](https://github.com/okhan02/MediaForge-Studio/releases/latest). Under **Assets**, choose:
-   - **Installer:** The `.exe` with `.Setup.` in its name (`MediaForge.Studio.Setup.0.5.1.exe` in v0.5.1).
-   - **Portable:** The `.exe` without `.Setup.` in its name (`MediaForge.Studio.0.5.1.exe` in v0.5.1).
-3. Before running the file, calculate its SHA-256 hash in PowerShell and compare it with the entry for that exact filename in `SHA256SUMS.txt` from the same release. For example, if you downloaded the v0.5.1 installer:
+   - **Installer:** The `.exe` with `.Setup.` in its name (`MediaForge.Studio.Setup.0.6.0.exe` in v0.6.0).
+   - **Portable:** The `.exe` without `.Setup.` in its name (`MediaForge.Studio.0.6.0.exe` in v0.6.0).
+3. Before running the file, calculate its SHA-256 hash in PowerShell and compare it with the entry for that exact filename in `SHA256SUMS.txt` from the same release. For example, if you downloaded the v0.6.0 installer:
    ```powershell
-   Get-FileHash -LiteralPath '.\MediaForge.Studio.Setup.0.5.1.exe' -Algorithm SHA256
+   Get-FileHash -LiteralPath '.\MediaForge.Studio.Setup.0.6.0.exe' -Algorithm SHA256
    ```
    A CycloneDX 1.5 SBOM (`sbom.cdx.json`) is also attached to the release.
 
@@ -148,11 +155,11 @@ See the full editable Mermaid diagram sets in [Architecture Diagrams](docs/diagr
 
 ---
 
-## Planned Roadmap (`v0.6.0`–`v1.0.0`)
+## Planned Roadmap (Future Pre-`v1.0.0` & `v1.0.0`)
 
 Items below are **planned** and not yet implemented (see [ROADMAP.md](ROADMAP.md) for details):
 
-- **`v0.6.0` (Next Planned):** Toolkit knowledge center and optional AI integrations
+- **Future Pre-`v1.0.0` Releases (Next Planned):** Deferred optional AI backend & UI (`R16-C` + `R16-D`, saved plan in `docs/design/r16c-v0.6.0-implementation-plan.md`) and additional pre-1.0 milestones
 - **`v1.0.0`:** Mature production-ready release
 
 ---

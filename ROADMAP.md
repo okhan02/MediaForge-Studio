@@ -20,6 +20,7 @@
 - **R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Published 2026-12-07, PR #29 `c815948`):** Implemented `R15-A` (`shared/workflows.ts` DAG validator & compiler with `-n` default), `R15-B/C` (`WorkflowEditor.tsx` SVG canvas & atomic `workflowStore.ts` import/export), `R15-D` (`WatchFolderManager` with `validateWatchFolderPaths` loop prevention, `stabilityMs` debounce, and `autoStart: false` default), and `R15-E` (`v0.5.0` GitHub Release with `MediaForge.Studio.Setup.0.5.0.exe`, `MediaForge.Studio.0.5.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 - **U1–U5 — UI/UX Polish & Visual Editing Workspace (Verified 2026-12-07):** Completed `U1` (CSS palette tokens, WCAG `:focus-visible` rings, and `tabular-nums`), `U2` (slim Edit Tool Strip, 2-lane thumbnail + waveform timeline with playhead, accessible `OperationBuilder` `tablist`/`tabpanel` + numeric steppers + pinned action footer), `U3` (workflow node category headers/pills, collapse toggle, wire hover validation, inline `+` edge insert, and filter node `bypass` with `ipcValidator` & `compileWorkflowToConfig` support), `U4` (compact 16:9 Queue cards with semantic status pills and 3-column Quick-Start empty states), and `U5` (full verification & roadmap sync).
 - **`v0.5.1` — UI/UX Polish & Minecraft Night/Day Pixel Theme (Published 2026-12-08, PR #32 `e4ea8db`; Website Sync PR #33 `1219898` & PR #34 `a08dc0e`):** Built on `U1–U5` with blocky `0px`-radius pixel bevels, hard-offset shadows, dual Night (`[data-theme="dark"]`) and Day (`[data-theme="light"]`) themes, accessible Day/Night header toggle (`mediaforge-theme`), theme-aware `WorkflowEditor`/`BatchQueue`/`MediaInspector`/`MediaPreviewPlayer`, updated `v0.5.1` screenshots & demo in `README.md`, published `v0.5.1` GitHub Release assets (`MediaForge.Studio.Setup.0.5.1.exe`, `MediaForge.Studio.0.5.1.exe`, `SHA256SUMS.txt`, `sbom.cdx.json`), and deployed GitHub Pages website.
+- **`v0.6.0` — Offline Toolkit Knowledge Center (Published 2026-12-30, `R16-A` + `R16-B`):** Added read-only offline Toolkit Knowledge Center engine (`shared/knowledge.ts`, `electron/knowledge/toolkitIndex.ts`, `knowledge:{list,get-article,search}` IPC, `pathSafety.ts` confinement across 26 allowlisted `toolkit/` Markdown guides), pure React `SafeMarkdownView.tsx` (zero `dangerouslySetInnerHTML`), `KnowledgeCenter.tsx` (`Knowledge` tab `Ctrl+6`, `/` offline search), and contextual help links from Queue errors, Operation Builder, and Media Inspector. Optional AI backend & UI (`R16-C` + `R16-D`) are deferred together to a future pre-`v1.0.0` release (`docs/design/r16c-v0.6.0-implementation-plan.md`).
 
 ---
 
@@ -38,23 +39,24 @@
 | **`v0.4.0`** | Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding (`R14-A`..`R14-D`) | **Released (`v0.4.0`, 2026-12-06)** |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders (`R15-A`..`R15-E`) | **Released (`v0.5.0`, 2026-12-07)** |
 | **`v0.5.1`** | `U1–U5` UI/UX polish, Minecraft-inspired Night/Day pixel UI, Day/Night header toggle, workflow node bypass & inline `+` insert, compact queue cards & Quick-Start strip, `v0.5.1` visual docs | **Released (`v0.5.1`, 2026-12-08)** |
-| **`v0.6.0`** | Toolkit knowledge center and optional AI integrations | **Next Planned Release** |
+| **`v0.6.0`** | Offline Toolkit Knowledge Center (`R16-A` engine + `R16-B` `SafeMarkdownView` UI & contextual deep-links) | **Released (`v0.6.0`, 2026-12-30)** |
+| **Future Releases (Pre-`v1.0.0`)** | Deferred `R16-C` + `R16-D` optional AI backend/UI and additional pre-1.0 milestones | **Next Planned** |
 | **`v1.0.0`** | Mature production-ready release | Planned |
 
 ---
 
-## Active Milestone: R16 — `v0.6.0` Toolkit Knowledge Center & Optional AI Integrations (Planning)
+## Active Milestone: Post-`v0.6.0` Planning — Future Pre-`v1.0.0` Releases (`R16-C` + `R16-D` Deferred)
 
-**Goal:** Build on the published `v0.5.1` baseline (`e4ea8db` / `a08dc0e`) to design and implement the read-only Toolkit Knowledge Center and opt-in, privacy-first AI integrations for **`v0.6.0`**.
+**Goal:** Build on the published `v0.6.0` baseline (Offline Toolkit Knowledge Center: `R16-A` + `R16-B`). Optional AI backend & UI (`R16-C` + `R16-D`) are deferred together to a future release before `v1.0.0`.
 
-1. **Published Baseline (`v0.5.1`, 2026-12-08):** Node-based visual FFmpeg workflow DAG editor/compiler, loop-safe watch folders, `U1–U5` UI/UX polish, dual Night/Day Minecraft-inspired pixel theme with Day/Night toggle, `234/234` unit tests, E2E verification, Windows NSIS/portable builds, `SHA256SUMS.txt`, CycloneDX `sbom.cdx.json`, and synced GitHub Pages website.
-2. **Next Planned (`R16` / `v0.6.0`):** Phased design specification (`R16-A`..`R16-E`) drafted in `docs/design/r16-v0.6.0-specification.md` covering the offline Toolkit Knowledge Center, safe React Markdown rendering, `safeStorage` credential handling, SSRF-guarded opt-in AI providers, and sanitized prompt context.
+1. **Published Baseline (`v0.6.0`, 2026-12-30):** Offline Toolkit Knowledge Center (`26` allowlisted `toolkit/` Markdown guides, confined `pathSafety.ts` loader, safe React JSX renderer with zero `dangerouslySetInnerHTML`, `Knowledge` tab `Ctrl+6`, contextual help links), plus all `v0.5.1` Night/Day Minecraft pixel UI, visual workflows, watch folders, benchmarking, quality analysis, and parallel encoding features.
+2. **Deferred to Future Pre-`v1.0.0` Release (`R16-C` + `R16-D`):** Optional AI backend (`safeStorage` credentials, SSRF-guarded local/cloud providers, prompt sanitization, zero-trust structured output validation) and Settings/Assistant UI. The saved `R16-C` plan is stored verbatim in `docs/design/r16c-v0.6.0-implementation-plan.md`.
 
 ---
 
 ## Long-Term Releases (`v0.3.0`–`v1.0.0`)
 
-- **Later Milestones (`v0.3.0`–`v1.0.0`):** Progress through visual timelines and editing (`v0.3.0`), parallel encoding and performance optimization (`v0.4.0`), node-based workflows and watch folders (`v0.5.0`), toolkit knowledge center and optional AI integrations (`v0.6.0`), and a mature `v1.0.0` release.
+- **Later Milestones (`v0.3.0`–`v1.0.0`):** Progress through visual timelines and editing (`v0.3.0`), parallel encoding and performance optimization (`v0.4.0`), node-based workflows and watch folders (`v0.5.0`), toolkit knowledge center (`v0.6.0`), deferred optional AI integrations (future pre-`v1.0.0` release), and a mature `v1.0.0` release.
 
 ---
 
@@ -65,7 +67,7 @@
 | **Git & Branching** | Work on focused feature/fix branches when appropriate; keep commits atomic; never force-push or rewrite `main` history; exclude build/media/private files via `.gitignore`. |
 | **GitHub Settings & Permissions** | Keep repository public under Apache-2.0; require PRs and passing CI (`windows-latest` + `ubuntu-latest`) on `main` once branch protection is approved by the owner. |
 | **CI & Automated Testing** | `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on pushes and PRs to `main`/`master`. |
-| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.5.1` (published). |
+| **Versioning** | Semantic Versioning (`MAJOR.MINOR.PATCH`): patch for compatible bug fixes, minor for compatible features, major for breaking changes. Current version: `0.6.0` (published). |
 | **Release & Windows Packaging** | Verify clean diff, green CI, `CHANGELOG.md`, and `package.json` version; build via `npm run package:win` (NSIS + portable `.exe`); publish GitHub Release only with owner approval. |
 | **Issues & Pull Requests** | Triage using `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md`; verify reproducibility, tests, and safety invariants; public replies/merges require owner approval. |
 | **Security & Dependencies** | Private vulnerability reporting via [SECURITY.md](SECURITY.md) (GitHub Security Advisories); review dependencies for license, necessity, and advisories (`npm audit`). |

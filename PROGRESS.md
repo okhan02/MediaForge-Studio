@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-30 18:06 (UTC+05:00) |
-| Current version / release | `v0.5.1` published (tag `v0.5.1` -> `e4ea8db`; website audit merged at `a08dc0e`) |
-| Current branch and commit | `main` at `a08dc0e` (PR #34 merged) |
-| Working tree | `R16` (`v0.6.0`) design spec drafted + post-`v0.5.1` doc sync (`ROADMAP.md`, `PROGRESS.md`); pre-existing local `AGENTS.md` edit and untracked `MediaForge-Studio-report.md` / `MediaForge-Studio/` preserved |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` synced with `origin/main` (`a08dc0e`); tag `v0.5.1` pushed |
+| Last updated (local date/time and timezone) | 2026-12-30 23:32 (UTC+05:00) |
+| Current version / release | `v0.6.0` release prep (`R16-A` + `R16-B` Offline Toolkit Knowledge Center; published baseline `v0.5.1` at tag `v0.5.1` -> `e4ea8db`) |
+| Current branch and commit | `release/v0.6.0` (branched from `feat/r16b-knowledge-ui`) |
+| Working tree | `v0.6.0` release prep (version bump, docs, saved `R16-C` plan); pre-existing local `AGENTS.md` edit kept separate and uncommitted |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `a08dc0e` (tag `v0.5.1` published) |
 | Latest CI state | PR #32/`#33`/`#34` CI (`ubuntu-latest` + `windows-latest`) and `Deploy Website` (`47954642665`) PASS |
-| Active milestone | `R16` (`v0.6.0`) — Toolkit Knowledge Center & Optional AI Integrations (Design Specification) |
-| Overall status | **`v0.5.1` PUBLISHED & DEPLOYED; `R16` (`v0.6.0`) PLANNING STARTED** |
-| Next owner decision | Review `docs/design/r16-v0.6.0-specification.md` (and post-`v0.5.1` doc sync), approve committing/branching and kicking off `R16-A` |
+| Active milestone | `v0.6.0` Release (`R16-A` + `R16-B`); `R16-C` + `R16-D` deferred to future pre-`v1.0.0` release |
+| Overall status | **`v0.6.0` RELEASE PREP IN PROGRESS** — `R16-A` (`a73fe92`) & `R16-B` (`83445ad`) committed |
+| Next owner decision | None pending for `v0.6.0` (publish approved); next milestone planning after `v0.6.0` release |
 
 ## Owner and agent responsibilities
 
@@ -61,7 +61,8 @@
 | R15-E | `v0.5.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-07) | Merged via PR #29 (`c815948`); tag `v0.5.0` & GitHub Release published (`2026-12-07T11:55:51Z`); `CI` (`47812586095`) & `Deploy Website` (`47814922536`) PASS | Complete |
 | U1–U5 | UI/UX Polish, Minecraft Night/Day pixel UI (`[data-theme="dark"]` & `[data-theme="light"]`), & Day/Night toggle | DONE LOCALLY (2026-12-08) | `U1–U5` visual editing workspace, `WorkflowEditor` bypass/collapse/inline `+` insert (`ipcValidator` + `compileWorkflowToConfig`), compact `BatchQueue` cards & 3-column `QuickStartStrip`, `0px` radius `2px` pixel bevels, CSP-safe typography, `mediaforge-theme` `localStorage` toggle (`aria-pressed`), `typecheck`, `234/234` unit tests, `build`, `test:e2e`, `check:docs`, and `git diff --check` all PASS | Included in `release/v0.5.1` |
 | `v0.5.1` | `v0.5.1` version bump, `U1–U5`, Minecraft Night/Day UI, visual docs & GitHub Release | DONE (2026-12-08) | Merged via PR #32 (`e4ea8db`); tag `v0.5.1` & GitHub Release published with 4 verified assets (`SHA256SUMS.txt` + `sbom.cdx.json`); website synced & deployed via PR #33 (`1219898`), PR #34 (`a08dc0e`), and `Deploy Website` (`47954642665`) | Complete |
-| R16 | `v0.6.0` Toolkit Knowledge Center & Optional AI Integrations (`R16-A`..`R16-E`) | PLANNING (2026-12-30) | Drafted `docs/design/r16-v0.6.0-specification.md` | Owner review of spec, then implement `R16-A`..`R16-E` |
+| R16-A/B (`v0.6.0`) | Offline Toolkit Knowledge Center (`shared/knowledge.ts`, `toolkitIndex.ts`, `SafeMarkdownView.tsx`, `KnowledgeCenter.tsx`, IPC, contextual help) | RELEASE PREP (2026-12-30) | Committed `R16-A` (`a73fe92`) and `R16-B` (`83445ad`) on `release/v0.6.0`; bumped version to `0.6.0` | Complete Tier 3 checks, packaging, PR merge, tag `v0.6.0`, and publish GitHub Release |
+| R16-C/D | Optional AI backend & credential security + Settings/Assistant UI | DEFERRED (2026-12-30) | Saved verbatim `R16-C` plan in `docs/design/r16c-v0.6.0-implementation-plan.md` | Deferred together to a future pre-`v1.0.0` release |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -118,7 +119,8 @@
 | `v0.3.0` | Tag `v0.3.0` (`2797038`, PR #16) | Published (`2026-12-06T04:57:05Z`) | `MediaForge.Studio.0.3.0.exe` (112,269,982 B, SHA-256 `839cd241cf9600ac4696bdb07e76abb8bd9c333d3d0b132b9bfdab7428c88401`), `MediaForge.Studio.Setup.0.3.0.exe` (124,229,692 B, SHA-256 `1504dfa88fefd3beab5b3007a0b1c97306afdfd910f6c864996f26a33c66a4ab`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47610772974`) |
 | `v0.4.0` | Tag `v0.4.0` (`3cfe8c2`, PR #19) | Published (`2026-12-06T15:58:49Z`) | `MediaForge.Studio.0.4.0.exe` (112,279,442 B, SHA-256 `18b25d69a5b50d785a844151c41e06123dfe711b7b406440738263b8dcfca3b4`), `MediaForge.Studio.Setup.0.4.0.exe` (124,245,407 B, SHA-256 `4fed7bd5ad40e5302e813b2461794daa0d1a482cfba3c6664f54379af7a176b2`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47670184693`) |
 | `v0.5.0` | Tag `v0.5.0` (`c815948`, PR #29) | Published (`2026-12-07T11:55:51Z`) | `MediaForge.Studio.0.5.0.exe` (112,310,681 B, SHA-256 `15120a65693a310bd5e20d076d9a934f3ea9c29ce74214960494029b0eb420a0`), `MediaForge.Studio.Setup.0.5.0.exe` (124,278,973 B, SHA-256 `eee1dee998cee37740bc2af8e94ad424f7824d1b074637331a280dce72f3593c`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47814922536`) |
-| `v0.5.1` | Tag `v0.5.1` (`e4ea8db`, PR #32) | Published (`2026-12-08`) | `MediaForge.Studio.0.5.1.exe` (112,314,088 B, SHA-256 `7f7bb8ac1eb57ea6661895f72ac61e70a1470c1218ea73b5e1a7e7b8a771eba5`), `MediaForge.Studio.Setup.0.5.1.exe` (124,285,722 B, SHA-256 `459524671ab9ebb896f482362073f842a4b138ef5f562a5ec2898a2576df483d`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases (`Latest`, `isDraft: false`), verified via `verify-release-assets.mjs` & `gh release view v0.5.1`, live on GitHub Pages (`Deploy Website` `47954642665`) |
+| `v0.5.1` | Tag `v0.5.1` (`e4ea8db`, PR #32) | Published (`2026-12-08`) | `MediaForge.Studio.0.5.1.exe` (112,314,088 B, SHA-256 `7f7bb8ac1eb57ea6661895f72ac61e70a1470c1218ea73b5e1a7e7b8a771eba5`), `MediaForge.Studio.Setup.0.5.1.exe` (124,285,722 B, SHA-256 `459524671ab9ebb896f482362073f842a4b138ef5f562a5ec2898a2576df483d`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, verified via `verify-release-assets.mjs` & `gh release view v0.5.1`, live on GitHub Pages (`Deploy Website` `47954642665`) |
+| `v0.6.0` | `release/v0.6.0` (tag `v0.6.0`) | Publishing (`2026-12-30`) | `MediaForge.Studio.0.6.0.exe` (112,325,390 B, SHA-256 `5d07f005eac7ac9d6953beffea9bd6d408801b40e8c40d1bd2d5c43ad4526c9d`), `MediaForge.Studio.Setup.0.6.0.exe` (124,299,357 B, SHA-256 `61e75a4b8aa839f0e62edbbc9c8965c8b083b6276b1779c62bbb255c05acf6f6`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Tier 3 PASS (`27` files, `242/242` tests, `build`, `test:e2e`, `check:docs`, `website check:docs`, `npm audit --omit=dev` 0 vulns, `verify-release-assets.mjs` PASS) |
 
 ## GitHub and community operations
 
@@ -140,10 +142,16 @@
 
 ## Next actions
 
-1. Review and approve `docs/design/r16-v0.6.0-specification.md` (confirm AI provider scope, `safeStorage` credential handling, and Knowledge Center UX).
-2. Commit post-`v0.5.1` doc sync + `R16` spec (and decide whether to include the local `AGENTS.md` update) on a focused branch/PR, then begin `R16-A` (`Toolkit Knowledge Center Engine`).
+1. Complete `v0.6.0` Tier 3 verification, Windows packaging, PR merge, tag `v0.6.0`, and GitHub Release publication.
+2. After `v0.6.0`, prioritize deferred `R16-C` + `R16-D` (saved plan in `docs/design/r16c-v0.6.0-implementation-plan.md`) alongside additional pre-`v1.0.0` milestones.
 
 ## Handover log
+
+### 2026-12-30 — `v0.6.0` Release Preparation (`R16-A` + `R16-B` Offline Toolkit Knowledge Center)
+
+- **Outcome:** Committed `R16-A` (`a73fe92`) and `R16-B` (`83445ad`) cleanly (keeping `AGENTS.md` separate), saved the verbatim `R16-C` plan to `docs/design/r16c-v0.6.0-implementation-plan.md` as deferred, bumped `package.json` & `package-lock.json` to `0.6.0`, and updated `CHANGELOG.md`, `ROADMAP.md`, `README.md`, `PROGRESS.md`, and `docs/design/r16-v0.6.0-specification.md`.
+- **Scope note:** `v0.6.0` ships `R16-A` + `R16-B` only; `R16-C` + `R16-D` (optional AI backend & UI) are deferred together to a future pre-`v1.0.0` release.
+- **Verification:** `typecheck` PASS, `npm test` (`27` files, `242/242` tests) PASS, `build` PASS, `test:e2e` PASS, `check:docs` PASS, `website check:docs` PASS, `npm audit --omit=dev` (`0` vulns) PASS, `package:win` + `release:artifacts` + `verify-release-assets.mjs` PASS (`Setup`: `124,299,357` B SHA-256 `61e75a4b8aa839f0e62edbbc9c8965c8b083b6276b1779c62bbb255c05acf6f6`; Portable: `112,325,390` B SHA-256 `5d07f005eac7ac9d6953beffea9bd6d408801b40e8c40d1bd2d5c43ad4526c9d`).
 
 ### 2026-12-30 — Post-`v0.5.1` Sync & `R16` (`v0.6.0`) Design Specification
 
