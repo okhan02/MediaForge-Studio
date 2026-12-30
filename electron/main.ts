@@ -21,6 +21,9 @@ import type {
   FileDialogFilter,
   HistoryExportFormat,
   HistoryExportResult,
+  KnowledgeArticle,
+  KnowledgeArticleSummary,
+  KnowledgeSearchResult,
   OperationConfig,
   PresetExportResult,
   PresetImportResult,
@@ -83,6 +86,11 @@ import {
   saveWorkflow,
 } from './store/workflowStore';
 import { WatchFolderManager } from './ffmpeg/watchManager';
+import {
+  getKnowledgeArticle,
+  loadKnowledgeIndex,
+  searchKnowledge,
+} from './knowledge/toolkitIndex';
 import { validateLocalInputFile } from './security/pathSafety';
 import {
   MediaTokenRegistry,
@@ -113,6 +121,8 @@ import {
   validateSettingsPatch,
   validateWatchFolderId,
   validateWatchFolderRuleInput,
+  validateKnowledgeArticleId,
+  validateKnowledgeSearchQuery,
   validateWorkflowDefinition,
   validateWorkflowId,
   type SenderValidationOptions,
@@ -821,6 +831,26 @@ function registerIpcHandlers(): void {
     const validatedId = validateWatchFolderId(ruleId);
     return watchManager.scanRuleNow(validatedId);
   });
+
+  registerSecureHandler('knowledge:list', (): KnowledgeArticleSummary[] => {
+    return loadKnowledgeIndex();
+  });
+
+  registerSecureHandler(
+    'knowledge:get-article',
+    (_event, articleId: string): KnowledgeArticle => {
+      const validatedId = validateKnowledgeArticleId(articleId);
+      return getKnowledgeArticle(validatedId);
+    }
+  );
+
+  registerSecureHandler(
+    'knowledge:search',
+    (_event, query: string): KnowledgeSearchResult[] => {
+      const validatedQuery = validateKnowledgeSearchQuery(query);
+      return searchKnowledge(validatedQuery);
+    }
+  );
 }
 
 async function runE2eVerification(reportPath: string): Promise<void> {

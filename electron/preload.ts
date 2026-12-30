@@ -122,6 +122,14 @@ const api: MediaForgeApi = {
   scanWatchFolder: (ruleId: string) =>
     ipcRenderer.invoke('watch:scan-now', ruleId),
 
+  listKnowledgeArticles: () => ipcRenderer.invoke('knowledge:list'),
+
+  getKnowledgeArticle: (articleId: string) =>
+    ipcRenderer.invoke('knowledge:get-article', articleId),
+
+  searchKnowledge: (query: string) =>
+    ipcRenderer.invoke('knowledge:search', query),
+
   getPathForFile: (file: File): string => {
     try {
       const resolved = webUtils.getPathForFile(file);
