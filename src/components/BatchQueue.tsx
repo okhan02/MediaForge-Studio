@@ -32,6 +32,7 @@ import type {
   QueueJob,
 } from '../../shared/types';
 import { explainFfmpegError } from '../../shared/errorExplainer';
+import { getKnowledgeArticleIdForError } from '../../shared/knowledge';
 import { formatBytes, formatDuration, QuickStartStrip } from './MediaInspector';
 
 export interface BatchQueueProps {
@@ -52,6 +53,7 @@ export interface BatchQueueProps {
   onExportHistory: (format: HistoryExportFormat) => Promise<HistoryExportResult>;
   onOpenInspector?: () => void;
   onOpenRecipes?: () => void;
+  onOpenKnowledgeArticle?: (articleId: string) => void;
 }
 
 function statusBadgeClass(status: JobStatus | HistoryJobStatus): string {
@@ -160,10 +162,12 @@ function ErrorExplanationCard({
   errorMessage,
   stderrTail,
   testIdPrefix,
+  onOpenKnowledgeArticle,
 }: {
   errorMessage?: string;
   stderrTail?: string[];
   testIdPrefix: string;
+  onOpenKnowledgeArticle?: (articleId: string) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
   const info = explainFfmpegError(errorMessage, stderrTail);
@@ -208,6 +212,19 @@ function ErrorExplanationCard({
               ))}
             </ul>
           )}
+          {onOpenKnowledgeArticle && (
+            <div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => onOpenKnowledgeArticle(getKnowledgeArticleIdForError(info.code))}
+                data-testid={`${testIdPrefix}-error-guide-btn`}
+              >
+                <HelpCircle size={12} />
+                Open Troubleshooting Guide
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -232,6 +249,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
   onExportHistory,
   onOpenInspector,
   onOpenRecipes,
+  onOpenKnowledgeArticle,
 }) => {
   const [activeView, setActiveView] = useState<'queue' | 'history'>('queue');
   const [expandedLogs, setExpandedLogs] = useState<Record<string, boolean>>({});
@@ -815,6 +833,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                           errorMessage={job.error}
                           stderrTail={job.logs.slice(-50)}
                           testIdPrefix={`job-${job.id}`}
+                          onOpenKnowledgeArticle={onOpenKnowledgeArticle}
                         />
                       )}
 
@@ -1116,6 +1135,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                       <ErrorExplanationCard
                         errorMessage={entry.errorMessage}
                         testIdPrefix={`history-${entry.id}`}
+                        onOpenKnowledgeArticle={onOpenKnowledgeArticle}
                       />
                     )}
                 </article>

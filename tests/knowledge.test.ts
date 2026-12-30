@@ -7,6 +7,7 @@ import {
   extractArticleMetadata,
   getKnowledgeArticleIdForError,
   getKnowledgeArticleIdForSection,
+  parseInlineMarkdown,
   parseMarkdownToBlocks,
   searchKnowledgeIndex,
 } from '../shared/knowledge';
@@ -169,5 +170,22 @@ describe('R16-A Toolkit Knowledge Center Engine', () => {
     expect(validateKnowledgeSearchQuery(undefined)).toBe('');
     expect(validateKnowledgeSearchQuery('  hevc  ')).toBe('hevc');
     expect(() => validateKnowledgeSearchQuery('a'.repeat(201))).toThrow();
+  });
+
+  it('tokenizes inline markdown safely and keeps raw HTML and javascript links inert', () => {
+    const tokens = parseInlineMarkdown(
+      'Use **safe** mode with `-n`, never <script>alert(1)</script> or [bad](javascript:alert(1)).'
+    );
+    expect(tokens).toEqual([
+      { type: 'text', text: 'Use ' },
+      { type: 'strong', text: 'safe' },
+      { type: 'text', text: ' mode with ' },
+      { type: 'code', text: '-n' },
+      {
+        type: 'text',
+        text: ', never <script>alert(1)</script> or [bad](javascript:alert(1)).',
+      },
+    ]);
+    expect(parseInlineMarkdown('')).toEqual([]);
   });
 });

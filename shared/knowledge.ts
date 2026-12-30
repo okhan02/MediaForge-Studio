@@ -323,3 +323,41 @@ export function searchKnowledgeIndex(
   results.sort((a, b) => b.score - a.score || a.article.title.localeCompare(b.article.title));
   return results;
 }
+
+export type InlineMarkdownToken =
+  | { type: 'text'; text: string }
+  | { type: 'strong'; text: string }
+  | { type: 'code'; text: string };
+
+/**
+ * Pure, zero-HTML inline Markdown tokenizer supporting `` `code` `` and `**bold**`.
+ * Raw HTML tags and `javascript:` links remain inert plain-text tokens.
+ */
+export function parseInlineMarkdown(text: string): InlineMarkdownToken[] {
+  if (!text) return [];
+  const tokens: InlineMarkdownToken[] = [];
+  const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ type: 'text', text: text.slice(lastIndex, match.index) });
+    }
+    const raw = match[0];
+    if (raw.startsWith('`') && raw.endsWith('`')) {
+      tokens.push({ type: 'code', text: raw.slice(1, -1) });
+    } else if (raw.startsWith('**') && raw.endsWith('**')) {
+      tokens.push({ type: 'strong', text: raw.slice(2, -2) });
+    } else {
+      tokens.push({ type: 'text', text: raw });
+    }
+    lastIndex = match.index + raw.length;
+  }
+
+  if (lastIndex < text.length) {
+    tokens.push({ type: 'text', text: text.slice(lastIndex) });
+  }
+
+  return tokens;
+}
