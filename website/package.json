@@ -20,10 +20,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.34.3",
-    "astro": "^5.7.10",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.8",
     "motion": "15.0.1",
-    "sharp": "^0.34.2"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "typescript": "^5.8.2"
