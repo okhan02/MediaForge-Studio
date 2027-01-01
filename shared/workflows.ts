@@ -219,6 +219,153 @@ export function validateWorkflowGraph(
   return { valid: true, errors: [], orderedNodeIds };
 }
 
+const NVENC_CODECS = new Set(['h264_nvenc', 'hevc_nvenc', 'av1_nvenc']);
+const QSV_CODECS = new Set(['h264_qsv', 'hevc_qsv', 'av1_qsv']);
+const AMF_CODECS = new Set(['h264_amf', 'hevc_amf', 'av1_amf']);
+const NVENC_PRESETS = new Set(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7']);
+const AMF_PRESETS = new Set(['speed', 'balanced', 'quality', 'high_quality']);
+const SOFTWARE_PRESETS = new Set([
+  'ultrafast',
+  'superfast',
+  'veryfast',
+  'faster',
+  'fast',
+  'medium',
+  'slow',
+  'slower',
+  'veryslow',
+]);
+
+function parseWorkflowTimestampToSec(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    const n = Number(trimmed);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  const hmsMatch = trimmed.match(/^(\d{1,3}):([0-5]\d):([0-5]\d(?:\.\d+)?)$/);
+  if (hmsMatch) {
+    return Number(hmsMatch[1]) * 3600 + Number(hmsMatch[2]) * 60 + Number(hmsMatch[3]);
+  }
+  const msMatch = trimmed.match(/^([0-5]?\d):([0-5]\d(?:\.\d+)?)$/);
+  if (msMatch) {
+    return Number(msMatch[1]) * 60 + Number(msMatch[2]);
+  }
+  return null;
+}
+
+function formatWorkflowSeconds(totalSec: number): string {
+  const rounded = Math.round(totalSec * 1000) / 1000;
+  const hrs = Math.floor(rounded / 3600);
+  const mins = Math.floor((rounded % 3600) / 60);
+  const secs = rounded - hrs * 3600 - mins * 60;
+  const wholeSecs = Math.floor(secs);
+  const fracMs = Math.round((secs - wholeSecs) * 1000);
+  const base = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(wholeSecs).padStart(2, '0')}`;
+  return fracMs > 0 ? `${base}.${String(fracMs).padStart(3, '0').replace(/0+$/, '')}` : base;
+}
+
+function floorEven(n: number): number {
+  const floored = Math.floor(n);
+  return floored - (floored % 2);
+}
+
+function computeCenteredAspectCrop(
+  aspect: string,
+  sourceWidth: number,
+  sourceHeight: number
+): { x: number; y: number; width: number; height: number } | null {
+  const ratios: Record<string, [number, number]> = {
+    '16:9': [16, 9],
+    '9:16': [9, 16],
+    '1:1': [1, 1],
+    '4:3': [4, 3],
+    '4:5': [4, 5],
+  };
+  const pair = ratios[aspect];
+  if (!pair) return null;
+
+  const safeW = Math.max(2, floorEven(sourceWidth));
+  const safeH = Math.max(2, floorEven(sourceHeight));
+  const targetRatio = pair[0] / pair[1];
+  const sourceRatio = safeW / safeH;
+
+  let width: number;
+  let height: number;
+  if (sourceRatio > targetRatio) {
+    height = safeH;
+    width = Math.max(2, Math.min(safeW, floorEven(height * targetRatio)));
+  } else {
+    width = safeW;
+    height = Math.max(2, Math.min(safeH, floorEven(width / targetRatio)));
+  }
+
+  const x = Math.max(0, floorEven((safeW - width) / 2));
+  const y = Math.max(0, floorEven((safeH - height) / 2));
+  return { x, y, width, height };
+}
+
+function normalizeVideoCodec(raw: string): VideoCodecOption {
+  const trimmed = raw.trim();
+  if (trimmed === 'libsvtav1') {
+    return 'libaom-av1';
+  }
+  return trimmed as VideoCodecOption;
+}
+
+function normalizeAudioCodec(raw: string): AudioCodecOption {
+  const trimmed = raw.trim();
+  if (trimmed === 'mp3') {
+    return 'libmp3lame';
+  }
+  return trimmed as AudioCodecOption;
+}
+
+function applyVideoEncodingParams(
+  config: OperationConfig,
+  params: Record<string, unknown>
+): void {
+  if (typeof params.videoCodec === 'string' && params.videoCodec.trim()) {
+    config.video.codec = normalizeVideoCodec(params.videoCodec);
+  }
+  const codec = config.video.codec;
+  const isHwCq = NVENC_CODECS.has(codec) || QSV_CODECS.has(codec) || AMF_CODECS.has(codec);
+
+  if (typeof params.cq === 'number' && Number.isFinite(params.cq)) {
+    config.video.cq = params.cq;
+  } else if (typeof params.crf === 'number' && Number.isFinite(params.crf)) {
+    if (isHwCq) {
+      config.video.cq = params.crf;
+    } else {
+      config.video.crf = params.crf;
+    }
+  }
+
+  if (typeof params.preset === 'string' && params.preset.trim()) {
+    const preset = params.preset.trim();
+    if (NVENC_CODECS.has(codec)) {
+      config.video.preset = NVENC_PRESETS.has(preset)
+        ? (preset as EncodingPreset)
+        : undefined;
+    } else if (AMF_CODECS.has(codec)) {
+      config.video.preset = AMF_PRESETS.has(preset)
+        ? (preset as EncodingPreset)
+        : undefined;
+    } else if (SOFTWARE_PRESETS.has(preset) || QSV_CODECS.has(codec)) {
+      config.video.preset = preset as EncodingPreset;
+    }
+  } else if (
+    (NVENC_CODECS.has(codec) &&
+      config.video.preset !== undefined &&
+      !NVENC_PRESETS.has(config.video.preset)) ||
+    (AMF_CODECS.has(codec) &&
+      config.video.preset !== undefined &&
+      !AMF_PRESETS.has(config.video.preset))
+  ) {
+    config.video.preset = undefined;
+  }
+}
+
 /**
  * Compiles a validated `WorkflowDefinition` DAG into an `OperationConfig`
  * (defaulting `overwrite` to `false` for `-n` protection).
@@ -256,50 +403,228 @@ export function compileWorkflowToConfig(
     const params = node.params ?? {};
 
     if (node.type === 'trim') {
+      const rawStart =
+        typeof params.start === 'string'
+          ? params.start
+          : typeof params.startTime === 'string'
+          ? params.startTime
+          : '';
+      const rawEnd =
+        typeof params.end === 'string'
+          ? params.end
+          : typeof params.endTime === 'string'
+          ? params.endTime
+          : '';
+      const rawDuration =
+        typeof params.duration === 'string'
+          ? params.duration
+          : typeof params.duration === 'number' && Number.isFinite(params.duration)
+          ? String(params.duration)
+          : '';
+
+      const start = rawStart.trim() || undefined;
+      let end = rawEnd.trim() || undefined;
+
+      if (!end && rawDuration.trim()) {
+        const durSec = parseWorkflowTimestampToSec(rawDuration);
+        if (durSec !== null && durSec > 0) {
+          const startSec = start ? parseWorkflowTimestampToSec(start) : 0;
+          if (startSec !== null) {
+            end = formatWorkflowSeconds(startSec + durSec);
+          }
+        }
+      }
+
+      const accurate =
+        typeof params.accurate === 'boolean'
+          ? params.accurate
+          : params.precise === true;
+      const hasBounds = Boolean(start || end);
+      const enabled =
+        params.enabled === false
+          ? false
+          : params.enabled === true
+          ? true
+          : hasBounds;
+
       config.trim = {
-        enabled: params.enabled !== false,
-        start: typeof params.start === 'string' ? params.start : undefined,
-        end: typeof params.end === 'string' ? params.end : undefined,
-        accurate: params.accurate === true,
+        enabled,
+        start,
+        end,
+        accurate,
       };
     } else if (node.type === 'transform') {
+      const rawRotate = params.rotate !== undefined ? params.rotate : params.rotation;
       const hasRotate =
-        params.rotate === 0 ||
-        params.rotate === 90 ||
-        params.rotate === 180 ||
-        params.rotate === 270;
+        rawRotate === 0 ||
+        rawRotate === 90 ||
+        rawRotate === 180 ||
+        rawRotate === 270;
       const cropObj =
         params.crop && typeof params.crop === 'object'
           ? (params.crop as Record<string, unknown>)
           : null;
+      const aspectCropStr =
+        typeof params.aspectCrop === 'string' &&
+        params.aspectCrop !== 'none' &&
+        params.aspectCrop !== 'free'
+          ? params.aspectCrop
+          : null;
       const flipH = params.flipHorizontal === true;
       const flipV = params.flipVertical === true;
-      const rotateVal: VideoRotation = hasRotate ? (params.rotate as VideoRotation) : 0;
+      const rotateVal: VideoRotation = hasRotate ? (rawRotate as VideoRotation) : 0;
 
-      if (hasRotate || flipH || flipV || cropObj) {
+      const hasVerifiedSourceDims =
+        typeof options.sourceMeta?.width === 'number' &&
+        Number.isFinite(options.sourceMeta.width) &&
+        options.sourceMeta.width > 0 &&
+        typeof options.sourceMeta?.height === 'number' &&
+        Number.isFinite(options.sourceMeta.height) &&
+        options.sourceMeta.height > 0;
+
+      const MIN_CROP_DIM = 2;
+      const MAX_CROP_DIM = 16384;
+      const isValidCropCoord = (v: unknown): v is number =>
+        typeof v === 'number' &&
+        Number.isFinite(v) &&
+        Number.isInteger(v) &&
+        v >= 0 &&
+        v <= MAX_CROP_DIM;
+      const isValidCropSize = (v: unknown): v is number =>
+        typeof v === 'number' &&
+        Number.isFinite(v) &&
+        Number.isInteger(v) &&
+        v >= MIN_CROP_DIM &&
+        v <= MAX_CROP_DIM;
+
+      const hasExplicitCropRect =
+        typeof cropObj?.width === 'number' &&
+        typeof cropObj?.height === 'number' &&
+        Number.isFinite(cropObj.width) &&
+        Number.isFinite(cropObj.height);
+      const cropAspectPreset =
+        typeof cropObj?.aspectPreset === 'string' && cropObj.aspectPreset !== 'free'
+          ? cropObj.aspectPreset
+          : aspectCropStr;
+      const cropEnabled = cropObj ? cropObj.enabled === true : Boolean(aspectCropStr);
+
+      if (hasRotate || flipH || flipV || cropObj || aspectCropStr) {
+        // When cropping is disabled, preserve valid integer fields if present, otherwise use
+        // schema-valid minimum placeholders (never emitted by FFmpeg when crop.enabled === false).
+        let cropX = isValidCropCoord(cropObj?.x) ? cropObj.x : 0;
+        let cropY = isValidCropCoord(cropObj?.y) ? cropObj.y : 0;
+        let cropW = isValidCropSize(cropObj?.width) ? cropObj.width : MIN_CROP_DIM;
+        let cropH = isValidCropSize(cropObj?.height) ? cropObj.height : MIN_CROP_DIM;
+
+        if (cropEnabled && !hasExplicitCropRect) {
+          if (!cropAspectPreset) {
+            return {
+              valid: false,
+              errors: [
+                `Transform node "${node.label}" enables cropping without explicit pixel dimensions or a valid aspect ratio preset.`,
+              ],
+              orderedNodeIds: [],
+            };
+          }
+          if (!hasVerifiedSourceDims) {
+            return {
+              valid: false,
+              errors: [
+                `Transform node "${node.label}" requires verified source video dimensions to compute a safe ${cropAspectPreset} crop. Inspect the source file first or specify explicit crop width and height.`,
+              ],
+              orderedNodeIds: [],
+            };
+          }
+          const rawW = options.sourceMeta!.width!;
+          const rawH = options.sourceMeta!.height!;
+          const effectiveW = rotateVal === 90 || rotateVal === 270 ? rawH : rawW;
+          const effectiveH = rotateVal === 90 || rotateVal === 270 ? rawW : rawH;
+          const computed = computeCenteredAspectCrop(cropAspectPreset, effectiveW, effectiveH);
+          if (
+            !computed ||
+            !isValidCropCoord(computed.x) ||
+            !isValidCropCoord(computed.y) ||
+            !isValidCropSize(computed.width) ||
+            !isValidCropSize(computed.height)
+          ) {
+            return {
+              valid: false,
+              errors: [
+                `Transform node "${node.label}" could not compute a safe crop for aspect preset "${cropAspectPreset}".`,
+              ],
+              orderedNodeIds: [],
+            };
+          }
+          cropX = computed.x;
+          cropY = computed.y;
+          cropW = computed.width;
+          cropH = computed.height;
+        } else if (cropEnabled && hasExplicitCropRect) {
+          const explicitX = cropObj?.x !== undefined ? cropObj.x : 0;
+          const explicitY = cropObj?.y !== undefined ? cropObj.y : 0;
+          const explicitW = cropObj?.width;
+          const explicitH = cropObj?.height;
+          if (
+            !isValidCropCoord(explicitX) ||
+            !isValidCropCoord(explicitY) ||
+            !isValidCropSize(explicitW) ||
+            !isValidCropSize(explicitH)
+          ) {
+            return {
+              valid: false,
+              errors: [
+                `Transform node "${node.label}" has invalid explicit crop coordinates or dimensions.`,
+              ],
+              orderedNodeIds: [],
+            };
+          }
+          cropX = explicitX;
+          cropY = explicitY;
+          cropW = explicitW;
+          cropH = explicitH;
+        }
+
+        const normalizedAspect: CropAspectPreset =
+          cropAspectPreset === '16:9' ||
+          cropAspectPreset === '9:16' ||
+          cropAspectPreset === '4:3' ||
+          cropAspectPreset === '1:1'
+            ? cropAspectPreset
+            : 'free';
+
         config.transform = {
           rotate: rotateVal,
           flipHorizontal: flipH,
           flipVertical: flipV,
           crop: {
-            enabled: cropObj?.enabled === true,
-            x: typeof cropObj?.x === 'number' ? cropObj.x : 0,
-            y: typeof cropObj?.y === 'number' ? cropObj.y : 0,
-            width: typeof cropObj?.width === 'number' ? cropObj.width : 640,
-            height: typeof cropObj?.height === 'number' ? cropObj.height : 360,
-            aspectPreset:
-              typeof cropObj?.aspectPreset === 'string'
-                ? (cropObj.aspectPreset as CropAspectPreset)
-                : 'free',
+            enabled: cropEnabled,
+            x: cropX,
+            y: cropY,
+            width: cropW,
+            height: cropH,
+            aspectPreset: normalizedAspect,
           },
         };
       }
 
-      if (typeof params.videoCodec === 'string') {
-        config.video.codec = params.videoCodec as VideoCodecOption;
-      }
       if (typeof params.resolution === 'string') {
-        config.video.resolution = params.resolution as ResolutionPreset;
+        if (params.resolution === 'source') {
+          config.video.resolution = 'original';
+        } else if (params.resolution === '1440p') {
+          config.video.resolution = 'custom';
+          config.video.customWidth =
+            typeof params.customWidth === 'number' ? params.customWidth : -2;
+          config.video.customHeight =
+            typeof params.customHeight === 'number' ? params.customHeight : 1440;
+        } else if (params.resolution === '360p') {
+          config.video.resolution = 'custom';
+          config.video.customWidth =
+            typeof params.customWidth === 'number' ? params.customWidth : -2;
+          config.video.customHeight =
+            typeof params.customHeight === 'number' ? params.customHeight : 360;
+        } else {
+          config.video.resolution = params.resolution as ResolutionPreset;
+        }
       }
       if (typeof params.customWidth === 'number') {
         config.video.customWidth = params.customWidth;
@@ -307,18 +632,13 @@ export function compileWorkflowToConfig(
       if (typeof params.customHeight === 'number') {
         config.video.customHeight = params.customHeight;
       }
-      if (typeof params.preset === 'string') {
-        config.video.preset = params.preset as EncodingPreset;
-      }
-      if (typeof params.crf === 'number') {
-        config.video.crf = params.crf;
-      }
       if (typeof params.speedFactor === 'number') {
         config.video.speedFactor = params.speedFactor;
       }
+      applyVideoEncodingParams(config, params);
     } else if (node.type === 'audio') {
-      if (typeof params.codec === 'string') {
-        config.audio.codec = params.codec as AudioCodecOption;
+      if (typeof params.codec === 'string' && params.codec.trim()) {
+        config.audio.codec = normalizeAudioCodec(params.codec);
       }
       if (typeof params.streamIndex === 'number') {
         config.audio.streamIndex = params.streamIndex;
@@ -326,8 +646,15 @@ export function compileWorkflowToConfig(
       if (typeof params.bitrateKbps === 'number') {
         config.audio.bitrateKbps = params.bitrateKbps;
       }
-      if (typeof params.volume === 'number') {
+      if (typeof params.volume === 'number' && Number.isFinite(params.volume)) {
         config.audio.volume = params.volume;
+      } else if (
+        typeof params.volumeDb === 'number' &&
+        Number.isFinite(params.volumeDb) &&
+        params.volumeDb !== 0
+      ) {
+        const linear = Math.pow(10, params.volumeDb / 20);
+        config.audio.volume = Math.min(5, Math.max(0, Number(linear.toFixed(3))));
       }
       if (typeof params.fadeInSec === 'number') {
         config.audio.fadeInSec = params.fadeInSec;
@@ -337,6 +664,8 @@ export function compileWorkflowToConfig(
       }
       if (typeof params.loudnorm === 'boolean') {
         config.audio.loudnorm = params.loudnorm;
+      } else if (typeof params.normalizeLoudness === 'boolean') {
+        config.audio.loudnorm = params.normalizeLoudness;
       }
       if (typeof params.speedFactor === 'number') {
         config.audio.speedFactor = params.speedFactor;
@@ -351,6 +680,7 @@ export function compileWorkflowToConfig(
       if (typeof params.mapAllStreams === 'boolean') {
         config.mapAllStreams = params.mapAllStreams;
       }
+      applyVideoEncodingParams(config, params);
       config.overwrite = params.overwrite === true;
     }
   }

@@ -254,6 +254,9 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
   const [activeView, setActiveView] = useState<'queue' | 'history'>('queue');
   const [expandedLogs, setExpandedLogs] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   const [historyNotice, setHistoryNotice] = useState<{
     kind: 'success' | 'error';
     message: string;
@@ -307,11 +310,28 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
     setExpandedLogs((prev) => ({ ...prev, [jobId]: !prev[jobId] }));
   };
 
-  const runBusy = async (fn: () => Promise<void>) => {
+  const runBusy = async (
+    fn: () => Promise<void>,
+    fallbackError = 'Queue action failed.',
+    target: 'queue' | 'history' = activeView
+  ) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
+    if (target === 'queue') {
+      setQueueError(null);
+    }
     try {
       await fn();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : fallbackError;
+      if (target === 'history') {
+        setHistoryNotice({ kind: 'error', message });
+      } else {
+        setQueueError(message);
+      }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -404,7 +424,7 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
               <button
                 type="button"
                 className="btn"
-                onClick={onClearFinished}
+                onClick={() => void runBusy(onClearFinished, 'Failed to clear finished jobs.', 'queue')}
                 disabled={busy || finishedCount === 0}
                 data-testid="queue-clear-finished-btn"
               >
@@ -436,21 +456,50 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                 Export Text
               </button>
 
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  void runBusy(async () => {
-                    setHistoryNotice(null);
-                    await onClearHistory();
-                  })
-                }
-                disabled={busy || historyEntries.length === 0}
-                data-testid="history-clear-btn"
-              >
-                <Trash2 size={15} />
-                Clear History
-              </button>
+              {confirmClearHistory ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() =>
+                      void runBusy(
+                        async () => {
+                          setHistoryNotice(null);
+                          await onClearHistory();
+                          setConfirmClearHistory(false);
+                        },
+                        'Failed to clear processing history.',
+                        'history'
+                      )
+                    }
+                    disabled={busy || historyEntries.length === 0}
+                    data-testid="history-clear-confirm-btn"
+                  >
+                    <Trash2 size={15} />
+                    Confirm Clear History
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setConfirmClearHistory(false)}
+                    disabled={busy}
+                    data-testid="history-clear-cancel-btn"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setConfirmClearHistory(true)}
+                  disabled={busy || historyEntries.length === 0}
+                  data-testid="history-clear-btn"
+                >
+                  <Trash2 size={15} />
+                  Clear History
+                </button>
+              )}
             </>
           )}
         </div>
@@ -467,7 +516,10 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
           aria-controls="queue-panel-queue"
           tabIndex={activeView === 'queue' ? 0 : -1}
           className={`filter-tab ${activeView === 'queue' ? 'active' : ''}`}
-          onClick={() => setActiveView('queue')}
+          onClick={() => {
+            setConfirmClearHistory(false);
+            setActiveView('queue');
+          }}
           onKeyDown={(e) => handleSubTabKeyDown(e, 'queue')}
           data-testid="queue-subtab-queue"
         >
@@ -482,7 +534,10 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
           aria-controls="queue-panel-history"
           tabIndex={activeView === 'history' ? 0 : -1}
           className={`filter-tab ${activeView === 'history' ? 'active' : ''}`}
-          onClick={() => setActiveView('history')}
+          onClick={() => {
+            setConfirmClearHistory(false);
+            setActiveView('history');
+          }}
           onKeyDown={(e) => handleSubTabKeyDown(e, 'history')}
           data-testid="queue-subtab-history"
         >
@@ -508,6 +563,23 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
           id="queue-panel-queue"
           aria-labelledby="queue-subtab-queue"
         >
+          {queueError && (
+            <div className="alert alert-danger" role="alert" data-testid="queue-action-error">
+              <div className="alert-content">
+                <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{queueError}</span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setQueueError(null)}
+                aria-label="Dismiss queue error"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {(interruptedCount > 0 || (hasRecoveredQueue && queuedCount > 0)) && (
             <div className="alert alert-warning" role="status" data-testid="queue-recovery-banner">
               <div className="alert-content">
@@ -721,7 +793,14 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                           <button
                             type="button"
                             className="btn btn-sm btn-danger"
-                            onClick={() => onCancelJob(job.id)}
+                            onClick={() =>
+                              void runBusy(
+                                () => onCancelJob(job.id),
+                                'Failed to cancel job.',
+                                'queue'
+                              )
+                            }
+                            disabled={busy}
                             data-testid={`job-cancel-${job.id}`}
                           >
                             <XCircle size={13} />
@@ -733,7 +812,14 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                           <button
                             type="button"
                             className="btn btn-sm"
-                            onClick={() => onOpenPathInFolder(job.outputPath)}
+                            onClick={() =>
+                              void runBusy(
+                                () => onOpenPathInFolder(job.outputPath),
+                                'Failed to open output folder.',
+                                'queue'
+                              )
+                            }
+                            disabled={busy}
                             data-testid={`job-open-folder-${job.id}`}
                           >
                             <FolderOpen size={13} />
@@ -756,7 +842,14 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                           <button
                             type="button"
                             className="btn btn-sm"
-                            onClick={() => onRemoveJob(job.id)}
+                            onClick={() =>
+                              void runBusy(
+                                () => onRemoveJob(job.id),
+                                'Failed to remove job.',
+                                'queue'
+                              )
+                            }
+                            disabled={busy}
                             data-testid={`job-remove-${job.id}`}
                             title="Remove job"
                             aria-label={`Remove ${job.label}`}
@@ -1064,7 +1157,14 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                         <button
                           type="button"
                           className="btn btn-sm"
-                          onClick={() => onOpenPathInFolder(entry.outputPath)}
+                          onClick={() =>
+                            void runBusy(
+                              () => onOpenPathInFolder(entry.outputPath),
+                              'Failed to open output folder.',
+                              'history'
+                            )
+                          }
+                          disabled={busy}
                           data-testid={`history-open-folder-${entry.id}`}
                         >
                           <FolderOpen size={13} />
@@ -1074,7 +1174,13 @@ export const BatchQueue: React.FC<BatchQueueProps> = ({
                       <button
                         type="button"
                         className="btn btn-sm"
-                        onClick={() => void runBusy(() => onRemoveHistoryEntry(entry.id))}
+                        onClick={() =>
+                          void runBusy(
+                            () => onRemoveHistoryEntry(entry.id),
+                            'Failed to remove history entry.',
+                            'history'
+                          )
+                        }
                         disabled={busy}
                         data-testid={`history-remove-${entry.id}`}
                         title="Remove history entry"

@@ -20,7 +20,7 @@
 - **R15 — `v0.5.0` Node-Based Visual Workflows & Watch Folders (Published 2026-12-07, PR #29 `c815948`):** Implemented `R15-A` (`shared/workflows.ts` DAG validator & compiler with `-n` default), `R15-B/C` (`WorkflowEditor.tsx` SVG canvas & atomic `workflowStore.ts` import/export), `R15-D` (`WatchFolderManager` with `validateWatchFolderPaths` loop prevention, `stabilityMs` debounce, and `autoStart: false` default), and `R15-E` (`v0.5.0` GitHub Release with `MediaForge.Studio.Setup.0.5.0.exe`, `MediaForge.Studio.0.5.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`).
 - **U1–U5 — UI/UX Polish & Visual Editing Workspace (Verified 2026-12-07):** Completed `U1` (CSS palette tokens, WCAG `:focus-visible` rings, and `tabular-nums`), `U2` (slim Edit Tool Strip, 2-lane thumbnail + waveform timeline with playhead, accessible `OperationBuilder` `tablist`/`tabpanel` + numeric steppers + pinned action footer), `U3` (workflow node category headers/pills, collapse toggle, wire hover validation, inline `+` edge insert, and filter node `bypass` with `ipcValidator` & `compileWorkflowToConfig` support), `U4` (compact 16:9 Queue cards with semantic status pills and 3-column Quick-Start empty states), and `U5` (full verification & roadmap sync).
 - **`v0.5.1` — UI/UX Polish & Minecraft Night/Day Pixel Theme (Published 2026-12-08, PR #32 `e4ea8db`; Website Sync PR #33 `1219898` & PR #34 `a08dc0e`):** Built on `U1–U5` with blocky `0px`-radius pixel bevels, hard-offset shadows, dual Night (`[data-theme="dark"]`) and Day (`[data-theme="light"]`) themes, accessible Day/Night header toggle (`mediaforge-theme`), theme-aware `WorkflowEditor`/`BatchQueue`/`MediaInspector`/`MediaPreviewPlayer`, updated `v0.5.1` screenshots & demo in `README.md`, published `v0.5.1` GitHub Release assets (`MediaForge.Studio.Setup.0.5.1.exe`, `MediaForge.Studio.0.5.1.exe`, `SHA256SUMS.txt`, `sbom.cdx.json`), and deployed GitHub Pages website.
-- **`v0.6.0` — Offline Toolkit Knowledge Center (Published 2026-12-30, `R16-A` + `R16-B`):** Added read-only offline Toolkit Knowledge Center engine (`shared/knowledge.ts`, `electron/knowledge/toolkitIndex.ts`, `knowledge:{list,get-article,search}` IPC, `pathSafety.ts` confinement across 26 allowlisted `toolkit/` Markdown guides), pure React `SafeMarkdownView.tsx` (zero `dangerouslySetInnerHTML`), `KnowledgeCenter.tsx` (`Knowledge` tab `Ctrl+6`, `/` offline search), and contextual help links from Queue errors, Operation Builder, and Media Inspector. Optional AI backend & UI (`R16-C` + `R16-D`) are deferred together to a future pre-`v1.0.0` release (`docs/design/r16c-v0.6.0-implementation-plan.md`).
+- **`v0.6.0` — Offline Toolkit Knowledge Center (Published 2026-12-30, PR #43 `d66fb44`, tag `v0.6.0`):** Added read-only offline Toolkit Knowledge Center engine (`shared/knowledge.ts`, `electron/knowledge/toolkitIndex.ts`, `knowledge:{list,get-article,search}` IPC, `pathSafety.ts` confinement across 26 allowlisted `toolkit/` Markdown guides), pure React `SafeMarkdownView.tsx` (zero `dangerouslySetInnerHTML`), `KnowledgeCenter.tsx` (`Knowledge` tab `Ctrl+6`, `/` offline search), and contextual help links from Queue errors, Operation Builder, and Media Inspector. Published GitHub Release assets: `MediaForge.Studio.Setup.0.6.0.exe`, `MediaForge.Studio.0.6.0.exe`, `SHA256SUMS.txt`, and `sbom.cdx.json`. Optional AI backend & UI (`R16-C` + `R16-D`) remain deferred together without a release assignment (`docs/design/r16c-v0.6.0-implementation-plan.md`).
 
 ---
 
@@ -39,24 +39,44 @@
 | **`v0.4.0`** | Performance optimization, synthetic encoder benchmarking, SSIM/PSNR/VMAF quality analysis, and controlled parallel encoding (`R14-A`..`R14-D`) | **Released (`v0.4.0`, 2026-12-06)** |
 | **`v0.5.0`** | Node-based visual FFmpeg workflow engine & watch folders (`R15-A`..`R15-E`) | **Released (`v0.5.0`, 2026-12-07)** |
 | **`v0.5.1`** | `U1–U5` UI/UX polish, Minecraft-inspired Night/Day pixel UI, Day/Night header toggle, workflow node bypass & inline `+` insert, compact queue cards & Quick-Start strip, `v0.5.1` visual docs | **Released (`v0.5.1`, 2026-12-08)** |
-| **`v0.6.0`** | Offline Toolkit Knowledge Center (`R16-A` engine + `R16-B` `SafeMarkdownView` UI & contextual deep-links) | **Released (`v0.6.0`, 2026-12-30)** |
-| **Future Releases (Pre-`v1.0.0`)** | Deferred `R16-C` + `R16-D` optional AI backend/UI and additional pre-1.0 milestones | **Next Planned** |
-| **`v1.0.0`** | Mature production-ready release | Planned |
+| **`v0.6.0`** | Offline Toolkit Knowledge Center (`R16-A` engine + `R16-B` `SafeMarkdownView` UI & contextual deep-links) | **Released (`v0.6.0`, PR #43 `d66fb44`, 2026-12-30)** |
+| **`v0.7.0` (`R17`)** | **Usability & Reliability** (`R17-A`–`R17-E`; see [R17 Specification](docs/design/r17-v0.7.0-specification.md)) | **In Progress (`R17-A` Active)** |
+| **`v0.8.0` (`R18`)** | **Onboarding, Knowledge & Brand Identity** (`R18-A` FFmpeg Installation & Environment Assistant, `R18-B` Professional Knowledge Center Redesign, `R18-C` Official Brand Identity, `R18-D` Repository Presentation Overhaul, `R18-E` Website Redesign, `R18-F` Audit, Maintenance & Release) | Planned |
+| **`v0.9.0` (`R19`)** | **Production Readiness** (`R19-A` Feature completeness & reliability audit, `R19-B` Security, privacy, dependencies & supply-chain review, `R19-C` Performance, resources & error recovery, `R19-D` Real-world usability, accessibility & compatibility testing, `R19-E` Release candidate verification, maintenance & publication) | Planned |
+| **`v1.0.0`** | **First Production Release** (scope to be finalized) | Planned |
+| **Deferred (`R16-C` + `R16-D`)** | Optional AI backend & credential security (`R16-C`) + optional AI assistant UI & settings (`R16-D`) — retained together without release assignment | **Deferred** |
 
 ---
 
-## Active Milestone: Post-`v0.6.0` Planning — Future Pre-`v1.0.0` Releases (`R16-C` + `R16-D` Deferred)
+## Active Milestone: `v0.7.0` (`R17`) — Usability & Reliability
 
-**Goal:** Build on the published `v0.6.0` baseline (Offline Toolkit Knowledge Center: `R16-A` + `R16-B`). Optional AI backend & UI (`R16-C` + `R16-D`) are deferred together to a future release before `v1.0.0`.
+**Goal:** Harden everyday desktop usability, contrast, responsive layout, toolchain clarity, and functional reliability on top of published `v0.6.0` (`d66fb44`, PR #43). Formal approved specification and owner design decisions (2027-01-01): [docs/design/r17-v0.7.0-specification.md](docs/design/r17-v0.7.0-specification.md).
 
-1. **Published Baseline (`v0.6.0`, 2026-12-30):** Offline Toolkit Knowledge Center (`26` allowlisted `toolkit/` Markdown guides, confined `pathSafety.ts` loader, safe React JSX renderer with zero `dangerouslySetInnerHTML`, `Knowledge` tab `Ctrl+6`, contextual help links), plus all `v0.5.1` Night/Day Minecraft pixel UI, visual workflows, watch folders, benchmarking, quality analysis, and parallel encoding features.
-2. **Deferred to Future Pre-`v1.0.0` Release (`R16-C` + `R16-D`):** Optional AI backend (`safeStorage` credentials, SSRF-guarded local/cloud providers, prompt sanitization, zero-trust structured output validation) and Settings/Assistant UI. The saved `R16-C` plan is stored verbatim in `docs/design/r16c-v0.6.0-implementation-plan.md`.
+1. **`R17-A` — Functional Reliability, Contrast, Layout & Toolchain Status *(Active Implementation Subpart)*:** Interactive control audit (`A1`), shared renderer clipboard utility (`A2`), interface consistency (`A3`), WCAG AA Day/Night theme contrast (`>= 4.5:1` normal / `>= 3:1` large & UI) retaining pixel-inspired design (`A4`), responsive desktop layout `1024x680`–`1920x1080` @ `100–150%` (`A5`), FFmpeg Toolchain Status Panel distinguishing detected vs. benchmarked usability (`A6`), Quality Check reliability including infinite PSNR on identical videos (`A7`), Settings & Binary Paths draft/Cancel isolation (`A8`), and functional feedback/error states (`A9`).
+2. **`R17-B` — Terminology, Offline Glossary & Progressive Disclosure *(Planned)*:** Beginner-friendly terminology, offline glossary, and progressive disclosure (no Simple/Advanced mode).
+3. **`R17-C` — Preview & Operation Builder Refinement *(Planned)*:** `MediaPreviewPlayer` fullscreen and audio-only support, grouped collapsible Operation Builder settings, hide/restore configuration panel without losing state, and expandable FFmpeg commands & explanations.
+4. **`R17-D` — Workflow Editor & Watch Folders Clarity/Safety *(Planned)*:** Incremental refinements to the existing `WorkflowEditor` and clearer, loop-safe Watch Folders with auto-execution off by default.
+5. **`R17-E` — Integrated Audit, Maintenance & `v0.7.0` Release *(Planned)*:** 11-area impact review, Tier 3 verification, GitHub Actions Windows artifacts, `SHA256SUMS.txt` + Electron-inclusive `sbom.cdx.json` parity, and fresh-subagent critique.
 
 ---
 
-## Long-Term Releases (`v0.3.0`–`v1.0.0`)
+## Upcoming Releases (`v0.8.0`–`v1.0.0`) & Deferred Work
 
-- **Later Milestones (`v0.3.0`–`v1.0.0`):** Progress through visual timelines and editing (`v0.3.0`), parallel encoding and performance optimization (`v0.4.0`), node-based workflows and watch folders (`v0.5.0`), toolkit knowledge center (`v0.6.0`), deferred optional AI integrations (future pre-`v1.0.0` release), and a mature `v1.0.0` release.
+- **`v0.8.0` (`R18`) — Onboarding, Knowledge & Brand Identity *(Planned)*:**
+  - `R18-A`: FFmpeg Installation & Environment Assistant
+  - `R18-B`: Professional Knowledge Center Redesign
+  - `R18-C`: Official Brand Identity
+  - `R18-D`: Repository Presentation Overhaul
+  - `R18-E`: Website Redesign
+  - `R18-F`: Audit, Maintenance & Release
+- **`v0.9.0` (`R19`) — Production Readiness *(Planned)*:**
+  - `R19-A`: Feature completeness & reliability audit
+  - `R19-B`: Security, privacy, dependencies & supply-chain review
+  - `R19-C`: Performance, resources & error recovery
+  - `R19-D`: Real-world usability, accessibility & compatibility testing
+  - `R19-E`: Release candidate verification, maintenance & publication
+- **`v1.0.0` — First Production Release *(To Be Finalized)*:** Final scope and launch checklist to be determined after `v0.9.0`.
+- **Deferred (`R16-C` + `R16-D`, Unassigned):** Optional AI backend & credential security (`R16-C`, saved plan in [docs/design/r16c-v0.6.0-implementation-plan.md](docs/design/r16c-v0.6.0-implementation-plan.md)) and optional AI assistant UI/settings (`R16-D`) remain deferred together with no assigned release.
 
 ---
 

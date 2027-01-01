@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   FileVideo,
   Upload,
@@ -9,6 +9,7 @@ import {
   Volume2,
   Subtitles,
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Terminal,
   Loader2,
@@ -20,6 +21,7 @@ import {
   Sparkles,
   Tag,
   Bookmark,
+  X,
 } from 'lucide-react';
 import type {
   HdrInfo,
@@ -33,6 +35,7 @@ import {
   formatMediaProbeTextReport,
 } from '../../shared/mediaReport';
 import { getKnowledgeArticleIdForSection } from '../../shared/knowledge';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 export interface MediaInspectorProps {
   probeResult: MediaProbeResult | null;
@@ -241,21 +244,6 @@ function getDispositionLabels(dispositions?: StreamDispositions): string[] {
   return labels;
 }
 
-async function copyTextToClipboard(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-  }
-}
-
 function triggerDownload(filename: string, content: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -286,11 +274,23 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
 }) => {
   const [localDragActive, setLocalDragActive] = useState(false);
   const [selectedStreamIndex, setSelectedStreamIndex] = useState<number | null>(null);
-  const [copiedInfo, setCopiedInfo] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const [manualCopyText, setManualCopyText] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const fallbackTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [previewState, setPreviewState] = useState<{
     status: 'idle' | 'launching' | 'launched' | 'error';
     message?: string;
   }>({ status: 'idle' });
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (probeResult && probeResult.streams.length > 0) {
@@ -298,6 +298,13 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
     } else {
       setSelectedStreamIndex(null);
     }
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setCopyStatus('idle');
+    setCopyError(null);
+    setManualCopyText(null);
   }, [probeResult]);
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -331,10 +338,25 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
 
   const handleCopyMediaInfo = async () => {
     if (!probeResult) return;
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
     const text = formatMediaProbeTextReport(probeResult);
-    await copyTextToClipboard(text);
-    setCopiedInfo(true);
-    setTimeout(() => setCopiedInfo(false), 1800);
+    const result = await copyTextToClipboard(text);
+    if (result.ok) {
+      setCopyStatus('copied');
+      setCopyError(null);
+      setManualCopyText(null);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus('idle');
+        copyTimerRef.current = null;
+      }, 1800);
+    } else {
+      setCopyStatus('failed');
+      setCopyError(result.error || 'Clipboard copy was blocked.');
+      setManualCopyText(text);
+    }
   };
 
   const handleExportJson = () => {
@@ -413,8 +435,18 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                 onClick={() => void handleCopyMediaInfo()}
                 data-testid="btn-copy-media-info"
               >
-                {copiedInfo ? <Check size={15} style={{ color: 'var(--success)' }} /> : <Copy size={15} />}
-                {copiedInfo ? 'Copied Info' : 'Copy Info'}
+                {copyStatus === 'copied' ? (
+                  <Check size={15} style={{ color: 'var(--success)' }} />
+                ) : copyStatus === 'failed' ? (
+                  <AlertTriangle size={15} style={{ color: 'var(--warning)' }} />
+                ) : (
+                  <Copy size={15} />
+                )}
+                {copyStatus === 'copied'
+                  ? 'Copied Info'
+                  : copyStatus === 'failed'
+                  ? 'Copy Failed'
+                  : 'Copy Info'}
               </button>
               <button
                 type="button"
@@ -480,6 +512,60 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
           <div className="alert-content">
             <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>{previewState.message}</span>
+          </div>
+        </div>
+      )}
+
+      {copyStatus === 'failed' && manualCopyText && (
+        <div
+          className="alert alert-warning clipboard-fallback-box"
+          role="alert"
+          data-testid="inspector-copy-fallback"
+        >
+          <div className="clipboard-fallback-body">
+            <div className="alert-content">
+              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                <strong>Automatic copy failed:</strong> {copyError} Select the media report below
+                and press <kbd>Ctrl+C</kbd>.
+              </span>
+            </div>
+            <div className="clipboard-fallback-row">
+              <textarea
+                ref={fallbackTextareaRef}
+                readOnly
+                rows={4}
+                className="input mono clipboard-fallback-textarea"
+                aria-label="Manual copy media info report"
+                value={manualCopyText}
+                onFocus={(e) => e.currentTarget.select()}
+                data-testid="inspector-copy-fallback-textarea"
+              />
+              <div className="clipboard-fallback-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    fallbackTextareaRef.current?.focus();
+                    fallbackTextareaRef.current?.select();
+                  }}
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label="Dismiss copy fallback"
+                  onClick={() => {
+                    setCopyStatus('idle');
+                    setCopyError(null);
+                    setManualCopyText(null);
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

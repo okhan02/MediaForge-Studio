@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type {
   AppSettings,
+  BenchmarkEncodersResult,
   BuiltCommand,
   CustomPreset,
   FfmpegEnvironment,
@@ -115,6 +116,120 @@ function fileNameBase(filePath: string): string {
   return parts[parts.length - 1] || filePath;
 }
 
+type HwVendorKey = 'nvenc' | 'qsv' | 'amf';
+type HwIndicatorState =
+  | 'unknown'
+  | 'not-detected'
+  | 'detected-untested'
+  | 'verified'
+  | 'unavailable';
+
+interface HwIndicatorView {
+  vendor: HwVendorKey;
+  label: string;
+  state: HwIndicatorState;
+  badgeText: string;
+  tooltip: string;
+  className: string;
+  style?: React.CSSProperties;
+}
+
+const HW_VENDORS: ReadonlyArray<{ key: HwVendorKey; label: string }> = [
+  { key: 'nvenc', label: 'NVENC' },
+  { key: 'qsv', label: 'QSV' },
+  { key: 'amf', label: 'AMF' },
+];
+
+function computeHwIndicator(
+  vendor: HwVendorKey,
+  label: string,
+  environment: FfmpegEnvironment | null,
+  benchmark: BenchmarkEncodersResult | null
+): HwIndicatorView {
+  if (!environment) {
+    return {
+      vendor,
+      label,
+      state: 'unknown',
+      badgeText: `${label} ?`,
+      tooltip: `${label}: Checking FFmpeg toolchain…`,
+      className: 'hw-pill',
+    };
+  }
+
+  const detectedInBuild = Boolean(environment.hardwareEncoders[vendor]);
+  if (!detectedInBuild) {
+    return {
+      vendor,
+      label,
+      state: 'not-detected',
+      badgeText: `${label} · None`,
+      tooltip: `${label}: Not compiled into this FFmpeg build.`,
+      className: 'hw-pill',
+    };
+  }
+
+  const suffix = `_${vendor}`;
+  const vendorBenchmarks = benchmark
+    ? benchmark.results.filter((r) => r.encoder.endsWith(suffix))
+    : [];
+
+  if (vendorBenchmarks.length > 0) {
+    const usableRows = vendorBenchmarks.filter((r) => r.usable);
+    if (usableRows.length > 0) {
+      const summary = usableRows
+        .map((r) => `${r.encoder}${r.fps !== undefined ? ` ${r.fps} fps` : ''}`)
+        .join(', ');
+      return {
+        vendor,
+        label,
+        state: 'verified',
+        badgeText: `${label} ✓`,
+        tooltip: `${label}: Benchmarked & confirmed usable (${summary}).`,
+        className: 'hw-pill available',
+      };
+    }
+    const reason = vendorBenchmarks[0]?.errorReason ?? 'Encoder initialization failed.';
+    return {
+      vendor,
+      label,
+      state: 'unavailable',
+      badgeText: `${label} ✕`,
+      tooltip: `${label}: Listed in FFmpeg but unavailable on this hardware (${reason}).`,
+      className: 'hw-pill',
+      style: {
+        color: 'var(--badge-danger-text)',
+        borderColor: 'var(--badge-danger-dark)',
+        backgroundColor: 'var(--badge-danger-bg)',
+      },
+    };
+  }
+
+  return {
+    vendor,
+    label,
+    state: 'detected-untested',
+    badgeText: `${label} · Listed`,
+    tooltip: `${label}: Listed in FFmpeg build (untested — run Encoder Benchmark in Settings to verify hardware usability).`,
+    className: 'hw-pill',
+    style: {
+      color: 'var(--text-secondary)',
+      borderColor: 'var(--border-control)',
+      backgroundColor: 'var(--bg-elevated)',
+    },
+  };
+}
+
+function getToolchainSummaryStatus(environment: FfmpegEnvironment | null): string {
+  if (!environment) return 'Checking…';
+  const bins = [environment.ffmpeg, environment.ffprobe, environment.ffplay];
+  const availableCount = bins.filter((b) => b.available).length;
+  if (availableCount === 0) return 'Missing';
+  if (availableCount < bins.length) return 'Partial';
+  const hasFallback = bins.some((b) => Boolean(b.error));
+  return hasFallback ? 'Fallback' : 'Ready';
+}
+
 export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
@@ -126,6 +241,10 @@ export function App() {
   });
   const [activeTab, setActiveTab] = useState<AppTab>('inspector');
   const [environment, setEnvironment] = useState<FfmpegEnvironment | null>(null);
+  const [benchmarkState, setBenchmarkState] = useState<{
+    ffmpegPath: string;
+    result: BenchmarkEncodersResult;
+  } | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [probeResult, setProbeResult] = useState<MediaProbeResult | null>(null);
   const [operationConfig, setOperationConfig] = useState<OperationConfig>(() =>
@@ -138,6 +257,8 @@ export function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isQualityOpen, setIsQualityOpen] = useState(false);
   const [isProbing, setIsProbing] = useState(false);
+  const [isSubmittingJob, setIsSubmittingJob] = useState(false);
+  const [executionError, setExecutionError] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
@@ -147,6 +268,7 @@ export function App() {
 
   const dragCounterRef = useRef(0);
   const buildSeqRef = useRef(0);
+  const submittingJobRef = useRef(false);
   const tabRefs = useRef<Record<AppTab, HTMLButtonElement | null>>({
     inspector: null,
     recipes: null,
@@ -491,26 +613,55 @@ export function App() {
     return recipe ? `${recipe.title} — ${base}` : base;
   };
 
+  const sanitizeExecutionError = (err: unknown, fallback: string): string => {
+    const raw = err instanceof Error ? err.message : String(err ?? '');
+    const clean = raw
+      .replace(/^Error invoking remote method '[^']+':\s*(?:[A-Za-z]*Error:\s*)?/i, '')
+      .split(/\r?\n/)[0]
+      ?.trim();
+    return clean || fallback;
+  };
+
   const handleAddToQueue = async () => {
-    if (!builtCommand?.valid) return;
-    await window.mediaforge.enqueueJobs([
-      {
-        label: buildJobLabel(operationConfig),
-        config: operationConfig,
-      },
-    ]);
+    if (!builtCommand?.valid || submittingJobRef.current) return;
+    submittingJobRef.current = true;
+    setIsSubmittingJob(true);
+    setExecutionError(null);
+    try {
+      await window.mediaforge.enqueueJobs([
+        {
+          label: buildJobLabel(operationConfig),
+          config: operationConfig,
+        },
+      ]);
+    } catch (err) {
+      setExecutionError(sanitizeExecutionError(err, 'Failed to add job to queue.'));
+    } finally {
+      submittingJobRef.current = false;
+      setIsSubmittingJob(false);
+    }
   };
 
   const handleRunNow = async () => {
-    if (!builtCommand?.valid) return;
-    await window.mediaforge.enqueueJobs([
-      {
-        label: buildJobLabel(operationConfig),
-        config: operationConfig,
-      },
-    ]);
-    setActiveTab('queue');
-    await window.mediaforge.startQueue();
+    if (!builtCommand?.valid || submittingJobRef.current) return;
+    submittingJobRef.current = true;
+    setIsSubmittingJob(true);
+    setExecutionError(null);
+    try {
+      await window.mediaforge.enqueueJobs([
+        {
+          label: buildJobLabel(operationConfig),
+          config: operationConfig,
+        },
+      ]);
+      setActiveTab('queue');
+      await window.mediaforge.startQueue();
+    } catch (err) {
+      setExecutionError(sanitizeExecutionError(err, 'Failed to start job execution.'));
+    } finally {
+      submittingJobRef.current = false;
+      setIsSubmittingJob(false);
+    }
   };
 
   const handleAddBatchFiles = async () => {
@@ -539,14 +690,54 @@ export function App() {
   const handleSaveSettings = async (next: AppSettings) => {
     const saved = await window.mediaforge.saveSettings(next);
     setSettings(saved);
-    const detected = await window.mediaforge.detectEnvironment(saved);
+    const detected = await window.mediaforge.detectEnvironment();
     setEnvironment(detected);
+    setBenchmarkState((prev) =>
+      prev && prev.ffmpegPath === (detected.ffmpeg.path ?? '') ? prev : null
+    );
   };
 
-  const handleRedetect = async (overrideSettings: Partial<AppSettings>) => {
-    const detected = await window.mediaforge.detectEnvironment(overrideSettings);
+  const handleRedetect = async (
+    overrideSettings?: Partial<AppSettings>
+  ): Promise<FfmpegEnvironment> => {
+    const hasPathOverride = Boolean(
+      overrideSettings &&
+        ((overrideSettings.ffmpegPath ?? settings.ffmpegPath).trim() !==
+          settings.ffmpegPath.trim() ||
+          (overrideSettings.ffprobePath ?? settings.ffprobePath).trim() !==
+            settings.ffprobePath.trim() ||
+          (overrideSettings.ffplayPath ?? settings.ffplayPath).trim() !==
+            settings.ffplayPath.trim())
+    );
+
+    if (hasPathOverride) {
+      // Preview unsaved draft binary paths without mutating effective app environment.
+      return window.mediaforge.detectEnvironment(overrideSettings);
+    }
+
+    const detected = await window.mediaforge.detectEnvironment();
     setEnvironment(detected);
+    setBenchmarkState((prev) =>
+      prev && prev.ffmpegPath === (detected.ffmpeg.path ?? '') ? prev : null
+    );
+    return detected;
   };
+
+  const activeBenchmark =
+    benchmarkState && benchmarkState.ffmpegPath === (environment?.ffmpeg.path ?? '')
+      ? benchmarkState.result
+      : null;
+
+  const hwIndicators = HW_VENDORS.map(({ key, label }) =>
+    computeHwIndicator(key, label, environment, activeBenchmark)
+  );
+  const hasUntestedHw = hwIndicators.some((item) => item.state === 'detected-untested');
+  const hasAnyDetectedHw = hwIndicators.some(
+    (item) =>
+      item.state === 'detected-untested' ||
+      item.state === 'verified' ||
+      item.state === 'unavailable'
+  );
 
   const activeQueueCount = jobs.filter(
     (j) => j.status === 'queued' || j.status === 'running'
@@ -729,41 +920,77 @@ export function App() {
         <div className="env-card" data-testid="sidebar-env-card">
           <div className="env-card-header">
             <span>FFmpeg Toolchain</span>
-            <span>{environment ? 'Detected' : 'Checking…'}</span>
+            <span data-testid="env-summary-status">{getToolchainSummaryStatus(environment)}</span>
           </div>
 
           {(['ffmpeg', 'ffprobe', 'ffplay'] as const).map((bin) => {
             const status = environment?.[bin];
+            const dotClass = !status
+              ? 'warn'
+              : status.available
+              ? status.error
+                ? 'warn'
+                : 'ok'
+              : 'err';
+            const labelText = !status
+              ? '…'
+              : status.available
+              ? status.version || 'OK'
+              : status.path
+              ? 'Invalid'
+              : 'Missing';
+            const tooltipText = !status
+              ? `${bin}: Checking…`
+              : status.available
+              ? `${bin} ${status.version || 'available'} (${status.source})${
+                  status.error ? ` — ${status.error}` : ''
+                }`
+              : `${bin}: ${status.error || 'Missing'}`;
+
             return (
               <div key={bin} className="env-row" data-testid={`env-status-${bin}`}>
                 <span className="env-name">
-                  <span
-                    className={`status-dot ${
-                      !status ? 'warn' : status.available ? 'ok' : 'err'
-                    }`}
-                  />
+                  <span className={`status-dot ${dotClass}`} />
                   {bin}
                 </span>
                 <span
                   className="env-version"
-                  title={status?.version || status?.error || 'Checking…'}
+                  title={tooltipText}
+                  aria-label={tooltipText}
                 >
-                  {!status ? '…' : status.available ? status.version || 'OK' : 'Missing'}
+                  {labelText}
                 </span>
               </div>
             );
           })}
 
           <div className="hw-pills" data-testid="env-hardware-pills">
-            <span className={`hw-pill ${environment?.hardwareEncoders.nvenc ? 'available' : ''}`}>
-              NVENC
-            </span>
-            <span className={`hw-pill ${environment?.hardwareEncoders.qsv ? 'available' : ''}`}>
-              QSV
-            </span>
-            <span className={`hw-pill ${environment?.hardwareEncoders.amf ? 'available' : ''}`}>
-              AMF
-            </span>
+            {hwIndicators.map((hw) => (
+              <span
+                key={hw.vendor}
+                className={hw.className}
+                style={hw.style}
+                title={hw.tooltip}
+                aria-label={hw.tooltip}
+                data-hw-state={hw.state}
+                data-testid={`hw-pill-${hw.vendor}`}
+              >
+                {hw.badgeText}
+              </span>
+            ))}
+          </div>
+
+          <div
+            style={{ fontSize: 10, color: 'var(--text-muted)', lineHeight: 1.3 }}
+            data-testid="env-hardware-hint"
+          >
+            {!environment
+              ? 'Checking encoders…'
+              : hasUntestedHw
+              ? 'Listed ≠ verified · Benchmark in Settings'
+              : activeBenchmark && hasAnyDetectedHw
+              ? 'Hardware status verified by benchmark'
+              : 'No hardware encoders detected'}
           </div>
         </div>
 
@@ -866,6 +1093,11 @@ export function App() {
                 }));
               }}
               onSavePreset={handleSavePreset}
+              isSubmitting={isSubmittingJob}
+              executionError={executionError}
+              onDismissExecutionError={() => setExecutionError(null)}
+              onAddToQueue={handleAddToQueue}
+              onRunNow={handleRunNow}
               onOpenKnowledgeArticle={openKnowledgeArticle}
             />
           )}
@@ -899,7 +1131,7 @@ export function App() {
                 return removed;
               }}
               onExportWorkflow={async (wf) => {
-                await window.mediaforge.exportWorkflow(wf);
+                return window.mediaforge.exportWorkflow(wf);
               }}
               onImportWorkflow={async () => {
                 const result = await window.mediaforge.importWorkflow();
@@ -977,6 +1209,9 @@ export function App() {
         <CommandPreview
           builtCommand={builtCommand}
           shellSyntax={settings.shellSyntax}
+          isSubmitting={isSubmittingJob}
+          executionError={executionError}
+          onDismissExecutionError={() => setExecutionError(null)}
           onShellSyntaxChange={(syntax) => void handleShellSyntaxChange(syntax)}
           onAddToQueue={handleAddToQueue}
           onRunNow={handleRunNow}
@@ -987,6 +1222,13 @@ export function App() {
         isOpen={isSettingsOpen}
         settings={settings}
         environment={environment}
+        benchmarkResult={activeBenchmark}
+        onBenchmarkComplete={(res) => {
+          setBenchmarkState({
+            ffmpegPath: environment?.ffmpeg.path ?? '',
+            result: res,
+          });
+        }}
         onClose={() => setIsSettingsOpen(false)}
         onSave={handleSaveSettings}
         onRedetect={handleRedetect}

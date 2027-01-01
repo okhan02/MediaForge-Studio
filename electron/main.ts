@@ -152,9 +152,8 @@ async function getEnvironment(
 ): Promise<FfmpegEnvironment> {
   if (overrideSettings) {
     const merged = { ...loadSettings(), ...overrideSettings };
-    const detected = await detectFfmpegEnvironment(merged);
-    cachedEnv = detected;
-    return detected;
+    // Preview detection for draft/override settings must NOT mutate effective cachedEnv.
+    return detectFfmpegEnvironment(merged);
   }
   if (!cachedEnv || forceRefresh) {
     cachedEnv = await detectFfmpegEnvironment(loadSettings());

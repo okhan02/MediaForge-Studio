@@ -219,7 +219,7 @@ export const KnowledgeCenter: React.FC<KnowledgeCenterProps> = ({
       </div>
 
       {error && (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-danger" role="alert">
           <div className="alert-content">
             <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>{error}</span>
