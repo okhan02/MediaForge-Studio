@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FolderOpen,
   FileVideo,
@@ -55,6 +55,7 @@ import {
   getEffectiveDurationSeconds,
   shouldWarnKeyframeCopy,
 } from '../utils/previewUtils';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 export interface OperationBuilderProps {
   config: OperationConfig;
@@ -67,6 +68,9 @@ export interface OperationBuilderProps {
   onBrowseSubtitleFile: () => void;
   onResetDefaults: () => void;
   onSavePreset?: (input: SavePresetInput) => Promise<CustomPreset>;
+  isSubmitting?: boolean;
+  executionError?: string | null;
+  onDismissExecutionError?: () => void;
   onAddToQueue?: () => Promise<void>;
   onRunNow?: () => Promise<void>;
   onOpenKnowledgeArticle?: (articleId: string) => void;
@@ -224,13 +228,76 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
   onBrowseSubtitleFile,
   onResetDefaults,
   onSavePreset,
+  isSubmitting: isSubmittingProp,
+  executionError: executionErrorProp,
+  onDismissExecutionError,
   onAddToQueue,
   onRunNow,
   onOpenKnowledgeArticle,
 }) => {
   const [activeBuilderTab, setActiveBuilderTab] = useState<'basic' | 'codec' | 'command'>('basic');
-  const [copiedCommand, setCopiedCommand] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const commandFallbackRef = useRef<HTMLTextAreaElement | null>(null);
+  const [isFooterSubmitting, setIsFooterSubmitting] = useState(false);
+  const [localExecutionError, setLocalExecutionError] = useState<string | null>(null);
+  const footerSubmittingRef = useRef(false);
   const [isSavePresetOpen, setIsSavePresetOpen] = useState(false);
+
+  const isJobSubmitting = Boolean(isSubmittingProp) || isFooterSubmitting;
+  const displayedExecutionError = executionErrorProp ?? localExecutionError;
+
+  const sanitizeExecutionError = (err: unknown, fallback: string): string => {
+    const raw = err instanceof Error ? err.message : String(err ?? '');
+    const clean = raw
+      .replace(/^Error invoking remote method '[^']+':\s*(?:[A-Za-z]*Error:\s*)?/i, '')
+      .split(/\r?\n/)[0]
+      ?.trim();
+    return clean || fallback;
+  };
+
+  const displayedBuilderCommand =
+    builtCommand?.twoPass?.enabled && builtCommand.twoPass.combinedCommandLine
+      ? builtCommand.twoPass.combinedCommandLine
+      : builtCommand?.commandLine || '';
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setCopyStatus('idle');
+    setCopyError(null);
+  }, [displayedBuilderCommand]);
+
+  const handleCopyBuilderCommand = async () => {
+    if (!displayedBuilderCommand) return;
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    const result = await copyTextToClipboard(displayedBuilderCommand);
+    if (result.ok) {
+      setCopyStatus('copied');
+      setCopyError(null);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus('idle');
+        copyTimerRef.current = null;
+      }, 1800);
+    } else {
+      setCopyStatus('failed');
+      setCopyError(result.error || 'Clipboard copy was blocked.');
+    }
+  };
   const [presetName, setPresetName] = useState('');
   const [presetDescription, setPresetDescription] = useState('');
   const [presetCategory, setPresetCategory] = useState<RecipeCategory>('utilities');
@@ -2264,32 +2331,81 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                     <button
                       type="button"
                       className="btn btn-sm"
-                      disabled={!builtCommand?.commandLine}
-                      onClick={async () => {
-                        const cmd =
-                          builtCommand?.twoPass?.enabled && builtCommand.twoPass.combinedCommandLine
-                            ? builtCommand.twoPass.combinedCommandLine
-                            : builtCommand?.commandLine || '';
-                        if (!cmd) return;
-                        try {
-                          await navigator.clipboard.writeText(cmd);
-                          setCopiedCommand(true);
-                          setTimeout(() => setCopiedCommand(false), 1800);
-                        } catch {
-                          // Ignore clipboard denial
-                        }
-                      }}
+                      disabled={!displayedBuilderCommand}
+                      title={!displayedBuilderCommand ? 'Select an input file to generate a command' : undefined}
+                      onClick={() => void handleCopyBuilderCommand()}
+                      data-testid="builder-copy-command-btn"
                     >
-                      {copiedCommand ? <Check size={13} /> : <Copy size={13} />}
-                      {copiedCommand ? 'Copied' : 'Copy'}
+                      {copyStatus === 'copied' ? (
+                        <Check size={13} style={{ color: 'var(--success)' }} />
+                      ) : copyStatus === 'failed' ? (
+                        <AlertTriangle size={13} style={{ color: 'var(--warning)' }} />
+                      ) : (
+                        <Copy size={13} />
+                      )}
+                      {copyStatus === 'copied'
+                        ? 'Copied'
+                        : copyStatus === 'failed'
+                        ? 'Copy Failed'
+                        : 'Copy'}
                     </button>
                   </div>
                 </div>
 
+                {copyStatus === 'failed' && displayedBuilderCommand && (
+                  <div
+                    className="alert alert-warning clipboard-fallback-box"
+                    role="alert"
+                    data-testid="builder-copy-fallback"
+                  >
+                    <div className="clipboard-fallback-body">
+                      <div className="alert-content">
+                        <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>
+                          <strong>Automatic copy failed:</strong> {copyError} Select the command
+                          below and press <kbd>Ctrl+C</kbd>.
+                        </span>
+                      </div>
+                      <div className="clipboard-fallback-row">
+                        <textarea
+                          ref={commandFallbackRef}
+                          readOnly
+                          rows={2}
+                          className="input mono clipboard-fallback-textarea"
+                          aria-label="Manual copy FFmpeg command"
+                          value={displayedBuilderCommand}
+                          onFocus={(e) => e.currentTarget.select()}
+                        />
+                        <div className="clipboard-fallback-actions">
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => {
+                              commandFallbackRef.current?.focus();
+                              commandFallbackRef.current?.select();
+                            }}
+                          >
+                            Select All
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            aria-label="Dismiss copy fallback"
+                            onClick={() => {
+                              setCopyStatus('idle');
+                              setCopyError(null);
+                            }}
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <pre className="command-code-box" style={{ maxHeight: 140 }} data-testid="builder-command-code">
-                  {(builtCommand?.twoPass?.enabled && builtCommand.twoPass.combinedCommandLine
-                    ? builtCommand.twoPass.combinedCommandLine
-                    : builtCommand?.commandLine) ||
+                  {displayedBuilderCommand ||
                     'Select an input file to generate the FFmpeg command…'}
                 </pre>
 
@@ -2356,14 +2472,62 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           )}
 
           {/* Pinned Full-Width Action Footer */}
+          {displayedExecutionError && (
+            <div
+              className="alert alert-danger"
+              role="alert"
+              style={{ marginBottom: 8 }}
+              data-testid="builder-execution-error"
+            >
+              <div className="alert-content" style={{ justifyContent: 'space-between', width: '100%' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 6 }}>
+                  <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>{displayedExecutionError}</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label="Dismiss execution error"
+                  onClick={() => {
+                    setLocalExecutionError(null);
+                    onDismissExecutionError?.();
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+          )}
           <div className="builder-action-footer" data-testid="builder-action-footer">
             <button
               type="button"
               className="btn btn-full"
-              disabled={!builtCommand?.valid}
-              onClick={() => {
+              disabled={!builtCommand?.valid || isJobSubmitting}
+              title={
+                isJobSubmitting
+                  ? 'Submitting job…'
+                  : !displayedBuilderCommand
+                  ? 'Select an input file first'
+                  : !builtCommand?.valid
+                  ? 'Resolve command errors before queueing'
+                  : undefined
+              }
+              onClick={async () => {
+                if (!builtCommand?.valid || isJobSubmitting || footerSubmittingRef.current) return;
                 if (onAddToQueue) {
-                  void onAddToQueue();
+                  footerSubmittingRef.current = true;
+                  setIsFooterSubmitting(true);
+                  setLocalExecutionError(null);
+                  try {
+                    await onAddToQueue();
+                  } catch (err) {
+                    setLocalExecutionError(
+                      sanitizeExecutionError(err, 'Failed to add job to queue.')
+                    );
+                  } finally {
+                    footerSubmittingRef.current = false;
+                    setIsFooterSubmitting(false);
+                  }
                 } else {
                   document.querySelector<HTMLButtonElement>('[data-testid="add-to-queue-btn"]')?.click();
                 }
@@ -2371,15 +2535,37 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
               data-testid="builder-add-to-queue-btn"
             >
               <ListPlus size={15} />
-              Add to Queue
+              {isJobSubmitting ? 'Submitting…' : 'Add to Queue'}
             </button>
             <button
               type="button"
               className="btn btn-primary btn-full"
-              disabled={!builtCommand?.valid}
-              onClick={() => {
+              disabled={!builtCommand?.valid || isJobSubmitting}
+              title={
+                isJobSubmitting
+                  ? 'Submitting job…'
+                  : !displayedBuilderCommand
+                  ? 'Select an input file first'
+                  : !builtCommand?.valid
+                  ? 'Resolve command errors before running'
+                  : undefined
+              }
+              onClick={async () => {
+                if (!builtCommand?.valid || isJobSubmitting || footerSubmittingRef.current) return;
                 if (onRunNow) {
-                  void onRunNow();
+                  footerSubmittingRef.current = true;
+                  setIsFooterSubmitting(true);
+                  setLocalExecutionError(null);
+                  try {
+                    await onRunNow();
+                  } catch (err) {
+                    setLocalExecutionError(
+                      sanitizeExecutionError(err, 'Failed to start job execution.')
+                    );
+                  } finally {
+                    footerSubmittingRef.current = false;
+                    setIsFooterSubmitting(false);
+                  }
                 } else {
                   document.querySelector<HTMLButtonElement>('[data-testid="run-now-btn"]')?.click();
                 }
@@ -2387,7 +2573,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
               data-testid="builder-run-now-btn"
             >
               <Play size={15} />
-              Run Now
+              {isJobSubmitting ? 'Submitting…' : 'Run Now'}
             </button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Terminal,
   Copy,
@@ -12,12 +12,17 @@ import {
   AlertCircle,
   AlertTriangle,
   Info,
+  X,
 } from 'lucide-react';
 import type { BuiltCommand, ShellSyntax } from '../../shared/types';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 export interface CommandPreviewProps {
   builtCommand: BuiltCommand | null;
   shellSyntax: ShellSyntax;
+  isSubmitting?: boolean;
+  executionError?: string | null;
+  onDismissExecutionError?: () => void;
   onShellSyntaxChange: (syntax: ShellSyntax) => void;
   onAddToQueue: () => Promise<void>;
   onRunNow: () => Promise<void>;
@@ -26,57 +31,103 @@ export interface CommandPreviewProps {
 export const CommandPreview: React.FC<CommandPreviewProps> = ({
   builtCommand,
   shellSyntax,
+  isSubmitting: isSubmittingProp,
+  executionError: executionErrorProp,
+  onDismissExecutionError,
   onShellSyntaxChange,
   onAddToQueue,
   onRunNow,
 }) => {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const fallbackInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [showExplanations, setShowExplanations] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [localSubmitting, setLocalSubmitting] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const localSubmittingRef = useRef(false);
+
+  const isSubmitting = Boolean(isSubmittingProp) || localSubmitting;
+  const displayedExecutionError = executionErrorProp ?? localError;
+
+  const sanitizeActionError = (err: unknown, fallback: string): string => {
+    const raw = err instanceof Error ? err.message : String(err ?? '');
+    const clean = raw
+      .replace(/^Error invoking remote method '[^']+':\s*(?:[A-Za-z]*Error:\s*)?/i, '')
+      .split(/\r?\n/)[0]
+      ?.trim();
+    return clean || fallback;
+  };
 
   const displayedCommand =
     builtCommand?.twoPass?.enabled && builtCommand.twoPass.combinedCommandLine
       ? builtCommand.twoPass.combinedCommandLine
       : builtCommand?.commandLine || '';
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setCopyStatus('idle');
+    setCopyError(null);
+  }, [displayedCommand]);
+
   const handleCopy = async () => {
     if (!displayedCommand) return;
-    try {
-      await navigator.clipboard.writeText(displayedCommand);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Fallback copy via textarea if clipboard permission is restricted
-      const ta = document.createElement('textarea');
-      ta.value = displayedCommand;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    const result = await copyTextToClipboard(displayedCommand);
+    if (result.ok) {
+      setCopyStatus('copied');
+      setCopyError(null);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus('idle');
+        copyTimerRef.current = null;
+      }, 1800);
+    } else {
+      setCopyStatus('failed');
+      setCopyError(result.error || 'Clipboard copy was blocked.');
     }
   };
 
   const handleAddToQueue = async () => {
-    if (!builtCommand?.valid || isSubmitting) return;
-    setIsSubmitting(true);
+    if (!builtCommand?.valid || isSubmitting || localSubmittingRef.current) return;
+    localSubmittingRef.current = true;
+    setLocalSubmitting(true);
+    setLocalError(null);
     try {
       await onAddToQueue();
+    } catch (err) {
+      setLocalError(sanitizeActionError(err, 'Failed to add job to queue.'));
     } finally {
-      setIsSubmitting(false);
+      localSubmittingRef.current = false;
+      setLocalSubmitting(false);
     }
   };
 
   const handleRunNow = async () => {
-    if (!builtCommand?.valid || isSubmitting) return;
-    setIsSubmitting(true);
+    if (!builtCommand?.valid || isSubmitting || localSubmittingRef.current) return;
+    localSubmittingRef.current = true;
+    setLocalSubmitting(true);
+    setLocalError(null);
     try {
       await onRunNow();
+    } catch (err) {
+      setLocalError(sanitizeActionError(err, 'Failed to start job execution.'));
     } finally {
-      setIsSubmitting(false);
+      localSubmittingRef.current = false;
+      setLocalSubmitting(false);
     }
   };
 
@@ -156,12 +207,23 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
           <button
             type="button"
             className="btn btn-sm"
-            onClick={handleCopy}
+            onClick={() => void handleCopy()}
             disabled={!displayedCommand}
+            title={!displayedCommand ? 'Select an input file to generate a command' : undefined}
             data-testid="copy-command-btn"
           >
-            {copied ? <Check size={14} style={{ color: 'var(--success)' }} /> : <Copy size={14} />}
-            {copied ? 'Copied' : 'Copy Command'}
+            {copyStatus === 'copied' ? (
+              <Check size={14} style={{ color: 'var(--success)' }} />
+            ) : copyStatus === 'failed' ? (
+              <AlertTriangle size={14} style={{ color: 'var(--warning)' }} />
+            ) : (
+              <Copy size={14} />
+            )}
+            {copyStatus === 'copied'
+              ? 'Copied'
+              : copyStatus === 'failed'
+              ? 'Copy Failed'
+              : 'Copy Command'}
           </button>
 
           <button
@@ -169,6 +231,15 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
             className="btn btn-sm"
             onClick={handleAddToQueue}
             disabled={!canExecute}
+            title={
+              isSubmitting
+                ? 'Submitting job…'
+                : !displayedCommand
+                ? 'Select an input file first'
+                : !builtCommand?.valid
+                ? 'Resolve command errors before queueing'
+                : undefined
+            }
             data-testid="add-to-queue-btn"
           >
             <ListPlus size={14} />
@@ -180,6 +251,15 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
             className="btn btn-sm btn-primary"
             onClick={handleRunNow}
             disabled={!canExecute}
+            title={
+              isSubmitting
+                ? 'Submitting job…'
+                : !displayedCommand
+                ? 'Select an input file first'
+                : !builtCommand?.valid
+                ? 'Resolve command errors before running'
+                : undefined
+            }
             data-testid="run-now-btn"
           >
             <Play size={14} />
@@ -187,6 +267,85 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
           </button>
         </div>
       </div>
+
+      {displayedExecutionError && (
+        <div
+          className="alert alert-danger"
+          role="alert"
+          data-testid="command-execution-error"
+        >
+          <div className="alert-content" style={{ justifyContent: 'space-between', width: '100%' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 6 }}>
+              <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>{displayedExecutionError}</span>
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-label="Dismiss execution error"
+              onClick={() => {
+                setLocalError(null);
+                onDismissExecutionError?.();
+              }}
+            >
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {copyStatus === 'failed' && displayedCommand && (
+        <div
+          className="alert alert-warning clipboard-fallback-box"
+          role="alert"
+          data-testid="command-copy-fallback"
+        >
+          <div className="clipboard-fallback-body">
+            <div className="alert-content">
+              <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                <strong>Automatic copy failed:</strong> {copyError} Select the command below and press{' '}
+                <kbd>Ctrl+C</kbd>.
+              </span>
+            </div>
+            <div className="clipboard-fallback-row">
+              <textarea
+                ref={fallbackInputRef}
+                readOnly
+                rows={2}
+                className="input mono clipboard-fallback-textarea"
+                aria-label="Manual copy command text"
+                value={displayedCommand}
+                onFocus={(e) => e.currentTarget.select()}
+                data-testid="command-copy-fallback-textarea"
+              />
+              <div className="clipboard-fallback-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    fallbackInputRef.current?.focus();
+                    fallbackInputRef.current?.select();
+                  }}
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label="Dismiss copy fallback"
+                  onClick={() => {
+                    setCopyStatus('idle');
+                    setCopyError(null);
+                  }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <pre className="command-code-box" data-testid="command-preview-code">
         {displayedCommand || 'Select an input file to generate the FFmpeg command…'}

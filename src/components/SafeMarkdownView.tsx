@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Check, Copy, X } from 'lucide-react';
 import { parseInlineMarkdown } from '../../shared/knowledge';
 import type { KnowledgeBlock } from '../../shared/types';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 export interface SafeMarkdownViewProps {
   blocks: KnowledgeBlock[];
@@ -35,15 +36,35 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 }
 
 function CodeBlock({ language, code }: { language?: string; code: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const fallbackRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    const result = await copyTextToClipboard(code);
+    if (result.ok) {
+      setCopyStatus('copied');
+      setCopyError(null);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus('idle');
+        copyTimerRef.current = null;
+      }, 1600);
+    } else {
+      setCopyStatus('failed');
+      setCopyError(result.error || 'Clipboard copy was blocked.');
     }
   };
 
@@ -57,10 +78,67 @@ function CodeBlock({ language, code }: { language?: string; code: string }) {
           onClick={() => void handleCopy()}
           aria-label="Copy code snippet"
         >
-          {copied ? <Check size={12} /> : <Copy size={12} />}
-          {copied ? 'Copied' : 'Copy'}
+          {copyStatus === 'copied' ? (
+            <Check size={12} style={{ color: 'var(--success)' }} />
+          ) : copyStatus === 'failed' ? (
+            <AlertTriangle size={12} style={{ color: 'var(--warning)' }} />
+          ) : (
+            <Copy size={12} />
+          )}
+          {copyStatus === 'copied'
+            ? 'Copied'
+            : copyStatus === 'failed'
+            ? 'Copy Failed'
+            : 'Copy'}
         </button>
       </div>
+      {copyStatus === 'failed' && (
+        <div className="alert alert-warning clipboard-fallback-box knowledge-copy-fallback" role="alert">
+          <div className="clipboard-fallback-body">
+            <div className="alert-content">
+              <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                <strong>Automatic copy failed:</strong> {copyError} Select the snippet below and
+                press <kbd>Ctrl+C</kbd>.
+              </span>
+            </div>
+            <div className="clipboard-fallback-row">
+              <textarea
+                ref={fallbackRef}
+                readOnly
+                rows={2}
+                className="input mono clipboard-fallback-textarea"
+                aria-label="Manual copy code snippet"
+                value={code}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <div className="clipboard-fallback-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    fallbackRef.current?.focus();
+                    fallbackRef.current?.select();
+                  }}
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label="Dismiss copy fallback"
+                  onClick={() => {
+                    setCopyStatus('idle');
+                    setCopyError(null);
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <pre className="knowledge-code-pre">
         <code>{code}</code>
       </pre>

@@ -89,6 +89,8 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingPresetId, setDeletingPresetId] = useState<string | null>(null);
+  const deletingPresetRef = useRef(false);
   const [presetActionError, setPresetActionError] = useState<string | null>(null);
   const [exportResult, setExportResult] = useState<PresetExportResult | null>(null);
   const [importResult, setImportResult] = useState<PresetImportResult | null>(null);
@@ -239,12 +241,18 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
   };
 
   const handleConfirmDelete = async (presetId: string) => {
+    if (deletingPresetRef.current) return;
+    deletingPresetRef.current = true;
+    setDeletingPresetId(presetId);
     setPresetActionError(null);
     try {
       await onDeletePreset(presetId);
       setConfirmDeleteId(null);
     } catch (err) {
       setPresetActionError(err instanceof Error ? err.message : 'Failed to delete preset.');
+    } finally {
+      deletingPresetRef.current = false;
+      setDeletingPresetId(null);
     }
   };
 
@@ -536,7 +544,16 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
                   data-testid={`custom-preset-card-${preset.id}`}
                 >
                   {isEditing ? (
-                    <div className="stack-sm">
+                    <div
+                      className="stack-sm"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape' && !isSavingEdit) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          cancelEditPreset();
+                        }
+                      }}
+                    >
                       <div className="field">
                         <label className="field-label" htmlFor={`edit-name-${preset.id}`}>
                           Preset Name
@@ -672,14 +689,16 @@ export const RecipeLibrary: React.FC<RecipeLibraryProps> = ({
                             <button
                               type="button"
                               className="btn btn-sm btn-danger"
+                              disabled={deletingPresetId === preset.id}
                               onClick={() => void handleConfirmDelete(preset.id)}
                               data-testid={`confirm-delete-preset-${preset.id}`}
                             >
-                              Confirm
+                              {deletingPresetId === preset.id ? 'Deleting…' : 'Confirm'}
                             </button>
                             <button
                               type="button"
                               className="btn btn-sm"
+                              disabled={deletingPresetId === preset.id}
                               onClick={() => setConfirmDeleteId(null)}
                             >
                               Cancel

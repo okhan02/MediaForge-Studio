@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FolderOpen,
   FolderSearch,
@@ -40,6 +40,7 @@ export function WatchFoldersPanel({ savedWorkflows }: WatchFoldersPanelProps) {
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const savingRuleRef = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -67,6 +68,7 @@ export function WatchFoldersPanel({ savedWorkflows }: WatchFoldersPanelProps) {
   }, [statuses]);
 
   const handleSaveRule = async () => {
+    if (busy || savingRuleRef.current) return;
     setErrorMsg(null);
     setStatusMsg(null);
     const extensions = extensionsText
@@ -87,12 +89,25 @@ export function WatchFoldersPanel({ savedWorkflows }: WatchFoldersPanelProps) {
       return;
     }
 
+    const trimmedFolder = folderPath.trim();
+    const trimmedOutput = outputDir.trim();
+    const duplicate = rules.some(
+      (r) =>
+        r.folderPath.trim().toLowerCase() === trimmedFolder.toLowerCase() &&
+        r.outputDir.trim().toLowerCase() === trimmedOutput.toLowerCase() &&
+        r.workflowId === workflowId
+    );
+    if (duplicate) {
+      setErrorMsg('A watch rule with this folder, output directory, and workflow already exists.');
+      return;
+    }
+
     const now = new Date().toISOString();
     const rule: WatchFolderRule = {
       id: `watch-${Math.random().toString(36).slice(2, 8)}`,
       name: name.trim(),
-      folderPath: folderPath.trim(),
-      outputDir: outputDir.trim(),
+      folderPath: trimmedFolder,
+      outputDir: trimmedOutput,
       workflowId,
       extensions,
       stabilityMs: Math.max(500, Math.min(60000, Math.round(stabilityMs) || 1500)),
@@ -102,13 +117,37 @@ export function WatchFoldersPanel({ savedWorkflows }: WatchFoldersPanelProps) {
       updatedAt: now,
     };
 
+    savingRuleRef.current = true;
     setBusy(true);
     try {
       const saved = await window.mediaforge.saveWatchFolder(rule);
       await refresh();
+      setFolderPath('');
+      setOutputDir('');
       setStatusMsg(`Saved watch rule "${saved.name}".`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save watch rule.');
+    } finally {
+      savingRuleRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const handleBrowseDirectory = async (target: 'folder' | 'output') => {
+    if (busy) return;
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const picked = await window.mediaforge.openDirectory();
+      if (picked) {
+        if (target === 'folder') {
+          setFolderPath(picked);
+        } else {
+          setOutputDir(picked);
+        }
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to open directory picker.');
     } finally {
       setBusy(false);
     }
@@ -250,10 +289,8 @@ export function WatchFoldersPanel({ savedWorkflows }: WatchFoldersPanelProps) {
             <button
               type="button"
               className="btn btn-sm"
-              onClick={async () => {
-                const picked = await window.mediaforge.openDirectory();
-                if (picked) setFolderPath(picked);
-              }}
+              disabled={busy}
+              onClick={() => void handleBrowseDirectory('folder')}
             >
               <FolderOpen size={13} />
               Browse
@@ -277,10 +314,8 @@ export function WatchFoldersPanel({ savedWorkflows }: WatchFoldersPanelProps) {
             <button
               type="button"
               className="btn btn-sm"
-              onClick={async () => {
-                const picked = await window.mediaforge.openDirectory();
-                if (picked) setOutputDir(picked);
-              }}
+              disabled={busy}
+              onClick={() => void handleBrowseDirectory('output')}
             >
               <FolderOpen size={13} />
               Browse

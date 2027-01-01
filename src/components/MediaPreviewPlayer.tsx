@@ -89,6 +89,8 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [ffplayStatus, setFfplayStatus] = useState<string | null>(null);
+  const [isLaunchingFfplay, setIsLaunchingFfplay] = useState(false);
+  const launchingFfplayRef = useRef(false);
   const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
   const [thumbnails, setThumbnails] = useState<PreviewThumbnailItem[]>([]);
   const [videoDims, setVideoDims] = useState<{ width: number; height: number }>({
@@ -448,14 +450,26 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   };
 
   const handleLaunchFfplay = async () => {
+    if (launchingFfplayRef.current) return;
+    launchingFfplayRef.current = true;
+    setIsLaunchingFfplay(true);
     setFfplayStatus(null);
-    if (onPreviewInFfplay) {
-      await onPreviewInFfplay(inputPath);
-      return;
-    }
-    const res = await window.mediaforge.previewInFfplay(inputPath);
-    if (!res.launched) {
-      setFfplayStatus(res.error ?? 'Failed to launch FFplay preview.');
+    try {
+      if (onPreviewInFfplay) {
+        await onPreviewInFfplay(inputPath);
+        return;
+      }
+      const res = await window.mediaforge.previewInFfplay(inputPath);
+      if (!res.launched) {
+        setFfplayStatus(res.error ?? 'Failed to launch FFplay preview.');
+      }
+    } catch (err) {
+      setFfplayStatus(
+        err instanceof Error ? err.message : 'Failed to launch FFplay preview.'
+      );
+    } finally {
+      launchingFfplayRef.current = false;
+      setIsLaunchingFfplay(false);
     }
   };
 
@@ -561,13 +575,13 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
         <button
           type="button"
           className={`btn btn-sm ${previewError ? 'btn-primary' : ''}`}
-          disabled={!ffplayAvailable || !inputPath.trim()}
+          disabled={!ffplayAvailable || !inputPath.trim() || isLaunchingFfplay}
           onClick={() => void handleLaunchFfplay()}
           data-testid="preview-ffplay-btn"
           title="Open in external FFplay window (supports all FFmpeg codecs/containers)"
         >
           <ExternalLink size={13} />
-          Preview in FFplay
+          {isLaunchingFfplay ? 'Launching FFplay…' : 'Preview in FFplay'}
         </button>
       </div>
 
@@ -582,10 +596,10 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
           <button
             type="button"
             className="btn btn-sm btn-primary"
-            disabled={!ffplayAvailable}
+            disabled={!ffplayAvailable || isLaunchingFfplay}
             onClick={() => void handleLaunchFfplay()}
           >
-            Open in FFplay
+            {isLaunchingFfplay ? 'Launching…' : 'Open in FFplay'}
           </button>
         </div>
       )}
@@ -782,7 +796,7 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
             <button
               type="button"
               className="edit-tool-btn"
-              disabled={!ffplayAvailable || !inputPath.trim()}
+              disabled={!ffplayAvailable || !inputPath.trim() || isLaunchingFfplay}
               onClick={() => void handleLaunchFfplay()}
               data-testid="preview-strip-ffplay-btn"
               title="Open in external FFplay window"

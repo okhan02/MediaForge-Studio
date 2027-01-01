@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2026-12-30 23:32 (UTC+05:00) |
-| Current version / release | `v0.6.0` release prep (`R16-A` + `R16-B` Offline Toolkit Knowledge Center; published baseline `v0.5.1` at tag `v0.5.1` -> `e4ea8db`) |
-| Current branch and commit | `release/v0.6.0` (branched from `feat/r16b-knowledge-ui`) |
-| Working tree | `v0.6.0` release prep (version bump, docs, saved `R16-C` plan); pre-existing local `AGENTS.md` edit kept separate and uncommitted |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `a08dc0e` (tag `v0.5.1` published) |
-| Latest CI state | PR #32/`#33`/`#34` CI (`ubuntu-latest` + `windows-latest`) and `Deploy Website` (`47954642665`) PASS |
-| Active milestone | `v0.6.0` Release (`R16-A` + `R16-B`); `R16-C` + `R16-D` deferred to future pre-`v1.0.0` release |
-| Overall status | **`v0.6.0` RELEASE PREP IN PROGRESS** — `R16-A` (`a73fe92`) & `R16-B` (`83445ad`) committed |
-| Next owner decision | None pending for `v0.6.0` (publish approved); next milestone planning after `v0.6.0` release |
+| Last updated (local date/time and timezone) | 2027-01-01 17:57 (UTC+05:00) |
+| Current version / release | Published baseline `v0.6.0` (PR #43 merged, tag `v0.6.0` -> `d66fb44`, `package.json` still `0.6.0`); next release target `v0.7.0` (`R17` Usability & Reliability) |
+| Current branch and commit | `feat/r17a-functional-reliability` at HEAD `d66fb44` (`d66fb44fa67c98e7e4cef3c82f58a31bb57128c8`) |
+| Working tree | `R17-A` (`A1`–`A9`, `F-01`–`F-05`) approved for local commit on `feat/r17a-functional-reliability`; deliberate local `AGENTS.md` edit excluded and preserved untouched in working tree |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `d66fb44` (tag `v0.6.0` published) |
+| Latest CI state | `v0.6.0` PR #43 merged (`d66fb44`) with passing CI; `feat/r17a-functional-reliability` not yet pushed |
+| Active milestone | `R17-A` (`v0.7.0` Usability & Reliability — Functional Reliability, Contrast, Layout & Toolchain Status) |
+| Overall status | **`R17-A` APPROVED FOR LOCAL COMMIT** — Owner accepted `R17-A` and explicitly approved standalone `lint` as `N/A` for `R17-A` only (`META-01`); ChatGPT independently verified `F-01`–`F-05` including 10/10 workflow integration checks; `R17-B` remains pending implementation authorization |
+| Next owner decision | Authorize `R17-B` implementation (or push/PR of `feat/r17a-functional-reliability` when desired) |
 
 ## Owner and agent responsibilities
 
@@ -61,8 +61,10 @@
 | R15-E | `v0.5.0` Docs, diagrams, website prep, version bump & release packaging | DONE (2026-12-07) | Merged via PR #29 (`c815948`); tag `v0.5.0` & GitHub Release published (`2026-12-07T11:55:51Z`); `CI` (`47812586095`) & `Deploy Website` (`47814922536`) PASS | Complete |
 | U1–U5 | UI/UX Polish, Minecraft Night/Day pixel UI (`[data-theme="dark"]` & `[data-theme="light"]`), & Day/Night toggle | DONE LOCALLY (2026-12-08) | `U1–U5` visual editing workspace, `WorkflowEditor` bypass/collapse/inline `+` insert (`ipcValidator` + `compileWorkflowToConfig`), compact `BatchQueue` cards & 3-column `QuickStartStrip`, `0px` radius `2px` pixel bevels, CSP-safe typography, `mediaforge-theme` `localStorage` toggle (`aria-pressed`), `typecheck`, `234/234` unit tests, `build`, `test:e2e`, `check:docs`, and `git diff --check` all PASS | Included in `release/v0.5.1` |
 | `v0.5.1` | `v0.5.1` version bump, `U1–U5`, Minecraft Night/Day UI, visual docs & GitHub Release | DONE (2026-12-08) | Merged via PR #32 (`e4ea8db`); tag `v0.5.1` & GitHub Release published with 4 verified assets (`SHA256SUMS.txt` + `sbom.cdx.json`); website synced & deployed via PR #33 (`1219898`), PR #34 (`a08dc0e`), and `Deploy Website` (`47954642665`) | Complete |
-| R16-A/B (`v0.6.0`) | Offline Toolkit Knowledge Center (`shared/knowledge.ts`, `toolkitIndex.ts`, `SafeMarkdownView.tsx`, `KnowledgeCenter.tsx`, IPC, contextual help) | RELEASE PREP (2026-12-30) | Committed `R16-A` (`a73fe92`) and `R16-B` (`83445ad`) on `release/v0.6.0`; bumped version to `0.6.0` | Complete Tier 3 checks, packaging, PR merge, tag `v0.6.0`, and publish GitHub Release |
-| R16-C/D | Optional AI backend & credential security + Settings/Assistant UI | DEFERRED (2026-12-30) | Saved verbatim `R16-C` plan in `docs/design/r16c-v0.6.0-implementation-plan.md` | Deferred together to a future pre-`v1.0.0` release |
+| R16-A/B (`v0.6.0`) | Offline Toolkit Knowledge Center (`shared/knowledge.ts`, `toolkitIndex.ts`, `SafeMarkdownView.tsx`, `KnowledgeCenter.tsx`, IPC, contextual help) | DONE (2026-12-30) | Merged via PR #43 (`d66fb44`); tag `v0.6.0` & GitHub Release published with 4 verified assets (`MediaForge.Studio.Setup.0.6.0.exe`, `MediaForge.Studio.0.6.0.exe`, `SHA256SUMS.txt`, `sbom.cdx.json`) | Complete |
+| R16-C/D | Optional AI backend & credential security + Settings/Assistant UI | DEFERRED (2026-12-30) | Saved verbatim `R16-C` plan in `docs/design/r16c-v0.6.0-implementation-plan.md` | Retained together without release assignment |
+| R17-A (`v0.7.0`) | Usability & Reliability — Functional reliability (`A1`–`A9`: control audit, shared clipboard utility, UI consistency, WCAG AA Day/Night contrast, responsive `1024x680`–`1920x1080` @ `100–150%`, Toolchain Status detected vs. benchmarked, infinite PSNR, Settings Cancel isolation, feedback/error states) | APPROVED FOR LOCAL COMMIT (2027-01-01) | Owner accepted `R17-A` on `feat/r17a-functional-reliability` (base `d66fb44`). ChatGPT independently verified `F-01`–`F-05` including `10/10` workflow integration checks; `53/53` targeted regression tests, `75/75` initial R17-A suite, real Electron 45 isolated runtime checks, `typecheck`, `build`, and `check:docs` `PASS`. Owner explicitly approved standalone `lint` as `N/A` for `R17-A` only (`META-01`). | Local commit only (excluding `AGENTS.md`); `R17-B` remains pending implementation authorization |
+| R17-B..E (`v0.7.0`) | Beginner terminology/glossary (`R17-B`), Preview & Builder refinement (`R17-C`), Workflow & Watch Folder refinements (`R17-D`), 11-area audit & `v0.7.0` release (`R17-E`) | PLANNED (2027-01-01) | Approved in `docs/design/r17-v0.7.0-specification.md` & `ROADMAP.md` | Execute sequentially after `R17-A` |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
 
@@ -120,7 +122,7 @@
 | `v0.4.0` | Tag `v0.4.0` (`3cfe8c2`, PR #19) | Published (`2026-12-06T15:58:49Z`) | `MediaForge.Studio.0.4.0.exe` (112,279,442 B, SHA-256 `18b25d69a5b50d785a844151c41e06123dfe711b7b406440738263b8dcfca3b4`), `MediaForge.Studio.Setup.0.4.0.exe` (124,245,407 B, SHA-256 `4fed7bd5ad40e5302e813b2461794daa0d1a482cfba3c6664f54379af7a176b2`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47670184693`) |
 | `v0.5.0` | Tag `v0.5.0` (`c815948`, PR #29) | Published (`2026-12-07T11:55:51Z`) | `MediaForge.Studio.0.5.0.exe` (112,310,681 B, SHA-256 `15120a65693a310bd5e20d076d9a934f3ea9c29ce74214960494029b0eb420a0`), `MediaForge.Studio.Setup.0.5.0.exe` (124,278,973 B, SHA-256 `eee1dee998cee37740bc2af8e94ad424f7824d1b074637331a280dce72f3593c`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, dot-normalized `SHA256SUMS.txt` verified via `Get-FileHash`, live on website (`Deploy Website` run `47814922536`) |
 | `v0.5.1` | Tag `v0.5.1` (`e4ea8db`, PR #32) | Published (`2026-12-08`) | `MediaForge.Studio.0.5.1.exe` (112,314,088 B, SHA-256 `7f7bb8ac1eb57ea6661895f72ac61e70a1470c1218ea73b5e1a7e7b8a771eba5`), `MediaForge.Studio.Setup.0.5.1.exe` (124,285,722 B, SHA-256 `459524671ab9ebb896f482362073f842a4b138ef5f562a5ec2898a2576df483d`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Published on GitHub Releases, verified via `verify-release-assets.mjs` & `gh release view v0.5.1`, live on GitHub Pages (`Deploy Website` `47954642665`) |
-| `v0.6.0` | `release/v0.6.0` (tag `v0.6.0`) | Publishing (`2026-12-30`) | `MediaForge.Studio.0.6.0.exe` (112,325,390 B, SHA-256 `5d07f005eac7ac9d6953beffea9bd6d408801b40e8c40d1bd2d5c43ad4526c9d`), `MediaForge.Studio.Setup.0.6.0.exe` (124,299,357 B, SHA-256 `61e75a4b8aa839f0e62edbbc9c8965c8b083b6276b1779c62bbb255c05acf6f6`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Tier 3 PASS (`27` files, `242/242` tests, `build`, `test:e2e`, `check:docs`, `website check:docs`, `npm audit --omit=dev` 0 vulns, `verify-release-assets.mjs` PASS) |
+| `v0.6.0` | Tag `v0.6.0` (`d66fb44`, PR #43) | Published (`2026-12-30`) | `MediaForge.Studio.0.6.0.exe` (112,325,390 B, SHA-256 `5d07f005eac7ac9d6953beffea9bd6d408801b40e8c40d1bd2d5c43ad4526c9d`), `MediaForge.Studio.Setup.0.6.0.exe` (124,299,357 B, SHA-256 `61e75a4b8aa839f0e62edbbc9c8965c8b083b6276b1779c62bbb255c05acf6f6`), `SHA256SUMS.txt` (194 B), `sbom.cdx.json` (3,729 B, 7 components incl. `electron@45.6.1`) | Historical release evidence (2026-12-30): PR #43 merged (`d66fb44`), tag `v0.6.0` published; prior Tier 3 checks reported `27` files / `242/242` tests, `build`, `test:e2e`, `check:docs`, `website check:docs`, `npm audit --omit=dev` 0 vulns, and `verify-release-assets.mjs` PASS |
 
 ## GitHub and community operations
 
@@ -139,13 +141,102 @@
 |---|---|---|---|
 | Cloud-drive sync artifacts in workspace (`.tmp.drive*`, `desktop.ini` git refs) | Git prints `ignoring broken ref .../desktop.ini` warnings | Be mindful when running Git operations | None required unless sync causes lock conflicts |
 | Untracked `MediaForge-Studio-report.md` in workspace | Local-only report file must not be accidentally committed or discarded | Keep untracked and preserved across branches | None |
+| Absent standalone `lint` script (`META-01`) | `package.json` has no ESLint/Biome/Prettier script | **Owner approved standalone `lint` as `N/A` for `R17-A` only (2027-01-01)**; do not add a linter during `R17-A` | Revisit in future milestone if desired |
+| Remaining `R17-A` runtime/visual verification limitations | `125%` / `150%` Windows DPI scaling (host verified at `100%` / `scaleFactor: 1`), live GPU benchmarking (not auto-run), real missing-`libvmaf` binary testing (local FFmpeg includes `libvmaf`), and screenshot theme-label discrepancies remain unverified | Verify during future desktop/release testing (`R17-E` Tier 3) | None required for `R17-A` local commit |
 
 ## Next actions
 
-1. Complete `v0.6.0` Tier 3 verification, Windows packaging, PR merge, tag `v0.6.0`, and GitHub Release publication.
-2. After `v0.6.0`, prioritize deferred `R16-C` + `R16-D` (saved plan in `docs/design/r16c-v0.6.0-implementation-plan.md`) alongside additional pre-`v1.0.0` milestones.
+1. Complete the authorized local `R17-A` commit on `feat/r17a-functional-reliability`, explicitly excluding the deliberate local `AGENTS.md` modification.
+2. Stop at the gate until the owner authorizes `R17-B` implementation or remote push/PR.
+3. Preserve the `R17-B` -> `R17-C` -> `R17-D` -> `R17-E` sequence toward `v0.7.0`, followed by `v0.8.0` (`R18-A`–`R18-F`), `v0.9.0` (`R19-A`–`R19-E`), and `v1.0.0`. Keep deferred `R16-C` + `R16-D` unassigned until scheduled.
 
 ## Handover log
+
+### 2027-01-01 — `R17-A` Final Approval & Local Commit Authorization
+
+- **Approval:** Owner accepted `R17-A` and authorized a local commit on `feat/r17a-functional-reliability` containing only authorized `R17-A` changes, excluding the deliberate local `AGENTS.md` modification.
+- **Independent Review:** ChatGPT independently verified `F-01` through `F-05`, including **`10/10` independent workflow integration checks**.
+- **`META-01` Lint Approval:** Owner explicitly approved standalone `lint` verification as **`N/A` for `R17-A` only** because `package.json` currently has no lint script. No linter was added.
+- **Remaining Limitations (not claimed as passed):** `125%`/`150%` Windows DPI scaling, live GPU benchmarking, real missing-`libvmaf` binary testing, and screenshot theme-label discrepancies.
+- **Status:** `R17-A` approved for local commit. **`R17-B` remains pending implementation authorization.** No push, PR, tag, release, binary upload, or version bump is authorized.
+
+### 2027-01-01 — `R17-A` Second Independent Review Correction (`F-05`) & Electron Runtime Verification
+
+- **Trigger:** ChatGPT's second independent review confirmed `F-01` resolved and `F-02`/`F-03`/`F-04` in source, and reproduced `F-05` (disabled crop `width: 0, height: 0` failing `validateOperationConfig` IPC validation).
+- **`F-05` Fix (`shared/workflows.ts`, `tests/workflows.test.ts`):**
+  - Preserved `F-01` safety strictly (never fabricating source dimensions for enabled aspect crops).
+  - Preserved `electron/security/ipcValidator.ts` untouched (requires crop `width`/`height` integers `2..16384`).
+  - Normalized disabled-crop placeholder dimensions to schema-valid integers (`0, 0, 2, 2`, preserving any valid integer values present on `cropObj`), and validated enabled explicit crops against `0..16384` / `2..16384` integer bounds.
+  - Added integration regression test passing compiled workflows through `validateOperationConfig` and `buildFfmpegCommand` for rotate 90°, hflip, vflip, disabled crops (empty/zero/valid), enabled square crop (`640×360` -> `crop=360:360:140:0`), unknown-dimension rejection, and invalid explicit crop rejection (`width: 1`, `100.5`).
+- **Verification Executed:**
+  - `npx vitest run tests/workflows.test.ts tests/watchManager.test.ts tests/ipcSecurity.test.ts tests/qualityAnalyzer.test.ts tests/settings.test.ts tests/clipboard.test.ts`: **PASS** (`6` files, `53/53` tests).
+  - `npm run typecheck`: **PASS** (exit 0).
+  - `npm run build`: **PASS** (exit 0 — `dist/` + `dist-electron/preload.cjs` `5.3kb` + `dist-electron/main.cjs` `356.8kb`).
+  - **Real Electron 45 Isolated Runtime Verification** (scratch harness outside repo, isolated temp `userData`, host display `1920×1080` @ `scaleFactor: 1` / 100% DPI):
+    - **`F-02` (`PASS`):** Benchmark completed while Settings open preserved `_unsaved_check` & concurrency `3`; Cancel made `0` `saveSettings` calls; reopen reverted to `_forge`; Save persisted `_saved_check`.
+    - **`F-03` (`PASS`):** Clicking `builder-add-to-queue-btn` immediately disabled all 4 execution buttons (`bAdd`, `bRun`, `cAdd`, `cRun`); concurrent click on `add-to-queue-btn` blocked (`callsDuringInFlight: 1`); simulated rejection surfaced in both `builder-execution-error` and `command-execution-error` and re-enabled buttons; deliberate retry succeeded (`totalCallsAfterRetry: 2`) and cleared errors.
+    - **`F-04` (`PASS`):** `∞ dB (Identical)` & `1.0000` rendered; changing reference path, distorted path, and toggling VMAF each immediately cleared `[data-testid="quality-results"]`.
+    - **`.hw-pill` (`PASS`):** `::before: "none"`, clean single symbols (`NVENC ✓`, `QSV ✕`, `AMF · Listed`).
+    - **Desktop Layouts (`PASS` at 100% DPI):** `1024×680`, `1366×768`, `1440×900`, `1920×1080` in both Night and Day themes reported `overflowX: false` and `0` renderer console errors. Screenshots inspected visually for `night/day-1024x680` and `night/day-1366x768`.
+  - **Environment Limitations (explicitly `UNVERIFIED` / `NOT RUN`):** Windows DPI scaling at `125%` / `150%` (host is `100%` / `scaleFactor: 1`), live GPU encode benchmark (not auto-run), missing-`libvmaf` FFmpeg binary (local FFmpeg includes `libvmaf`).
+  - **Lint (`META-01`):** Genuinely absent from `package.json`; `N/A` recommended by ChatGPT for `R17-A`, pending explicit owner approval.
+- **Git/Publication State:** Branch `feat/r17a-functional-reliability` (base `d66fb44`), uncommitted locally; `AGENTS.md` preserved untouched. Zero commits, pushes, merges, tags, releases, or binary uploads. `R17-B` not started.
+
+### 2027-01-01 — `R17-A` Independent Review Corrections (`F-01`–`F-04`)
+
+- **Trigger:** ChatGPT independent review of `R17-A` identified four required corrections (`F-01`–`F-04`) before commit or advancement to `R17-B`.
+- **Fixes Applied:**
+  - **`F-01` (High) — Workflow cropping with unknown dimensions (`shared/workflows.ts`, `tests/workflows.test.ts`, `tests/watchManager.test.ts`):** Removed unsafe `1920x1080` and `640x360` fallback dimensions when compiling enabled crop nodes without verified source dimensions. Aspect crops now require finite positive `sourceMeta.width`/`height` (or explicit valid pixel crop rect) and return a clear compilation error otherwise. Watch Folder workflows with aspect crop and unknown dimensions now safely skip enqueueing and record `lastError`. Verified `640x360` `1:1` crop produces `crop=360:360:140:0`. Added 3 regression tests (`tests/workflows.test.ts` +2, `tests/watchManager.test.ts` +1).
+  - **`F-02` (High) — Benchmark completion resets unsaved Settings (`src/components/SettingsModal.tsx`):** Separated draft initialization (now runs only when modal transitions closed -> open via `wasOpenRef`) from `externalBenchmarkResult` synchronization so completing a benchmark while open updates benchmark results without resetting unsaved draft settings, preview environment, or error banners.
+  - **`F-03` (Medium) — Execution submission coordination (`src/App.tsx`, `src/components/CommandPreview.tsx`, `src/components/OperationBuilder.tsx`):** Added shared `isSubmittingJob`, synchronous `submittingJobRef`, and sanitized `executionError` state in `App.tsx`, passed to both `OperationBuilder` and `CommandPreview`. Prevented concurrent duplicate `Add to Queue` / `Run Now` submissions across both panels, added dismissible error banners (`data-testid="command-execution-error"` / `"builder-execution-error"`), ensured `finally` restores usable UI state after failure, and preserved standalone fallback error handling.
+  - **`F-04` (Medium) — Outdated Quality Check results (`src/components/QualityModal.tsx`):** Added `clearOutdatedResults()` clearing `result`, `lastRequestedMetrics`, and `error` whenever the reference path, distorted path, or any metric checkbox changes (via typing, Browse, or default path hydration). Preserved `psnrInfinite` / `∞ dB (Identical)` rendering.
+- **Verification Executed:**
+  - `npx vitest run tests/workflows.test.ts tests/watchManager.test.ts tests/qualityAnalyzer.test.ts tests/settings.test.ts tests/clipboard.test.ts`: **PASS** (`5` files, `37/37` tests; `watchManager.test.ts` re-run after TypeScript import/description fix: `5/5` passed in `1.20s`).
+  - `npm run typecheck`: **PASS** (`tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit`, exit 0).
+  - `npm run build`: **PASS** (`vite build && node scripts/build-electron.mjs`, exit 0 — `dist/` + `dist-electron/preload.cjs` `5.3kb` + `dist-electron/main.cjs` `356.0kb`).
+  - `npm run check:docs`: see latest run below.
+  - **Runtime / Visual Verification Distinction:** Synthetic FFmpeg 9.0.2 runtime checks for `average:inf` PSNR and audio-only stream error passed earlier in `R17-A`; live interactive Electron UI clicking and multi-viewport/DPI visual verification (`1024x680`–`1920x1080` @ `100%`–`150%`, Night & Day) remain **NOT RUN** in this correction turn (manual/Playwright runtime UI checks still pending on desktop).
+  - **Lint (`META-01`):** Standalone `lint` script genuinely absent from `package.json`; ChatGPT recommended `N/A` for `R17-A` only, pending explicit owner approval. No linter added.
+- **Git/Publication State:** On `feat/r17a-functional-reliability` (base `d66fb44`), uncommitted locally; deliberate local `AGENTS.md` edit preserved untouched. Zero commits, pushes, merges, tags, releases, or binary uploads. `R17-B` not started.
+
+### 2027-01-01 — `R17-A` Functional Reliability Implementation & Verification (`A1`–`A9`)
+
+- **Baseline & Hygiene:** Local date/time `2027-01-01 07:13 (UTC+05:00)`, branch `feat/r17a-functional-reliability`, base HEAD `d66fb44` (published `v0.6.0`, PR #43, `package.json` still `0.6.0`). Pre-existing local `AGENTS.md` edit preserved untouched; nothing committed or pushed. Electron security invariants verified (`minWidth: 1024`, `minHeight: 680`, `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, strict CSP, zero `dangerouslySetInnerHTML`/`innerHTML`/`shell: true`/`eval`).
+- **Defects Reproduced & Fixed Across `A1`–`A9`:**
+  - **`A1` Interactive Control Audit & Unowned Defects:**
+    - `shared/workflows.ts` & `src/components/WorkflowEditor.tsx` (`tests/workflows.test.ts`): Fixed parameter-key mismatch where Trim (`startTime`/`endTime`/`precise`), Transform (`rotation`/`aspectCrop`/`source`/`1440p`/`360p`), Audio (`normalizeLoudness`/`volumeDb`/`mp3`), and Output (`videoCodec`/`crf`/`preset`) edits were silently dropped or emitted invalid values; preserved legacy saved-workflow compatibility and added 3 regression tests.
+    - `src/App.tsx` & `src/components/WorkflowEditor.tsx`: Propagated `{ canceled }` from `onExportWorkflow` so canceling the Save dialog no longer shows a false `Exported "..."` banner.
+    - `src/components/KnowledgeCenter.tsx`: Fixed unstyled `alert-error` -> `alert-danger`.
+    - `src/components/BatchQueue.tsx`: Routed `Clear Finished`, `Cancel`, `Remove`, and `Open Folder` through `runBusy` with `try/catch` error banners and added two-step confirmation before destructive `Clear History`.
+    - `src/components/WatchFoldersPanel.tsx`, `src/components/RecipeLibrary.tsx`, `src/components/MediaPreviewPlayer.tsx`: Added duplicate-submission / in-flight async guards, `try/catch` error handling on Browse / FFplay launch, and `Escape` cancel on inline preset edit.
+  - **`A2` Shared Renderer Clipboard Utility:** Added `src/utils/clipboard.ts` (`copyTextToClipboard`) with truthful `{ ok, method, error }` result, verified `execCommand('copy')` fallback, DOM cleanup & focus restoration, and wired it across `CommandPreview.tsx`, `MediaInspector.tsx`, `OperationBuilder.tsx`, and `SafeMarkdownView.tsx` with an inline manual-copy fallback (`<textarea readOnly>` + Select All + `Ctrl+C` hint) and 8 unit tests in `tests/clipboard.test.ts`.
+  - **`A3` & `A5` Interface Consistency & Responsive Desktop CSS (`src/styles/index.css`):** Added missing `.row` utility class, fixed `.sidebar` vertical clipping (`overflow-y: auto; min-height: 0` + compact `<=1180px` / `<=760px` rules), `.env-version` 2-line wrapping, `.workflow-layout` overflow (`1121–1245px`) & stacking breakpoint (`1240px`), `.knowledge-layout` breakpoint (`1080px`), disabled action tooltips, and `OperationBuilder` footer `isFooterSubmitting` pending guard.
+  - **`A4` Night & Day Theme Contrast (`src/styles/index.css`):** Replaced hardcoded low-contrast colors on recipe compat notes, caveats, workflow banners, and active filter counts with semantic theme tokens achieving WCAG AA (`>= 4.5:1` normal text, `>= 3:1` UI indicators) while preserving pixel bevels; resolved cross-worker audit finding `MED-02`/`SWARM-03` by removing colliding `.hw-pill::before` pseudo-elements and adding 5-state `data-hw-state` border/contrast styles.
+  - **`A6` FFmpeg Toolchain Status Panel (`src/App.tsx`):** Replaced misleading green-on-listed hardware pills with explicit 5-state indicators (`unknown`, `not-detected`, `detected-untested` as `· Listed`, `verified` as `✓` only after benchmark, `unavailable` as `✕`), truthful caption (`Listed ≠ verified · Benchmark in Settings`), `Ready`/`Fallback`/`Partial`/`Missing` binary states, full version tooltips, and stale-benchmark clearing when effective `ffmpeg.path` changes.
+  - **`A7` Quality Check Reliability (`electron/ffmpeg/qualityAnalyzer.ts`, `shared/types.ts`, `src/components/QualityModal.tsx`):** Parsed `average:inf`/`Infinity` PSNR into IPC/JSON-safe `psnrInfinite: true` rendered as `∞ dB (Identical)`; improved audio-only, corrupted-file, missing-filter (`libvmaf`), and `ENOENT` error reasons; fixed `Not selected` vs `Unavailable (no libvmaf)` display; added `analyzingRef` guard, inline disabled explanation when FFmpeg is unavailable, and Escape/Tab focus trap + focus restoration.
+  - **`A8` & `A9` Settings, Binary Paths & Feedback (`electron/main.ts`, `src/App.tsx`, `src/components/SettingsModal.tsx`):** Fixed two-layer Cancel state leak so draft binary paths and `handleRedetect` previews stay isolated inside `SettingsModal` without mutating `cachedEnv` or active `environment` on Cancel; blocked `Run Benchmark` with inline explanation when unsaved binary paths exist; added duplicate-submission guards, sanitized error banners, and focus trap + restoration (`tests/settings.test.ts`).
+- **Verification Commands & Actual Results:**
+  - `npx vitest run tests/clipboard.test.ts tests/qualityAnalyzer.test.ts tests/benchmark.test.ts tests/ipcSecurity.test.ts tests/settings.test.ts tests/workflows.test.ts tests/recipes.test.ts tests/knowledge.test.ts tests/historyAndPreview.test.ts tests/parallelRunner.test.ts` — **`PASS`** (exit 0; `10/10` files, `75/75` tests).
+  - `npm run typecheck` — **`PASS`** (exit 0; `tsconfig.app.json` & `tsconfig.node.json`).
+  - `npm run build` — **`PASS`** (exit 0; re-verified `PASS` after `#16` `src/styles/index.css` fix).
+  - `npm run check:docs` — **`PASS`** (verified after finalizing `PROGRESS.md`).
+  - Isolated synthetic FFmpeg runtime checks (`C:\ffmpeg\bin` `9.0.2-essentials_build-www.gyan.dev`, `libvmaf` compiled in, temp dir only, real user data untouched): identical 1s H.264 MP4s emitted `average:inf` PSNR -> `psnrInfinite: true`; audio-only M4A vs MP4 emitted `:v` stream mismatch -> clear error reason — **`PASS`**.
+  - Live multi-viewport/DPI Playwright visual matrix (`1024x680`–`1920x1080` @ `100%`–`150%`, Night & Day): **`NOT RUN`** (Playwright not installed in `package.json`; responsive CSS rules verified statically; Tier 3 E2E deferred per `R17-A` boundary).
+  - Standalone `lint` check: **`BLOCKED`** under `META-01` (absent from `package.json` `scripts`/`devDependencies`; awaits explicit owner `N/A` approval).
+- **Remaining Limitations & Next Owner Decision:** Final post-edit check of `#16` (`src/styles/index.css`) + `git diff --check`/`git status`/`git diff --stat` pending from auditor; then hand off for independent ChatGPT review, explicit `META-01` `lint` `N/A` approval, and owner approval before any commit/push or starting `R17-B`.
+
+### 2027-01-01 — `R17` (`v0.7.0`) Specification Approval, Roadmap Sync & `R17-A` Kickoff
+
+- **Outcome:** Synchronized `ROADMAP.md` and `PROGRESS.md` to the published `v0.6.0` baseline (PR #43 merged, tag `v0.6.0`, HEAD `d66fb44`, 4 release assets), recorded the owner-approved `R17`–`R19` (`v0.7.0`–`v1.0.0`) roadmap while retaining deferred `R16-C` + `R16-D` unassigned, and authored the formal approved `R17` (`v0.7.0`) specification in `docs/design/r17-v0.7.0-specification.md`.
+- **Owner-approved design decisions (Osama Khan, 2027-01-01):**
+  1. Clipboard: shared renderer utility first.
+  2. Operation Builder: grouped, collapsible settings.
+  3. Command visibility: expandable FFmpeg commands & explanations.
+  4. Configuration panel: hide/restore without losing state.
+  5. Workflow Editor: incrementally refine existing editor.
+  6. Visual identity: correct existing themes while retaining pixel-inspired design.
+- **Active objective:** `R17-A` (`A1`–`A9`) on branch `feat/r17a-functional-reliability` (base `d66fb44`). Pre-existing local `AGENTS.md` edit preserved untouched.
+- **Verification (Phase 1 docs sync):** `npm run check:docs` — `PASS` (`verified 9 docs, 55 internal links/images, version consistency, and git diff --check`); prior `v0.6.0` test/build results remain historical evidence and are not claimed as newly run for `R17-A`.
 
 ### 2026-12-30 — `v0.6.0` Release Preparation (`R16-A` + `R16-B` Offline Toolkit Knowledge Center)
 

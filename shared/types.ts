@@ -71,6 +71,7 @@ export interface QualityAnalysisResult {
   distortedPath: string;
   ssimAll?: number;
   psnrAvg?: number;
+  psnrInfinite?: boolean;
   vmafMean?: number;
   libvmafAvailable: boolean;
   elapsedMs: number;

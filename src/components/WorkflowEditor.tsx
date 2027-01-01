@@ -53,7 +53,9 @@ interface WorkflowEditorProps {
   onBrowseInput: () => void;
   onSaveWorkflow: (workflow: WorkflowDefinition) => Promise<WorkflowDefinition>;
   onDeleteWorkflow: (workflowId: string) => Promise<boolean>;
-  onExportWorkflow: (workflow: WorkflowDefinition) => Promise<void>;
+  onExportWorkflow: (
+    workflow: WorkflowDefinition
+  ) => Promise<{ canceled?: boolean; filePath?: string } | boolean | void>;
   onImportWorkflow: () => Promise<WorkflowDefinition | null>;
   onEnqueueWorkflow: (config: OperationConfig, label: string) => Promise<void>;
 }
@@ -101,12 +103,16 @@ function isFilterNodeType(type: WorkflowNodeType): type is FilterNodeType {
 
 function buildDefaultNodeParams(type: FilterNodeType): Record<string, unknown> {
   if (type === 'trim') {
-    return { startTime: '', endTime: '', precise: true };
+    return { start: '', end: '', duration: '', accurate: true };
   }
   if (type === 'transform') {
-    return { resolution: '1080p', rotation: 0, aspectCrop: 'none' };
+    return {
+      resolution: '1080p',
+      rotate: 0,
+      crop: { enabled: false, aspectPreset: 'free' },
+    };
   }
-  return { codec: 'aac', bitrateKbps: 192, normalizeLoudness: false };
+  return { codec: 'aac', bitrateKbps: 192, volume: 1, loudnorm: false };
 }
 
 function createUniqueId(prefix: string, existingIds: Set<string>, startIndex: number): string {
@@ -213,25 +219,46 @@ function getNodeSummary(node: WorkflowNode): string {
   switch (node.type) {
     case 'input':
       return 'Selected media source';
-    case 'trim':
-      return p.startTime || p.endTime || p.duration
-        ? `${p.startTime || '0:00'} -> ${p.endTime || (p.duration ? `+${p.duration}` : 'end')}`
+    case 'trim': {
+      const start = String(p.start ?? p.startTime ?? '').trim();
+      const end = String(p.end ?? p.endTime ?? '').trim();
+      const duration = String(p.duration ?? '').trim();
+      return start || end || duration
+        ? `${start || '0:00'} -> ${end || (duration ? `+${duration}` : 'end')}`
         : 'Full duration';
+    }
     case 'transform': {
       const parts: string[] = [];
-      if (p.resolution && p.resolution !== 'source') parts.push(String(p.resolution));
-      if (p.rotation && p.rotation !== 0) parts.push(`${p.rotation}deg`);
-      if (p.aspectCrop && p.aspectCrop !== 'none') parts.push(String(p.aspectCrop));
+      if (p.resolution && p.resolution !== 'original' && p.resolution !== 'source') {
+        parts.push(String(p.resolution));
+      }
+      const rot = p.rotate ?? p.rotation;
+      if (rot && rot !== 0) parts.push(`${rot}deg`);
+      const cropObj =
+        p.crop && typeof p.crop === 'object'
+          ? (p.crop as { enabled?: boolean; aspectPreset?: string })
+          : null;
+      if (cropObj?.enabled) {
+        parts.push(
+          cropObj.aspectPreset && cropObj.aspectPreset !== 'free'
+            ? cropObj.aspectPreset
+            : 'crop'
+        );
+      } else if (p.aspectCrop && p.aspectCrop !== 'none') {
+        parts.push(String(p.aspectCrop));
+      }
       return parts.length > 0 ? parts.join(' • ') : 'No transform';
     }
     case 'audio': {
-      const codec = p.codec ? String(p.codec) : 'aac';
-      const norm = p.normalizeLoudness ? ' • EBU R128' : '';
+      const rawCodec = p.codec ? String(p.codec) : 'aac';
+      const codec = rawCodec === 'mp3' ? 'libmp3lame' : rawCodec;
+      const norm = p.loudnorm ?? p.normalizeLoudness ? ' • EBU R128' : '';
       return `${codec}${norm}`;
     }
     case 'output': {
       const container = p.outputContainer ? String(p.outputContainer) : 'mp4';
-      const vcodec = p.videoCodec ? String(p.videoCodec) : 'libx264';
+      const rawVcodec = p.videoCodec ? String(p.videoCodec) : 'libx264';
+      const vcodec = rawVcodec === 'libsvtav1' ? 'libaom-av1' : rawVcodec;
       return `.${container} (${vcodec})`;
     }
   }
@@ -662,7 +689,13 @@ export function WorkflowEditor({
     setErrorMessage(null);
     setStatusMessage(null);
     try {
-      await onExportWorkflow(workflow);
+      const result = await onExportWorkflow(workflow);
+      if (
+        result === false ||
+        (result !== null && typeof result === 'object' && result.canceled)
+      ) {
+        return;
+      }
       setStatusMessage(`Exported "${workflow.name}".`);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to export workflow.');
@@ -1526,10 +1559,15 @@ export function WorkflowEditor({
                     id="wf-trim-start"
                     type="text"
                     className="form-input mono"
-                    value={String(selectedNode.params?.startTime ?? '')}
+                    value={String(
+                      selectedNode.params?.start ?? selectedNode.params?.startTime ?? ''
+                    )}
                     placeholder="00:00:00"
                     onChange={(e) =>
-                      updateNodeParams(selectedNode.id, { startTime: e.target.value })
+                      updateNodeParams(selectedNode.id, {
+                        start: e.target.value,
+                        startTime: undefined,
+                      })
                     }
                   />
                   <label className="form-label" htmlFor="wf-trim-end">
@@ -1539,10 +1577,15 @@ export function WorkflowEditor({
                     id="wf-trim-end"
                     type="text"
                     className="form-input mono"
-                    value={String(selectedNode.params?.endTime ?? '')}
+                    value={String(
+                      selectedNode.params?.end ?? selectedNode.params?.endTime ?? ''
+                    )}
                     placeholder="00:00:30"
                     onChange={(e) =>
-                      updateNodeParams(selectedNode.id, { endTime: e.target.value })
+                      updateNodeParams(selectedNode.id, {
+                        end: e.target.value,
+                        endTime: undefined,
+                      })
                     }
                   />
                   <label className="form-label" htmlFor="wf-trim-dur">
@@ -1561,9 +1604,14 @@ export function WorkflowEditor({
                   <label className="workflow-checkbox">
                     <input
                       type="checkbox"
-                      checked={Boolean(selectedNode.params?.precise ?? true)}
+                      checked={Boolean(
+                        selectedNode.params?.accurate ?? selectedNode.params?.precise ?? true
+                      )}
                       onChange={(e) =>
-                        updateNodeParams(selectedNode.id, { precise: e.target.checked })
+                        updateNodeParams(selectedNode.id, {
+                          accurate: e.target.checked,
+                          precise: undefined,
+                        })
                       }
                     />
                     Frame-accurate re-encode trim
@@ -1579,20 +1627,22 @@ export function WorkflowEditor({
                   <select
                     id="wf-tx-res"
                     className="form-input"
-                    value={String(selectedNode.params?.resolution ?? 'source')}
+                    value={
+                      selectedNode.params?.resolution === 'source'
+                        ? 'original'
+                        : String(selectedNode.params?.resolution ?? 'original')
+                    }
                     onChange={(e) =>
                       updateNodeParams(selectedNode.id, {
                         resolution: e.target.value as ResolutionPreset,
                       })
                     }
                   >
-                    <option value="source">Keep Source</option>
+                    <option value="original">Keep Original</option>
                     <option value="2160p">2160p (4K)</option>
-                    <option value="1440p">1440p</option>
                     <option value="1080p">1080p</option>
                     <option value="720p">720p</option>
                     <option value="480p">480p</option>
-                    <option value="360p">360p</option>
                   </select>
 
                   <label className="form-label" htmlFor="wf-tx-rot">
@@ -1601,10 +1651,13 @@ export function WorkflowEditor({
                   <select
                     id="wf-tx-rot"
                     className="form-input"
-                    value={Number(selectedNode.params?.rotation ?? 0)}
+                    value={Number(
+                      selectedNode.params?.rotate ?? selectedNode.params?.rotation ?? 0
+                    )}
                     onChange={(e) =>
                       updateNodeParams(selectedNode.id, {
-                        rotation: Number(e.target.value) as VideoRotation,
+                        rotate: Number(e.target.value) as VideoRotation,
+                        rotation: undefined,
                       })
                     }
                   >
@@ -1620,18 +1673,38 @@ export function WorkflowEditor({
                   <select
                     id="wf-tx-crop"
                     className="form-input"
-                    value={String(selectedNode.params?.aspectCrop ?? 'none')}
-                    onChange={(e) =>
+                    value={(() => {
+                      const cropObj =
+                        selectedNode.params?.crop &&
+                        typeof selectedNode.params.crop === 'object'
+                          ? (selectedNode.params.crop as {
+                              enabled?: boolean;
+                              aspectPreset?: string;
+                            })
+                          : null;
+                      if (cropObj) {
+                        return cropObj.enabled && cropObj.aspectPreset && cropObj.aspectPreset !== 'free'
+                          ? cropObj.aspectPreset
+                          : 'none';
+                      }
+                      const legacy = String(selectedNode.params?.aspectCrop ?? 'none');
+                      return legacy === '4:5' ? 'none' : legacy;
+                    })()}
+                    onChange={(e) => {
+                      const val = e.target.value;
                       updateNodeParams(selectedNode.id, {
-                        aspectCrop: e.target.value as CropAspectPreset,
-                      })
-                    }
+                        crop:
+                          val === 'none'
+                            ? { enabled: false, aspectPreset: 'free' }
+                            : { enabled: true, aspectPreset: val as CropAspectPreset },
+                        aspectCrop: undefined,
+                      });
+                    }}
                   >
                     <option value="none">None</option>
                     <option value="16:9">16:9</option>
                     <option value="9:16">9:16 (Vertical)</option>
                     <option value="1:1">1:1 (Square)</option>
-                    <option value="4:5">4:5</option>
                     <option value="4:3">4:3</option>
                   </select>
 
@@ -1670,7 +1743,11 @@ export function WorkflowEditor({
                   <select
                     id="wf-aud-codec"
                     className="form-input"
-                    value={String(selectedNode.params?.codec ?? 'aac')}
+                    value={
+                      selectedNode.params?.codec === 'mp3'
+                        ? 'libmp3lame'
+                        : String(selectedNode.params?.codec ?? 'aac')
+                    }
                     onChange={(e) =>
                       updateNodeParams(selectedNode.id, {
                         codec: e.target.value as AudioCodecOption,
@@ -1680,7 +1757,7 @@ export function WorkflowEditor({
                     <option value="copy">Copy</option>
                     <option value="aac">AAC</option>
                     <option value="libopus">Opus</option>
-                    <option value="mp3">MP3</option>
+                    <option value="libmp3lame">MP3 (libmp3lame)</option>
                     <option value="flac">FLAC</option>
                     <option value="none">Strip Audio</option>
                   </select>
@@ -1703,29 +1780,54 @@ export function WorkflowEditor({
                   />
 
                   <label className="form-label" htmlFor="wf-aud-vol">
-                    Volume Gain (dB)
+                    Volume Multiplier (0–5, 1 = original)
                   </label>
                   <input
                     id="wf-aud-vol"
                     type="number"
-                    min={-30}
-                    max={30}
+                    min={0}
+                    max={5}
+                    step={0.1}
                     className="form-input"
-                    value={Number(selectedNode.params?.volumeDb ?? 0)}
-                    onChange={(e) =>
+                    value={(() => {
+                      if (typeof selectedNode.params?.volume === 'number') {
+                        return selectedNode.params.volume;
+                      }
+                      if (
+                        typeof selectedNode.params?.volumeDb === 'number' &&
+                        selectedNode.params.volumeDb !== 0
+                      ) {
+                        return Math.min(
+                          5,
+                          Math.max(
+                            0,
+                            Number(Math.pow(10, selectedNode.params.volumeDb / 20).toFixed(2))
+                          )
+                        );
+                      }
+                      return 1;
+                    })()}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
                       updateNodeParams(selectedNode.id, {
-                        volumeDb: Number(e.target.value) || 0,
-                      })
-                    }
+                        volume: Number.isFinite(val) ? Math.min(5, Math.max(0, val)) : 1,
+                        volumeDb: undefined,
+                      });
+                    }}
                   />
 
                   <label className="workflow-checkbox">
                     <input
                       type="checkbox"
-                      checked={Boolean(selectedNode.params?.normalizeLoudness)}
+                      checked={Boolean(
+                        selectedNode.params?.loudnorm ??
+                          selectedNode.params?.normalizeLoudness ??
+                          false
+                      )}
                       onChange={(e) =>
                         updateNodeParams(selectedNode.id, {
-                          normalizeLoudness: e.target.checked,
+                          loudnorm: e.target.checked,
+                          normalizeLoudness: undefined,
                         })
                       }
                     />
@@ -1765,7 +1867,11 @@ export function WorkflowEditor({
                   <select
                     id="wf-out-vcodec"
                     className="form-input"
-                    value={String(selectedNode.params?.videoCodec ?? 'libx264')}
+                    value={
+                      selectedNode.params?.videoCodec === 'libsvtav1'
+                        ? 'libaom-av1'
+                        : String(selectedNode.params?.videoCodec ?? 'libx264')
+                    }
                     onChange={(e) =>
                       updateNodeParams(selectedNode.id, {
                         videoCodec: e.target.value as VideoCodecOption,
@@ -1775,7 +1881,7 @@ export function WorkflowEditor({
                     <option value="copy">Copy</option>
                     <option value="libx264">H.264 (libx264)</option>
                     <option value="libx265">HEVC (libx265)</option>
-                    <option value="libsvtav1">AV1 (libsvtav1)</option>
+                    <option value="libaom-av1">AV1 (libaom-av1)</option>
                     <option value="libvpx-vp9">VP9 (libvpx-vp9)</option>
                     <option value="h264_nvenc">H.264 NVENC</option>
                     <option value="hevc_nvenc">HEVC NVENC</option>

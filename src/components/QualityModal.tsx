@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Activity, AlertTriangle, FolderOpen, Play, X } from 'lucide-react';
 import type {
   QualityAnalysisResult,
@@ -10,6 +10,18 @@ export interface QualityModalProps {
   ffmpegAvailable: boolean;
   defaultReferencePath?: string;
   onClose: () => void;
+}
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function sanitizeRendererError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  const clean = raw
+    .replace(/^Error invoking remote method '[^']+':\s*(?:[A-Za-z]*Error:\s*)?/i, '')
+    .split(/\r?\n/)[0]
+    ?.trim();
+  return clean || fallback;
 }
 
 export const QualityModal: React.FC<QualityModalProps> = ({
@@ -28,37 +40,102 @@ export const QualityModal: React.FC<QualityModalProps> = ({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<QualityAnalysisResult | null>(null);
+  const [lastRequestedMetrics, setLastRequestedMetrics] = useState<QualityMetric[]>([]);
+
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const analyzingRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const clearOutdatedResults = () => {
+    setError(null);
+    setResult(null);
+    setLastRequestedMetrics([]);
+  };
 
   useEffect(() => {
     if (isOpen && defaultReferencePath && !referencePath) {
       setReferencePath(defaultReferencePath);
+      setResult(null);
+      setLastRequestedMetrics([]);
     }
   }, [isOpen, defaultReferencePath, referencePath]);
 
   useEffect(() => {
     if (!isOpen) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const focusTimer = window.setTimeout(() => {
+      const firstInput = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      firstInput?.focus();
+    }, 0);
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusable = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const browseFile = async (target: 'reference' | 'distorted') => {
-    const picked = await window.mediaforge.openFiles({
-      multiple: false,
-      filters: [
-        { name: 'Media Files', extensions: ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v'] },
-        { name: 'All Files', extensions: ['*'] },
-      ],
-    });
-    if (picked.length > 0) {
-      if (target === 'reference') setReferencePath(picked[0]);
-      else setDistortedPath(picked[0]);
+    if (analyzingRef.current) return;
+    try {
+      const picked = await window.mediaforge.openFiles({
+        multiple: false,
+        filters: [
+          { name: 'Media Files', extensions: ['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v'] },
+          { name: 'All Files', extensions: ['*'] },
+        ],
+      });
+      if (picked.length > 0 && mountedRef.current) {
+        const nextPath = picked[0];
+        if (target === 'reference') {
+          if (nextPath !== referencePath) clearOutdatedResults();
+          setReferencePath(nextPath);
+        } else {
+          if (nextPath !== distortedPath) clearOutdatedResults();
+          setDistortedPath(nextPath);
+        }
+      }
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(sanitizeRendererError(err, 'Failed to open file picker.'));
+      }
     }
   };
 
@@ -67,11 +144,28 @@ export const QualityModal: React.FC<QualityModalProps> = ({
   );
 
   const handleAnalyze = async () => {
-    if (typeof window.mediaforge.analyzeMediaQuality !== 'function') return;
+    if (analyzingRef.current || isAnalyzing) return;
+    if (!ffmpegAvailable) {
+      setError('FFmpeg is not available. Configure a valid FFmpeg path in Settings first.');
+      return;
+    }
+    if (typeof window.mediaforge.analyzeMediaQuality !== 'function') {
+      setError('Quality analysis API is unavailable in this environment.');
+      return;
+    }
+
+    const refTrimmed = referencePath.trim();
+    const distTrimmed = distortedPath.trim();
+
     setError(null);
     setResult(null);
-    if (!referencePath.trim() || !distortedPath.trim()) {
+
+    if (!refTrimmed || !distTrimmed) {
       setError('Select both a reference (original) file and an encoded/distorted file.');
+      return;
+    }
+    if (refTrimmed.toLowerCase() === distTrimmed.toLowerCase()) {
+      setError('Reference and distorted media paths must point to different files.');
       return;
     }
     if (selectedMetrics.length === 0) {
@@ -79,23 +173,54 @@ export const QualityModal: React.FC<QualityModalProps> = ({
       return;
     }
 
+    analyzingRef.current = true;
     setIsAnalyzing(true);
+    const requested = [...selectedMetrics];
     try {
       const res = await window.mediaforge.analyzeMediaQuality({
-        referencePath: referencePath.trim(),
-        distortedPath: distortedPath.trim(),
-        metrics: selectedMetrics,
+        referencePath: refTrimmed,
+        distortedPath: distTrimmed,
+        metrics: requested,
       });
+      if (!mountedRef.current) return;
+      setLastRequestedMetrics(requested);
       setResult(res);
     } catch (err) {
-      const raw = err instanceof Error ? err.message : 'Quality analysis failed.';
-      const clean = raw
-        .replace(/^Error invoking remote method '[^']+':\s*(?:[A-Za-z]*Error:\s*)?/i, '')
-        .trim();
-      setError(clean || 'Quality analysis failed.');
+      if (!mountedRef.current) return;
+      setError(sanitizeRendererError(err, 'Quality analysis failed.'));
     } finally {
-      setIsAnalyzing(false);
+      analyzingRef.current = false;
+      if (mountedRef.current) {
+        setIsAnalyzing(false);
+      }
     }
+  };
+
+  const renderPsnrDisplay = (res: QualityAnalysisResult): string => {
+    if (res.psnrInfinite || res.psnrAvg === Number.POSITIVE_INFINITY) {
+      return '∞ dB (Identical)';
+    }
+    if (res.psnrAvg !== undefined && Number.isFinite(res.psnrAvg)) {
+      return `${res.psnrAvg.toFixed(2)} dB`;
+    }
+    return lastRequestedMetrics.includes('psnr') ? 'Unavailable' : 'Not selected';
+  };
+
+  const renderSsimDisplay = (res: QualityAnalysisResult): string => {
+    if (res.ssimAll !== undefined && Number.isFinite(res.ssimAll)) {
+      return res.ssimAll.toFixed(4);
+    }
+    return lastRequestedMetrics.includes('ssim') ? 'Unavailable' : 'Not selected';
+  };
+
+  const renderVmafDisplay = (res: QualityAnalysisResult): string => {
+    if (res.vmafMean !== undefined && Number.isFinite(res.vmafMean)) {
+      return res.vmafMean.toFixed(2);
+    }
+    if (!lastRequestedMetrics.includes('vmaf')) {
+      return 'Not selected';
+    }
+    return res.libvmafAvailable ? 'Unavailable' : 'Unavailable (no libvmaf)';
   };
 
   return (
@@ -104,9 +229,10 @@ export const QualityModal: React.FC<QualityModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="quality-modal-title"
+      aria-busy={isAnalyzing}
       data-testid="quality-modal"
     >
-      <div className="modal-panel">
+      <div className="modal-panel" ref={panelRef}>
         <div className="modal-header">
           <h2 id="quality-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
             <Activity size={16} style={{ verticalAlign: 'middle', marginRight: 6 }} />
@@ -124,6 +250,22 @@ export const QualityModal: React.FC<QualityModalProps> = ({
         </div>
 
         <div className="modal-body stack-md">
+          {!ffmpegAvailable && (
+            <div
+              className="alert alert-warning"
+              role="status"
+              data-testid="quality-ffmpeg-warning"
+            >
+              <div className="alert-content">
+                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  FFmpeg is not available. Configure a valid FFmpeg executable in Settings before
+                  running quality analysis.
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="field">
             <label className="field-label" htmlFor="quality-reference-path">
               Reference File (Original Source)
@@ -135,12 +277,18 @@ export const QualityModal: React.FC<QualityModalProps> = ({
                 className="input mono"
                 placeholder="Select original source video..."
                 value={referencePath}
-                onChange={(e) => setReferencePath(e.target.value)}
+                disabled={isAnalyzing}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next !== referencePath) clearOutdatedResults();
+                  setReferencePath(next);
+                }}
                 data-testid="quality-reference-input"
               />
               <button
                 type="button"
                 className="btn"
+                disabled={isAnalyzing}
                 onClick={() => void browseFile('reference')}
                 data-testid="quality-browse-reference-btn"
               >
@@ -161,12 +309,18 @@ export const QualityModal: React.FC<QualityModalProps> = ({
                 className="input mono"
                 placeholder="Select encoded output video..."
                 value={distortedPath}
-                onChange={(e) => setDistortedPath(e.target.value)}
+                disabled={isAnalyzing}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next !== distortedPath) clearOutdatedResults();
+                  setDistortedPath(next);
+                }}
                 data-testid="quality-distorted-input"
               />
               <button
                 type="button"
                 className="btn"
+                disabled={isAnalyzing}
                 onClick={() => void browseFile('distorted')}
                 data-testid="quality-browse-distorted-btn"
               >
@@ -182,9 +336,12 @@ export const QualityModal: React.FC<QualityModalProps> = ({
                 <input
                   type="checkbox"
                   checked={metrics[m]}
-                  onChange={(e) =>
-                    setMetrics((prev) => ({ ...prev, [m]: e.target.checked }))
-                  }
+                  disabled={isAnalyzing}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setMetrics((prev) => ({ ...prev, [m]: checked }));
+                    clearOutdatedResults();
+                  }}
                   data-testid={`quality-metric-${m}`}
                 />
                 <span className="mono">{m.toUpperCase()}</span>
@@ -205,23 +362,19 @@ export const QualityModal: React.FC<QualityModalProps> = ({
                 <div>
                   <div className="field-hint">SSIM (All)</div>
                   <div className="stat-value mono" data-testid="quality-ssim-value">
-                    {result.ssimAll !== undefined ? result.ssimAll.toFixed(4) : '—'}
+                    {renderSsimDisplay(result)}
                   </div>
                 </div>
                 <div>
                   <div className="field-hint">PSNR (Avg dB)</div>
                   <div className="stat-value mono" data-testid="quality-psnr-value">
-                    {result.psnrAvg !== undefined ? `${result.psnrAvg.toFixed(2)} dB` : '—'}
+                    {renderPsnrDisplay(result)}
                   </div>
                 </div>
                 <div>
                   <div className="field-hint">VMAF (Mean)</div>
                   <div className="stat-value mono" data-testid="quality-vmaf-value">
-                    {result.vmafMean !== undefined
-                      ? result.vmafMean.toFixed(2)
-                      : result.libvmafAvailable
-                      ? '—'
-                      : 'Unavailable'}
+                    {renderVmafDisplay(result)}
                   </div>
                 </div>
               </div>
@@ -246,6 +399,11 @@ export const QualityModal: React.FC<QualityModalProps> = ({
             type="button"
             className="btn btn-primary"
             disabled={isAnalyzing || !ffmpegAvailable}
+            title={
+              !ffmpegAvailable
+                ? 'FFmpeg is not available — configure a valid path in Settings'
+                : undefined
+            }
             onClick={() => void handleAnalyze()}
             data-testid="quality-run-btn"
           >
