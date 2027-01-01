@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Last updated (local date/time and timezone) | 2027-01-01 17:57 (UTC+05:00) |
+| Last updated (local date/time and timezone) | 2027-01-02 02:10 (UTC+05:00) |
 | Current version / release | Published baseline `v0.6.0` (PR #43 merged, tag `v0.6.0` -> `d66fb44`, `package.json` still `0.6.0`); next release target `v0.7.0` (`R17` Usability & Reliability) |
-| Current branch and commit | `feat/r17a-functional-reliability` at HEAD `d66fb44` (`d66fb44fa67c98e7e4cef3c82f58a31bb57128c8`) |
-| Working tree | `R17-A` (`A1`–`A9`, `F-01`–`F-05`) approved for local commit on `feat/r17a-functional-reliability`; deliberate local `AGENTS.md` edit excluded and preserved untouched in working tree |
-| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `d66fb44` (tag `v0.6.0` published) |
-| Latest CI state | `v0.6.0` PR #43 merged (`d66fb44`) with passing CI; `feat/r17a-functional-reliability` not yet pushed |
-| Active milestone | `R17-A` (`v0.7.0` Usability & Reliability — Functional Reliability, Contrast, Layout & Toolchain Status) |
-| Overall status | **`R17-A` APPROVED FOR LOCAL COMMIT** — Owner accepted `R17-A` and explicitly approved standalone `lint` as `N/A` for `R17-A` only (`META-01`); ChatGPT independently verified `F-01`–`F-05` including 10/10 workflow integration checks; `R17-B` remains pending implementation authorization |
-| Next owner decision | Authorize `R17-B` implementation (or push/PR of `feat/r17a-functional-reliability` when desired) |
+| Current branch and commit | `fix/website-dependency-security` at base `52a5be2` (`52a5be21aff47cccded523454c0a0b7a76df091c`, PR #49 merged) |
+| Working tree | Prepared for owner-authorized commit (`website/package.json`, `website/package-lock.json`, `PROGRESS.md`); deliberate local `AGENTS.md` edit strictly excluded and preserved untouched |
+| Upstream remote and sync state | `origin` (`https://github.com/okhan02/MediaForge-Studio.git`); `main` at `52a5be2` (PR #49 merged; `feat/r17a-functional-reliability` retained; tag `v0.6.0` remains latest release) |
+| Latest CI state | Post-merge `main` `CI` (`53179814923`: Ubuntu `29s` + Windows `1m7s`) and `Deploy Website` (`53179814971`) both **SUCCESS** |
+| Active milestone | Focused Website Dependency Security Maintenance (`fix/website-dependency-security`) — `R17-A` merged; `R17-B` not started |
+| Overall status | **OWNER APPROVALS GRANTED — AUTHORIZED FOR COMMIT, PUSH & PR** — ChatGPT completed independent review (technically acceptable subject to owner approvals). Owner explicitly approved `META-01` (`website/` standalone `lint`/`test` `N/A`, exclusively for this maintenance task), documented temporary acceptance of residual transitive `domutils`/`css-what` risks (`HIGH-11`, tracked for `R17-E` and pre-`v0.7.0` reassessment), and authorized commit/push/PR targeting `main` + CI verification. No merge, release, Dependabot PR closure, alert dismissal, or `R17-B` authorized |
+| Next owner decision | Independent ChatGPT review of the opened maintenance PR and CI evidence, plus explicit owner merge authorization (before any merge, release, or `R17-B` start) |
 
 ## Owner and agent responsibilities
 
@@ -63,7 +63,8 @@
 | `v0.5.1` | `v0.5.1` version bump, `U1–U5`, Minecraft Night/Day UI, visual docs & GitHub Release | DONE (2026-12-08) | Merged via PR #32 (`e4ea8db`); tag `v0.5.1` & GitHub Release published with 4 verified assets (`SHA256SUMS.txt` + `sbom.cdx.json`); website synced & deployed via PR #33 (`1219898`), PR #34 (`a08dc0e`), and `Deploy Website` (`47954642665`) | Complete |
 | R16-A/B (`v0.6.0`) | Offline Toolkit Knowledge Center (`shared/knowledge.ts`, `toolkitIndex.ts`, `SafeMarkdownView.tsx`, `KnowledgeCenter.tsx`, IPC, contextual help) | DONE (2026-12-30) | Merged via PR #43 (`d66fb44`); tag `v0.6.0` & GitHub Release published with 4 verified assets (`MediaForge.Studio.Setup.0.6.0.exe`, `MediaForge.Studio.0.6.0.exe`, `SHA256SUMS.txt`, `sbom.cdx.json`) | Complete |
 | R16-C/D | Optional AI backend & credential security + Settings/Assistant UI | DEFERRED (2026-12-30) | Saved verbatim `R16-C` plan in `docs/design/r16c-v0.6.0-implementation-plan.md` | Retained together without release assignment |
-| R17-A (`v0.7.0`) | Usability & Reliability — Functional reliability (`A1`–`A9`: control audit, shared clipboard utility, UI consistency, WCAG AA Day/Night contrast, responsive `1024x680`–`1920x1080` @ `100–150%`, Toolchain Status detected vs. benchmarked, infinite PSNR, Settings Cancel isolation, feedback/error states) | APPROVED FOR LOCAL COMMIT (2027-01-01) | Owner accepted `R17-A` on `feat/r17a-functional-reliability` (base `d66fb44`). ChatGPT independently verified `F-01`–`F-05` including `10/10` workflow integration checks; `53/53` targeted regression tests, `75/75` initial R17-A suite, real Electron 45 isolated runtime checks, `typecheck`, `build`, and `check:docs` `PASS`. Owner explicitly approved standalone `lint` as `N/A` for `R17-A` only (`META-01`). | Local commit only (excluding `AGENTS.md`); `R17-B` remains pending implementation authorization |
+| R17-A (`v0.7.0`) | Usability & Reliability — Functional reliability (`A1`–`A9`: control audit, shared clipboard utility, UI consistency, WCAG AA Day/Night contrast, responsive `1024x680`–`1920x1080` @ `100–150%`, Toolchain Status detected vs. benchmarked, infinite PSNR, Settings Cancel isolation, feedback/error states) | DONE / MERGED (2027-01-01) | Merged via PR `#49` (`52a5be21aff47cccded523454c0a0b7a76df091c`, `2027-01-01T18:21:38Z`); post-merge `CI` (`53179814923`: Ubuntu `29s` + Windows `1m7s`) and `Deploy Website` (`53179814971`) both **SUCCESS**. Feature branch retained. | Complete |
+| Website Security Maintenance | Focused `website/` build dependency remediation (`@astrojs/starlight` `0.43.4`, `astro` `7.5.8`, `sharp` `0.35.6`; root deps untouched) | AUTHORIZED FOR COMMIT / PUSH / PR (2027-01-02) | ChatGPT review accepted subject to owner approvals; owner granted `META-01` (`website/` `lint`/`test` `N/A` for this task only), temporary acceptance of residual `domutils`/`css-what` risks (`HIGH-11`), and commit/push/PR authorization | Open PR targeting `main`, verify CI + Node.js version, stop for ChatGPT review & merge approval; remediate/reassess residual advisories in `R17-E` before `v0.7.0` |
 | R17-B..E (`v0.7.0`) | Beginner terminology/glossary (`R17-B`), Preview & Builder refinement (`R17-C`), Workflow & Watch Folder refinements (`R17-D`), 11-area audit & `v0.7.0` release (`R17-E`) | PLANNED (2027-01-01) | Approved in `docs/design/r17-v0.7.0-specification.md` & `ROADMAP.md` | Execute sequentially after `R17-A` |
 
 ## Historical milestones detail (preserved from prior `PROGRESS.md`)
@@ -142,15 +143,65 @@
 | Cloud-drive sync artifacts in workspace (`.tmp.drive*`, `desktop.ini` git refs) | Git prints `ignoring broken ref .../desktop.ini` warnings | Be mindful when running Git operations | None required unless sync causes lock conflicts |
 | Untracked `MediaForge-Studio-report.md` in workspace | Local-only report file must not be accidentally committed or discarded | Keep untracked and preserved across branches | None |
 | Absent standalone `lint` script (`META-01`) | `package.json` has no ESLint/Biome/Prettier script | **Owner approved standalone `lint` as `N/A` for `R17-A` only (2027-01-01)**; do not add a linter during `R17-A` | Revisit in future milestone if desired |
+| Absent standalone `website/` `lint` and `test` scripts (`META-01`) | `website/package.json` has no standalone `lint` or `test` scripts | **Owner approved standalone `website` `lint`: `N/A` and `test`: `N/A` exclusively for this focused website dependency security maintenance task (2027-01-02)**; does not extend to `R17-B`, `R17-E`, desktop app, future website changes, or future releases; no placeholder scripts added | Revisit in future milestones |
+| Temporary acceptance of residual website transitive advisories (`HIGH-11`) | `domutils@3.2.2` (2 High: `GHSA-42h4-gpjh-8xhf` / `CVE-2026-145165`, `GHSA-67qx-9g9r-35qr` / `CVE-2026-145164`; plus 4 Moderate) and `css-what@7.0.0` (3 Moderate) via `astro@7.5.8 -> svgo@4.1.0 -> css-select@6.0.0` remain in `website/package-lock.json`; this is a temporary risk acceptance, not a declaration that the advisories are resolved, unexploitable, or harmless | Patched upstream versions exist (`domutils` > `4.0.2` / `4.2.0`, `css-what` `8.1.0`), but `svgo@4.1.0` and `css-select@6.0.0` constraints prevent a compatible upgrade without unsafe overrides or `npm audit fix --force` downgrading Astro. Tracked for `R17-E` remediation and mandatory reassessment before `v0.7.0`. Security alerts remain open (not dismissed) | Owner reassessment before `v0.7.0` |
 | Remaining `R17-A` runtime/visual verification limitations | `125%` / `150%` Windows DPI scaling (host verified at `100%` / `scaleFactor: 1`), live GPU benchmarking (not auto-run), real missing-`libvmaf` binary testing (local FFmpeg includes `libvmaf`), and screenshot theme-label discrepancies remain unverified | Verify during future desktop/release testing (`R17-E` Tier 3) | None required for `R17-A` local commit |
 
 ## Next actions
 
-1. Complete the authorized local `R17-A` commit on `feat/r17a-functional-reliability`, explicitly excluding the deliberate local `AGENTS.md` modification.
-2. Stop at the gate until the owner authorizes `R17-B` implementation or remote push/PR.
-3. Preserve the `R17-B` -> `R17-C` -> `R17-D` -> `R17-E` sequence toward `v0.7.0`, followed by `v0.8.0` (`R18-A`–`R18-F`), `v0.9.0` (`R19-A`–`R19-E`), and `v1.0.0`. Keep deferred `R16-C` + `R16-D` unassigned until scheduled.
+1. Commit only `website/package.json`, `website/package-lock.json`, and `PROGRESS.md` on `fix/website-dependency-security` (strictly excluding `AGENTS.md`), push without force, and open a PR targeting `main`.
+2. Monitor and verify PR CI results (`CI` and `Deploy Website`) including resolved Node.js engine compatibility (`>=22.23.4` for Astro `7.5.8`).
+3. Stop at ChatGPT's independent review and owner merge authorization gate. Do not merge, publish a release, close Dependabot PRs `#44/#45/#47/#48`, dismiss security alerts, or begin `R17-B`.
+4. Track remaining transitive `domutils`/`css-what` advisories for remediation during `R17-E` and mandatory reassessment before `v0.7.0`. Preserve the `R17-B` -> `R17-C` -> `R17-D` -> `R17-E` sequence toward `v0.7.0`, keeping deferred `R16-C` + `R16-D` unassigned until scheduled.
 
 ## Handover log
+
+### 2027-01-02 — Website Dependency Security Maintenance: Owner Approvals & PR Preparation
+
+- **`R17-A` Baseline Confirmed:** PR `#49` merged into `main` at **`52a5be21aff47cccded523454c0a0b7a76df091c`** (`2027-01-01T18:21:38Z`); post-merge `CI` (`53179814923`: Ubuntu `29s` + Windows `1m7s`) and `Deploy Website` (`53179814971`) both **SUCCESS**. Latest published release remains `v0.6.0`.
+- **Independent Review:** ChatGPT completed independent review of `fix/website-dependency-security` and found the focused website dependency changes technically acceptable, subject to explicit owner approvals.
+- **Explicit Owner Approvals Granted (2027-01-02):**
+  - **`META-01` Exception (Strictly Scoped):** Standalone `website/` `lint`: **`N/A`** and standalone `website/` `test`: **`N/A`**, applying exclusively to this focused website dependency security maintenance task. Does **not** extend to `R17-B`, `R17-E`, the desktop app, future website changes, or future releases. No placeholder scripts or lint/test tooling were added.
+  - **Temporary Residual Risk Acceptance (Not Resolved / Not Dismissed):** Owner temporarily accepts the remaining transitive website dependency risks, including the two High-severity `domutils` advisories (`HIGH-11`), tracked for remediation during `R17-E` and mandatory reassessment before `v0.7.0`. This does **not** declare the vulnerabilities resolved, unexploitable, or harmless, nor claim the project is vulnerability-free. No security alerts are dismissed, suppressed, or closed.
+  - **Git Authorization:** Authorized local commit of `website/package.json`, `website/package-lock.json`, and `PROGRESS.md`, non-force push of `fix/website-dependency-security` to `origin`, opening a PR targeting `main`, and monitoring CI. **Merging, release publication, version bumps, tags, binary uploads, manual deployment, Dependabot PR `#44/#45/#47/#48` closure/modification, alert dismissal, and `R17-B` remain strictly prohibited.**
+- **Security Findings Distinction (Live Verified 2027-01-02):**
+  - **`npm --prefix website audit --omit=dev` (package summary counts):** Reduced from **`13` (`1` critical, `6` high, `4` moderate, `2` low)** → **`7` (`0` critical, `2` high, `5` moderate, `0` low)** package nodes (`domutils`, `css-select`, `css-what`, `svgo`, `astro`, `@astrojs/mdx`, `@astrojs/starlight`).
+  - **Individual GitHub security advisories remaining in branch `website/package-lock.json` (`9` advisories across 2 leaf packages):**
+    - `domutils@3.2.2` (`6` advisories, affected `<=4.0.2`; upstream latest `4.2.0`):
+      - High (2): `GHSA-42h4-gpjh-8xhf` / `CVE-2026-145165`, `GHSA-67qx-9g9r-35qr` / `CVE-2026-145164`.
+      - Moderate (4): `GHSA-qx47-vpjg-465w` / `CVE-2026-145168`, `GHSA-f3vc-4w2g-4762` / `CVE-2026-145167`, `GHSA-5pwf-qwq7-cwxj` / `CVE-2026-145166`, `GHSA-pvqx-4ghw-x6gp` / `CVE-2026-145158`.
+    - `css-what@7.0.0` (`3` Moderate advisories, affected `<8.1.0`; upstream latest `8.1.0`):
+      - `GHSA-4x64-245j-54h4` / `CVE-2026-141401`, `GHSA-2xp8-p559-r942` / `CVE-2026-141400`, `GHSA-9j36-46c5-8qff` / `CVE-2026-141399`.
+  - **GitHub Dependabot alert counts on `main` (untouched; none dismissed):** `28` open alerts for `website/package-lock.json` (`#37`–`#64`; `19` addressed `#37`–`#55`, `9` remaining `#56`–`#64`) and `31` out-of-scope open alerts for root `package-lock.json` (`tar`, `minimatch`).
+- **Affected Chain & Upstream Constraint:** `astro@7.5.8 -> svgo@4.1.0 -> css-select@6.0.0 -> domutils@3.2.2` / `css-what@7.0.0`. Patched upstream `domutils` (`>4.0.2`, latest `4.2.0`), `css-what` (`8.1.0`), and `css-select` (`7.0.0`) exist, but `svgo@4.1.0` (`css-select: ^6.0.0`, `css-what: ^7.0.0`) and `css-select@6.0.0` (`domutils: ^3.2.2`, `css-what: ^7.0.0`) constraints prevent a straightforward compatible upgrade without unverified overrides or `npm audit fix --force` (which proposes downgrading to vulnerable `astro@5.15.9`).
+- **Hygiene:** Deliberate local modification to `AGENTS.md` strictly excluded from staging/commit and preserved untouched. Root `package.json`/`package-lock.json` untouched. Post-commit PR and CI evidence will be reported in the handback without creating an unauthorized follow-up commit.
+
+### 2027-01-01 — `R17-A` Merged (PR #49) & Focused Website Dependency Security Maintenance
+
+- **Phase 1 — `R17-A` Integration (`PASS`):**
+  - Merged PR `#49` (`feat/r17a-functional-reliability`, `a2f1936`) into `main` via standard merge commit **`52a5be21aff47cccded523454c0a0b7a76df091c`** (`2027-01-01T18:21:38Z`). Feature branch retained (not deleted).
+  - Synced local `main` via `git pull --ff-only origin main`; `AGENTS.md` preserved untouched. Latest published release confirmed still `v0.6.0`.
+  - Post-merge `CI` (`53179814923`): `verify (ubuntu-latest)` **PASS** (`29s`), `verify (windows-latest)` **PASS** (`1m7s`).
+  - Post-merge `Deploy Website` (`53179814971`): **SUCCESS**.
+- **Phase 2 — Website Dependency Security Maintenance (`fix/website-dependency-security`, uncommitted):**
+  - **Existing Dependabot PRs inspected (none merged/closed/modified):**
+    - `#44` (`i18next`, `@astrojs/starlight ^0.43.4` only): **FAIL** `Deploy Website / build` (peer conflict with `astro@5`).
+    - `#45` (`esbuild`, `@astrojs/starlight ^0.43.4`, `astro ^7.5.5`): leaves `sharp ^0.34.2` vulnerable (fails `GHSA-26w7-cxv4-gfx2` `sharp >= 0.35.4` requirement + 3 High `sharp` alerts).
+    - `#47` (`zod`, `@astrojs/starlight ^0.43.4`, `astro ^7.5.5`): same gap (leaves `sharp ^0.34.2`).
+    - `#48` (`sharp ^0.35.6`, `@astrojs/starlight ^0.43.4`, `astro ^7.5.5`): coherent combination; passed `Deploy Website / build`.
+  - **Strategy applied (no `--force`, no overrides, no root deps touched):** Updated `website/package.json` to `@astrojs/starlight: ^0.43.4`, `astro: ^7.5.8`, `sharp: ^0.35.6` and cleanly regenerated `website/package-lock.json`.
+  - **Before → After versions (`website/package-lock.json`):** `astro` `5.18.2 → 7.5.8`, `@astrojs/starlight` `0.34.8 → 0.43.4`, `sharp` `0.34.5 → 0.35.6`, `zod` nested `3.25.76` removed (`4.6.7` top-level), `i18next` `23.16.8 → 27.2.17`, `esbuild` `0.27.7 → removed`, `js-yaml` `4.3.2 → removed`, `domutils` `3.2.2 → 3.2.2`, `css-what` `7.0.0 → 7.0.0`.
+  - **Audit delta (`npm --prefix website audit --omit=dev`):** Dropped from **`13` (`1` critical, `6` high, `4` moderate, `2` low)** → **`7` (`0` critical, `2` high, `5` moderate)**.
+    - **Resolved in branch lockfile:** Critical `GHSA-26w7-cxv4-gfx2` (Astro AVIF RCE), all `astro` (1 crit, 2 high, 7 mod, 3 low), `sharp` (3 high), `zod` (1 high), `js-yaml` (1 high), `esbuild` (1 low), `i18next` (1 mod). *(Note: GitHub Dependabot alerts remain open on `main` until a maintenance PR is merged.)*
+    - **Remaining in branch lockfile (transitive via `astro → svgo → css-select`, static build-time only):** `domutils@3.2.2` (2 high) and `css-what@7.0.0` (5 moderate / 3 advisories). `npm audit fix --force` proposes downgrading to `astro@5.15.9` (which reintroduces the Critical RCE), so no `--force` was used.
+  - **Verification Executed (all `PASS`):**
+    - `npm --prefix website run build`: **PASS** (`20` pages in `4.74s`, Pagefind index, sitemap, `check:rendered-demos`).
+    - `npm --prefix website run check:releases && check:docs && check:demos && check:scenes && check:a11y`: **PASS** (`57` WCAG AA text pairs, `7` focus pairs, distinct day/night artwork, `20` HTML pages).
+    - Real Chromium/Electron runtime check (`website/dist` served at `/MediaForge-Studio/`): all 8 routes (`/`, `/features/`, `/downloads/`, `/docs/`, `/demos/`, `/changelog/`, `/roadmap/`, `/community/`) returned HTTP 200, `0` console errors, `overflowX: false` (`1366×768` and `390×844`), `pagefindPresent: true`, Night/Day toggle verified on `/` and `/docs/`. Screenshots inspected visually.
+  - **Independent Reviews:**
+    - `fresh-critique` (public website): **`READY TO SHIP`** (0 Must-Fix Blockers).
+    - `ai-code-reviewer-auditor`: **`BLOCKED`** — supply-chain checks clean (`SUP-01`/`02`/`03`: 0 non-npm URLs, only standard `fsevents` `hasInstallScript`), `0` Critical, `HIGH-11` (2 remaining transitive `domutils` High advisories), `MED-08` (pre-existing `AGENTS.md` edit must stay excluded), `META-01` (absent standalone `lint`/`test` scripts in `website/package.json`; prior `R17-A` `N/A` does not extend to `website/`).
+  - **Git state:** Uncommitted on `fix/website-dependency-security` (base `52a5be2`), `AGENTS.md` untouched, root `package.json`/`package-lock.json` untouched (`tar`/`minimatch` out of scope), no commit/push/PR/release/`R17-B`.
 
 ### 2027-01-01 — `R17-A` Final Approval & Local Commit Authorization
 
