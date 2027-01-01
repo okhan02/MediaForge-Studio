@@ -40,6 +40,7 @@ import {
   hasAudioOnlyStreams,
   parseTimestampToSeconds,
 } from '../utils/previewUtils';
+import { TermHelpButton } from './GlossaryHelp';
 
 export interface MediaPreviewPlayerProps {
   inputPath: string;
@@ -52,6 +53,7 @@ export interface MediaPreviewPlayerProps {
   onTrimChange?: (nextTrim: OperationConfig['trim']) => void;
   onTransformChange?: (nextTransform: VideoTransformConfig) => void;
   onPreviewInFfplay?: (filePath: string) => Promise<void> | void;
+  onOpenGlossaryTerm?: (termId?: string) => void;
 }
 
 export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
@@ -65,6 +67,7 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
   onTrimChange,
   onTransformChange,
   onPreviewInFfplay,
+  onOpenGlossaryTerm,
 }) => {
   const mediaRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
   const videoWrapRef = useRef<HTMLDivElement | null>(null);
@@ -608,10 +611,19 @@ export const MediaPreviewPlayer: React.FC<MediaPreviewPlayerProps> = ({
         <div className="alert alert-warning" role="status" data-testid="preview-keyframe-copy-warning">
           <div className="alert-content">
             <Info size={15} style={{ flexShrink: 0, marginTop: 2 }} />
-            <span>
-              Stream copy cuts snap to the nearest keyframe; enable frame-accurate re-encoding for
-              exact cuts.
-            </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+              <div className="field-label-main">
+                <span>
+                  Stream copy generally starts from an available keyframe at or before the requested
+                  time; enable frame-accurate trim with re-encoding for tighter cut accuracy.
+                </span>
+                <TermHelpButton
+                  termId="keyframe-stream-copy-trimming"
+                  onOpenGlossaryTerm={onOpenGlossaryTerm}
+                  testId="preview-keyframe-help-btn"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -265,6 +265,9 @@ export function App() {
   const [activePresetId, setActivePresetId] = useState<string | undefined>(undefined);
   const [savedWorkflows, setSavedWorkflows] = useState<WorkflowDefinition[]>([]);
   const [knowledgeArticleId, setKnowledgeArticleId] = useState<string | null>(null);
+  const [knowledgeView, setKnowledgeView] = useState<'guides' | 'glossary'>('guides');
+  const [knowledgeGlossaryTermId, setKnowledgeGlossaryTermId] = useState<string | null>(null);
+  const [knowledgeNavToken, setKnowledgeNavToken] = useState(0);
 
   const dragCounterRef = useRef(0);
   const buildSeqRef = useRef(0);
@@ -279,7 +282,16 @@ export function App() {
   });
 
   const openKnowledgeArticle = useCallback((articleId: string) => {
+    setKnowledgeView('guides');
     setKnowledgeArticleId(articleId);
+    setKnowledgeNavToken((n) => n + 1);
+    setActiveTab('knowledge');
+  }, []);
+
+  const openGlossaryTerm = useCallback((termId?: string) => {
+    setKnowledgeView('glossary');
+    setKnowledgeGlossaryTermId(termId ?? null);
+    setKnowledgeNavToken((n) => n + 1);
     setActiveTab('knowledge');
   }, []);
 
@@ -906,7 +918,7 @@ export function App() {
             className={`nav-tab ${activeTab === 'knowledge' ? 'active' : ''}`}
             onClick={() => setActiveTab('knowledge')}
             onKeyDown={(e) => handleMainTabKeyDown(e, 5)}
-            title="Knowledge (Ctrl+6)"
+            title="Knowledge & Offline Glossary (Ctrl+6)"
             data-testid="tab-knowledge"
           >
             <Library size={16} />
@@ -1034,6 +1046,7 @@ export function App() {
               onBrowseRecipes={() => setActiveTab('recipes')}
               onOpenQueue={() => setActiveTab('queue')}
               onOpenKnowledgeArticle={openKnowledgeArticle}
+              onOpenGlossaryTerm={openGlossaryTerm}
             />
           )}
 
@@ -1099,6 +1112,7 @@ export function App() {
               onAddToQueue={handleAddToQueue}
               onRunNow={handleRunNow}
               onOpenKnowledgeArticle={openKnowledgeArticle}
+              onOpenGlossaryTerm={openGlossaryTerm}
             />
           )}
 
@@ -1199,6 +1213,9 @@ export function App() {
           {activeTab === 'knowledge' && (
             <KnowledgeCenter
               initialArticleId={knowledgeArticleId}
+              initialView={knowledgeView}
+              initialGlossaryTermId={knowledgeGlossaryTermId}
+              navigationToken={knowledgeNavToken}
               onOpenRecipes={() => setActiveTab('recipes')}
               onOpenBuilder={() => setActiveTab('builder')}
               onOpenSettings={() => setIsSettingsOpen(true)}
@@ -1239,6 +1256,10 @@ export function App() {
         ffmpegAvailable={Boolean(environment?.ffmpeg.available)}
         defaultReferencePath={operationConfig.inputPath}
         onClose={() => setIsQualityOpen(false)}
+        onOpenGlossaryTerm={(termId) => {
+          setIsQualityOpen(false);
+          openGlossaryTerm(termId);
+        }}
       />
     </div>
   );
