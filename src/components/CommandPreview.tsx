@@ -197,6 +197,8 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
               type="button"
               className="btn btn-sm tabular-nums"
               onClick={() => setShowExplanations((v) => !v)}
+              aria-expanded={showExplanations}
+              aria-controls="command-explanations-panel"
               data-testid="toggle-explanations-btn"
             >
               {showExplanations ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
@@ -395,7 +397,11 @@ export const CommandPreview: React.FC<CommandPreviewProps> = ({
       )}
 
       {showExplanations && builtCommand && builtCommand.explanations.length > 0 && (
-        <div className="explanations-list" data-testid="command-explanations">
+        <div
+          id="command-explanations-panel"
+          className="explanations-list"
+          data-testid="command-explanations"
+        >
           {builtCommand.explanations.map((exp, idx) => (
             <div key={`${exp.flag}-${idx}`} className="explanation-item">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

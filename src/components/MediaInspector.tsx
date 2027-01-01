@@ -36,6 +36,7 @@ import {
 } from '../../shared/mediaReport';
 import { getKnowledgeArticleIdForSection } from '../../shared/knowledge';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { DisclosureSection, TermHelpButton } from './GlossaryHelp';
 
 export interface MediaInspectorProps {
   probeResult: MediaProbeResult | null;
@@ -47,6 +48,7 @@ export interface MediaInspectorProps {
   onBrowseRecipes: () => void;
   onOpenQueue?: () => void;
   onOpenKnowledgeArticle?: (articleId: string) => void;
+  onOpenGlossaryTerm?: (termId?: string) => void;
 }
 
 export interface QuickStartStripProps {
@@ -271,6 +273,7 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
   onBrowseRecipes,
   onOpenQueue,
   onOpenKnowledgeArticle,
+  onOpenGlossaryTerm,
 }) => {
   const [localDragActive, setLocalDragActive] = useState(false);
   const [selectedStreamIndex, setSelectedStreamIndex] = useState<number | null>(null);
@@ -415,6 +418,17 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
             >
               <BookOpen size={15} />
               Inspection Guide
+            </button>
+          )}
+          {onOpenGlossaryTerm && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onOpenGlossaryTerm()}
+              data-testid="inspector-glossary-btn"
+            >
+              <BookOpen size={15} />
+              Glossary
             </button>
           )}
           {probeResult && (
@@ -628,6 +642,9 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
               </h2>
               <span className="badge">{probeResult.streams.length} streams</span>
             </div>
+            <div className="field-hint" style={{ marginBottom: 8 }}>
+              Read-only FFprobe inspection command (never modifies your file).
+            </div>
             <div className="cmd-pill" data-testid="inspector-raw-command">
               {probeResult.rawCommand}
             </div>
@@ -651,7 +668,14 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
             </div>
             <div className="grid-4">
               <div className="stat-tile">
-                <div className="stat-label">Container</div>
+                <div className="stat-label field-label-main">
+                  <span>Container (File Format)</span>
+                  <TermHelpButton
+                    termId="container-vs-codec"
+                    onOpenGlossaryTerm={onOpenGlossaryTerm}
+                    testId="inspector-container-help"
+                  />
+                </div>
                 <div className="stat-value">
                   {probeResult.format.formatLongName || probeResult.format.formatName || 'Unknown'}
                 </div>
@@ -674,8 +698,15 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                 </div>
               </div>
               <div className="stat-tile">
-                <div className="stat-label" style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                  <span>Overall Bitrate</span>
+                <div className="stat-label" style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div className="field-label-main">
+                    <span>Overall Bitrate</span>
+                    <TermHelpButton
+                      termId="bitrate"
+                      onOpenGlossaryTerm={onOpenGlossaryTerm}
+                      testId="inspector-bitrate-help"
+                    />
+                  </div>
                   <ProvenancePill source={overallBitrateSource} />
                 </div>
                 <div className="stat-value mono">
@@ -702,6 +733,44 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                   </h2>
                   <span className="field-hint">Click a stream to inspect full details</span>
                 </div>
+                <DisclosureSection
+                  id="inspector-video-terms-help"
+                  summary="Explain video stream properties (Pixel Format, FPS, Color & HDR)"
+                  testId="inspector-video-terms-help"
+                >
+                  <p className="term-help-text">
+                    <strong>Pixel Format (pix_fmt)</strong> describes color layout and bit depth
+                    (for example, <code className="knowledge-inline-code">yuv420p</code> is 8-bit
+                    with broad playback support). <strong>FPS</strong> is frames per second.{' '}
+                    <strong>SAR</strong> is the shape of each stored pixel (most modern video uses
+                    square pixels, 1:1).
+                  </p>
+                  {onOpenGlossaryTerm && (
+                    <div className="term-help-actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onOpenGlossaryTerm('pixel-format')}
+                      >
+                        Pixel Format
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onOpenGlossaryTerm('resolution-and-framerate')}
+                      >
+                        Resolution &amp; FPS
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => onOpenGlossaryTerm('sar')}
+                      >
+                        Sample Aspect Ratio (SAR)
+                      </button>
+                    </div>
+                  )}
+                </DisclosureSection>
                 <div className="stack-sm">
                   {probeResult.videoStreams.map((s) => {
                     const isSelected = selectedStreamIndex === s.index;
@@ -921,9 +990,17 @@ export const MediaInspector: React.FC<MediaInspectorProps> = ({
                   </span>
                 )}
                 {selectedStream.sampleAspectRatio && (
-                  <span className="stream-meta-item">
-                    SAR: <strong className="mono">{selectedStream.sampleAspectRatio}</strong>
-                  </span>
+                  <div className="stream-meta-item field-label-main">
+                    <span>
+                      Sample Aspect Ratio (SAR):{' '}
+                      <strong className="mono">{selectedStream.sampleAspectRatio}</strong>
+                    </span>
+                    <TermHelpButton
+                      termId="sar"
+                      onOpenGlossaryTerm={onOpenGlossaryTerm}
+                      testId="inspector-sar-help"
+                    />
+                  </div>
                 )}
               </div>
 

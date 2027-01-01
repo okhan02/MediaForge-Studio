@@ -2508,14 +2508,15 @@ textarea::placeholder {
 .knowledge-search-icon {
   position: absolute;
   left: 10px;
+  z-index: 1;
   color: var(--text-muted);
   pointer-events: none;
 }
 
-.knowledge-search-input {
+.knowledge-search-box .knowledge-search-input {
   width: 100%;
-  padding-left: 30px;
-  padding-right: 34px;
+  padding-left: 32px !important;
+  padding-right: 34px !important;
 }
 
 .knowledge-clear-btn {
@@ -2544,12 +2545,19 @@ textarea::placeholder {
 }
 
 .knowledge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 2px 0 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-height: 540px;
   overflow-y: auto;
-  padding-right: 2px;
+}
+
+.knowledge-list-item {
+  margin: 0;
+  padding: 0;
 }
 
 .knowledge-item {
@@ -2842,4 +2850,225 @@ textarea::placeholder {
     padding: 9px 10px;
     gap: 6px;
   }
+}
+
+/* ============================================================
+ * R17-B Offline Glossary, Contextual Help & Progressive Disclosure
+ * ============================================================ */
+.field-label-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.field-label-main {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.checkbox-with-help {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.term-help-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.term-help-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  min-height: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  background-color: var(--bg-elevated);
+  border: 2px solid;
+  border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+  border-radius: 0;
+  cursor: pointer;
+  box-shadow: var(--pixel-shadow-sm);
+}
+
+.term-help-btn:hover,
+.term-help-btn.active {
+  color: var(--text-primary);
+  background-color: var(--accent-subtle);
+  border-color: var(--accent-diamond) var(--bevel-dark) var(--bevel-dark) var(--accent-diamond);
+}
+
+.term-help-btn:focus-visible,
+.disclosure-toggle:focus-visible,
+.knowledge-mode-tab:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--accent-subtle);
+}
+
+.term-help-panel {
+  flex: 1 0 100%;
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  padding: 10px 12px;
+  background-color: var(--bg-slot);
+  border: 2px solid;
+  border-color: var(--accent-diamond) var(--bevel-dark) var(--bevel-dark) var(--accent-diamond);
+  box-shadow: var(--pixel-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 400;
+  color: var(--text-primary);
+  overflow-wrap: break-word;
+}
+
+.term-help-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.term-help-title-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.term-help-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.term-help-tradeoff {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background-color: var(--accent-subtle);
+  border-left: 3px solid var(--accent-diamond);
+}
+
+.term-help-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.disclosure-box {
+  background-color: var(--bg-slot);
+  border: 2px solid;
+  border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
+  min-width: 0;
+}
+
+.disclosure-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  background-color: var(--bg-elevated);
+  border: none;
+  border-radius: 0;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.disclosure-toggle:hover,
+.disclosure-toggle.open {
+  background-color: var(--bg-hover);
+}
+
+.disclosure-toggle-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.disclosure-body {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.disclosure-body[hidden] {
+  display: none;
+}
+
+.knowledge-mode-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.knowledge-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.knowledge-mode-tab.active {
+  background-color: var(--accent-subtle);
+  border-color: var(--accent-diamond) var(--bevel-dark) var(--bevel-dark) var(--accent-diamond);
+  color: var(--text-primary);
+}
+
+.glossary-lead {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.glossary-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.glossary-flags,
+.glossary-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }

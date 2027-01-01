@@ -56,6 +56,7 @@ import {
   shouldWarnKeyframeCopy,
 } from '../utils/previewUtils';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { DisclosureSection, TermHelpButton } from './GlossaryHelp';
 
 export interface OperationBuilderProps {
   config: OperationConfig;
@@ -74,6 +75,7 @@ export interface OperationBuilderProps {
   onAddToQueue?: () => Promise<void>;
   onRunNow?: () => Promise<void>;
   onOpenKnowledgeArticle?: (articleId: string) => void;
+  onOpenGlossaryTerm?: (termId?: string) => void;
 }
 
 const CONTAINERS: Array<{ value: '' | OutputContainer; label: string }> = [
@@ -234,6 +236,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
   onAddToQueue,
   onRunNow,
   onOpenKnowledgeArticle,
+  onOpenGlossaryTerm,
 }) => {
   const [activeBuilderTab, setActiveBuilderTab] = useState<'basic' | 'codec' | 'command'>('basic');
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -632,6 +635,16 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
               FFmpeg Guide
             </button>
           )}
+          {onOpenGlossaryTerm && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onOpenGlossaryTerm()}
+              data-testid="builder-glossary-btn"
+            >
+              Glossary
+            </button>
+          )}
         </div>
       </div>
 
@@ -749,6 +762,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                   transform: nextTransform,
                 }))
               }
+              onOpenGlossaryTerm={onOpenGlossaryTerm}
             />
           </div>
         )}
@@ -925,10 +939,19 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="target-size-codec">
-                Video Codec
+              <div className="field-label-row">
+                <div className="field-label-main">
+                  <label className="field-label" htmlFor="target-size-codec">
+                    Video Compression Format (Codec)
+                  </label>
+                  <TermHelpButton
+                    termId="container-vs-codec"
+                    onOpenGlossaryTerm={onOpenGlossaryTerm}
+                    testId="target-size-codec-help"
+                  />
+                </div>
                 <span className="field-hint">detected encoders</span>
-              </label>
+              </div>
               <select
                 id="target-size-codec"
                 className="select"
@@ -1006,9 +1029,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
             {config.audio.codec !== 'copy' && config.audio.codec !== 'none' && (
               <div className="field" style={{ width: 180 }}>
-                <label className="field-label" htmlFor="target-size-audio-bitrate">
-                  Audio Bitrate (kbps)
-                </label>
+                <div className="field-label-row">
+                  <div className="field-label-main">
+                    <label className="field-label" htmlFor="target-size-audio-bitrate">
+                      Audio Bitrate (kbps)
+                    </label>
+                    <TermHelpButton
+                      termId="bitrate"
+                      onOpenGlossaryTerm={onOpenGlossaryTerm}
+                      testId="target-size-bitrate-help"
+                    />
+                  </div>
+                </div>
                 <input
                   id="target-size-audio-bitrate"
                   type="number"
@@ -1032,29 +1064,36 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
               </div>
             )}
 
-            <label className="checkbox-row" style={{ paddingTop: 14 }}>
-              <input
-                type="checkbox"
-                checked={Boolean(targetSizeCalc?.twoPassEnabled)}
-                disabled={!targetSizeCalc?.twoPassSupported}
-                onChange={(e) =>
-                  onChange((prev) => ({
-                    ...prev,
-                    video: {
-                      ...prev.video,
-                      twoPass: e.target.checked,
-                    },
-                  }))
-                }
-                data-testid="target-size-twopass"
+            <div className="checkbox-with-help" style={{ paddingTop: 14 }}>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={Boolean(targetSizeCalc?.twoPassEnabled)}
+                  disabled={!targetSizeCalc?.twoPassSupported}
+                  onChange={(e) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      video: {
+                        ...prev.video,
+                        twoPass: e.target.checked,
+                      },
+                    }))
+                  }
+                  data-testid="target-size-twopass"
+                />
+                <span>
+                  Two-pass encoding{' '}
+                  {targetSizeCalc && !targetSizeCalc.twoPassSupported && (
+                    <span className="field-hint">(not supported for {config.video.codec})</span>
+                  )}
+                </span>
+              </label>
+              <TermHelpButton
+                termId="two-pass-encoding"
+                onOpenGlossaryTerm={onOpenGlossaryTerm}
+                testId="target-size-twopass-help"
               />
-              <span>
-                Two-pass encoding{' '}
-                {targetSizeCalc && !targetSizeCalc.twoPassSupported && (
-                  <span className="field-hint">(not supported for {config.video.codec})</span>
-                )}
-              </span>
-            </label>
+            </div>
           </div>
 
           {targetSizeCalc && (
@@ -1229,9 +1268,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="builder-container">
-              Output Container
-            </label>
+            <div className="field-label-row">
+              <div className="field-label-main">
+                <label className="field-label" htmlFor="builder-container">
+                  Output Format (Container)
+                </label>
+                <TermHelpButton
+                  termId="container-vs-codec"
+                  onOpenGlossaryTerm={onOpenGlossaryTerm}
+                  testId="builder-container-help"
+                />
+              </div>
+            </div>
             <select
               id="builder-container"
               className="select"
@@ -1367,24 +1415,31 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
             </div>
 
             <div className="field" style={{ justifyContent: 'flex-end' }}>
-              <label className="checkbox-row" style={{ paddingBottom: 7 }}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(config.trim?.accurate)}
-                  onChange={(e) =>
-                    onChange((prev) => ({
-                      ...prev,
-                      trim: {
-                        ...prev.trim,
-                        enabled: true,
-                        accurate: e.target.checked,
-                      },
-                    }))
-                  }
-                  data-testid="builder-trim-accurate"
+              <div className="checkbox-with-help" style={{ paddingBottom: 7 }}>
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.trim?.accurate)}
+                    onChange={(e) =>
+                      onChange((prev) => ({
+                        ...prev,
+                        trim: {
+                          ...prev.trim,
+                          enabled: true,
+                          accurate: e.target.checked,
+                        },
+                      }))
+                    }
+                    data-testid="builder-trim-accurate"
+                  />
+                  <span>Frame-accurate trim (-ss after -i)</span>
+                </label>
+                <TermHelpButton
+                  termId="keyframe-stream-copy-trimming"
+                  onOpenGlossaryTerm={onOpenGlossaryTerm}
+                  testId="builder-trim-help"
                 />
-                <span>Frame-accurate (-ss after -i)</span>
-              </label>
+              </div>
             </div>
           </div>
         )}
@@ -1393,7 +1448,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           <div className="field">
             <label className="field-label" htmlFor="builder-video-speed">
               Video Speed Factor
-              <span className="field-hint">1 = normal, 2 = 2x faster</span>
+              <span className="field-hint">1 = normal, 2 = 2× faster (re-encodes)</span>
             </label>
             <input
               id="builder-video-speed"
@@ -1420,7 +1475,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           <div className="field">
             <label className="field-label" htmlFor="builder-audio-speed">
               Audio Speed Factor
-              <span className="field-hint">1 = normal, chains atempo</span>
+              <span className="field-hint">1 = normal, chains atempo (re-encodes)</span>
             </label>
             <input
               id="builder-audio-speed"
@@ -1691,9 +1746,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="builder-video-codec">
-              Video Codec
-            </label>
+            <div className="field-label-row">
+              <div className="field-label-main">
+                <label className="field-label" htmlFor="builder-video-codec">
+                  Video Compression Format (Codec)
+                </label>
+                <TermHelpButton
+                  termId="encoding-vs-stream-copy"
+                  onOpenGlossaryTerm={onOpenGlossaryTerm}
+                  testId="builder-video-codec-help"
+                />
+              </div>
+            </div>
             <select
               id="builder-video-codec"
               className="select"
@@ -1735,15 +1799,56 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
             </div>
           )}
 
+          <DisclosureSection
+            id="builder-encoder-guide"
+            summary="Compare Stream Copy, CPU (software), and GPU (hardware) encoders"
+            testId="builder-encoder-guide"
+          >
+            <p className="term-help-text">
+              <strong>Stream Copy</strong> avoids re-encoding (fast, cannot apply visual filters).{' '}
+              <strong>CPU encoders</strong> (libx264, libx265) often achieve smaller files at
+              similar visual quality depending on source and settings.{' '}
+              <strong>GPU encoders</strong> (NVENC, QSV, AMF) are often faster — run the benchmark
+              in Settings to verify hardware usability.
+            </p>
+            {onOpenGlossaryTerm && (
+              <div className="term-help-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onOpenGlossaryTerm('encoding-vs-stream-copy')}
+                >
+                  Re-Encoding vs. Stream Copy
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onOpenGlossaryTerm('hardware-vs-software-encoding')}
+                >
+                  Hardware vs. Software
+                </button>
+              </div>
+            )}
+          </DisclosureSection>
+
           {videoEditable && (
             <>
               <div className="grid-2">
                 {usesCrf && !isTargetSizeMode && (
                   <div className="field">
-                    <label className="field-label" htmlFor="builder-video-crf">
-                      Quality (CRF)
-                      <span className="field-hint">lower = better</span>
-                    </label>
+                    <div className="field-label-row">
+                      <div className="field-label-main">
+                        <label className="field-label" htmlFor="builder-video-crf">
+                          Visual Quality (CRF)
+                        </label>
+                        <TermHelpButton
+                          termId="crf"
+                          onOpenGlossaryTerm={onOpenGlossaryTerm}
+                          testId="builder-crf-help"
+                        />
+                      </div>
+                      <span className="field-hint">lower generally keeps more detail; varies by encoder</span>
+                    </div>
                     <RangeStepper
                       id="builder-video-crf"
                       label="Quality (CRF)"
@@ -1767,10 +1872,25 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
 
                 {usesCq && !isTargetSizeMode && (
                   <div className="field">
-                    <label className="field-label" htmlFor="builder-video-cq">
-                      Hardware Quality (CQ / QP)
-                      <span className="field-hint">lower = better</span>
-                    </label>
+                    <div className="field-label-row">
+                      <div className="field-label-main">
+                        <label className="field-label" htmlFor="builder-video-cq">
+                          Hardware Quality (CQ / QP)
+                        </label>
+                        <TermHelpButton
+                          termId="crf"
+                          onOpenGlossaryTerm={onOpenGlossaryTerm}
+                          testId="builder-cq-help"
+                        />
+                      </div>
+                      <span className="field-hint">
+                        {videoFamily === 'nvenc'
+                          ? '-cq with -rc vbr (lower generally higher detail)'
+                          : videoFamily === 'qsv'
+                          ? '-global_quality (lower generally higher detail)'
+                          : '-rc cqp -qp_i/-qp_p (lower generally higher detail)'}
+                      </span>
+                    </div>
                     <input
                       id="builder-video-cq"
                       type="number"
@@ -1795,9 +1915,19 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
 
                 {availablePresets.length > 0 && (
                   <div className="field">
-                    <label className="field-label" htmlFor="builder-video-preset">
-                      {videoFamily === 'amf' ? 'Quality Mode' : 'Encoder Preset'}
-                    </label>
+                    <div className="field-label-row">
+                      <div className="field-label-main">
+                        <label className="field-label" htmlFor="builder-video-preset">
+                          {videoFamily === 'amf' ? 'Quality Mode' : 'Encoder Preset'}
+                        </label>
+                        <TermHelpButton
+                          termId="encoder-preset"
+                          onOpenGlossaryTerm={onOpenGlossaryTerm}
+                          testId="builder-preset-help"
+                        />
+                      </div>
+                      <span className="field-hint">trades speed vs. compression; varies by encoder</span>
+                    </div>
                     <select
                       id="builder-video-preset"
                       className="select"
@@ -1825,9 +1955,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
 
               <div className="grid-2">
                 <div className="field">
-                  <label className="field-label" htmlFor="builder-video-resolution">
-                    Resolution
-                  </label>
+                  <div className="field-label-row">
+                    <div className="field-label-main">
+                      <label className="field-label" htmlFor="builder-video-resolution">
+                        Resolution (Frame Size)
+                      </label>
+                      <TermHelpButton
+                        termId="resolution-and-framerate"
+                        onOpenGlossaryTerm={onOpenGlossaryTerm}
+                        testId="builder-resolution-help"
+                      />
+                    </div>
+                  </div>
                   <select
                     id="builder-video-resolution"
                     className="select"
@@ -1853,9 +1992,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                 </div>
 
                 <div className="field">
-                  <label className="field-label" htmlFor="builder-video-pixfmt">
-                    Pixel Format
-                  </label>
+                  <div className="field-label-row">
+                    <div className="field-label-main">
+                      <label className="field-label" htmlFor="builder-video-pixfmt">
+                        Pixel Format (Color &amp; Bit Depth)
+                      </label>
+                      <TermHelpButton
+                        termId="pixel-format"
+                        onOpenGlossaryTerm={onOpenGlossaryTerm}
+                        testId="builder-pixfmt-help"
+                      />
+                    </div>
+                  </div>
                   <select
                     id="builder-video-pixfmt"
                     className="select"
@@ -1872,8 +2020,8 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                     data-testid="builder-video-pixfmt"
                   >
                     <option value="auto">Auto</option>
-                    <option value="yuv420p">yuv420p (8-bit, Max Compatibility)</option>
-                    <option value="yuv420p10le">yuv420p10le (10-bit)</option>
+                    <option value="yuv420p">yuv420p (8-bit — broadest compatibility)</option>
+                    <option value="yuv420p10le">yuv420p10le (10-bit — finer gradients; does not create HDR alone)</option>
                   </select>
                 </div>
               </div>
@@ -1984,6 +2132,31 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                 Web streaming metadata (<code className="mono">-movflags +faststart</code>)
               </span>
             </label>
+
+            <DisclosureSection
+              id="builder-compat-flags-help"
+              summary="What do -tag:v, -map 0, and -movflags +faststart do?"
+              testId="builder-compat-flags-help"
+            >
+              <p className="term-help-text">
+                <code className="knowledge-inline-code">-tag:v hvc1</code> labels HEVC video for
+                Apple players. <code className="knowledge-inline-code">-map 0</code> keeps all
+                audio and subtitle tracks instead of only defaults.{' '}
+                <code className="knowledge-inline-code">-movflags +faststart</code> moves MP4 index
+                data to the start so web playback begins sooner.
+              </p>
+              {onOpenGlossaryTerm && (
+                <div className="term-help-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => onOpenGlossaryTerm('faststart-and-stream-mapping')}
+                  >
+                    Open in Glossary
+                  </button>
+                </div>
+              )}
+            </DisclosureSection>
           </div>
         </section>
 
@@ -1999,9 +2172,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
 
             <div className="grid-2">
               <div className="field">
-                <label className="field-label" htmlFor="builder-audio-codec">
-                  Audio Codec
-                </label>
+                <div className="field-label-row">
+                  <div className="field-label-main">
+                    <label className="field-label" htmlFor="builder-audio-codec">
+                      Audio Format (Codec)
+                    </label>
+                    <TermHelpButton
+                      termId="lossy-vs-lossless"
+                      onOpenGlossaryTerm={onOpenGlossaryTerm}
+                      testId="builder-audio-codec-help"
+                    />
+                  </div>
+                </div>
                 <select
                   id="builder-audio-codec"
                   className="select"
@@ -2029,9 +2211,18 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
 
               {audioEditable && config.audio.codec !== 'flac' && (
                 <div className="field">
-                  <label className="field-label" htmlFor="builder-audio-bitrate">
-                    Bitrate (kbps)
-                  </label>
+                  <div className="field-label-row">
+                    <div className="field-label-main">
+                      <label className="field-label" htmlFor="builder-audio-bitrate">
+                        Audio Bitrate (kbps)
+                      </label>
+                      <TermHelpButton
+                        termId="bitrate"
+                        onOpenGlossaryTerm={onOpenGlossaryTerm}
+                        testId="builder-audio-bitrate-help"
+                      />
+                    </div>
+                  </div>
                   <input
                     id="builder-audio-bitrate"
                     type="number"
@@ -2072,7 +2263,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                 data-testid="builder-audio-loudnorm"
               />
               <span>
-                Loudness normalize (<code className="mono">loudnorm=I=-16:TP=-1.5:LRA=11</code>)
+                Normalize playback loudness (<code className="mono">loudnorm=I=-16:TP=-1.5:LRA=11</code>)
               </span>
             </label>
 
@@ -2233,9 +2424,9 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                 data-testid="builder-subtitles-mode"
               >
                 <option value="keep">Keep existing subtitle tracks (default)</option>
-                <option value="none">Strip subtitles (-sn)</option>
-                <option value="soft_mux">Soft mux external subtitle file</option>
-                <option value="burn_in">Burn in (hardcode) external subtitle file</option>
+                <option value="none">Remove subtitles (-sn)</option>
+                <option value="soft_mux">Attach toggleable subtitle track (soft mux)</option>
+                <option value="burn_in">Burn subtitles into video (hardcode, requires re-encoding)</option>
               </select>
             </div>
 
@@ -2273,7 +2464,7 @@ export const OperationBuilder: React.FC<OperationBuilderProps> = ({
                 {config.subtitles.mode === 'soft_mux' && (
                   <div className="field">
                     <label className="field-label" htmlFor="builder-subtitle-lang">
-                      Track Language Code (ISO 639-2)
+                      Track Language Code (3-letter ISO 639-2, e.g. eng)
                     </label>
                     <input
                       id="builder-subtitle-lang"

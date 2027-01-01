@@ -515,6 +515,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="field">
                 <label className="field-label" htmlFor="settings-shell-syntax">
                   Default Shell Quoting
+                  <span className="field-hint">quoting style for copied commands</span>
                 </label>
                 <select
                   id="settings-shell-syntax"
@@ -591,7 +592,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <strong style={{ fontSize: 13 }}>Encoder Benchmark (Synthetic 720p)</strong>
                   <div className="field-hint">
-                    Tests whether compiled encoders initialize on your GPU/CPU without touching user files.
+                    Tests whether listed GPU (NVENC/QSV/AMF) and CPU encoders actually initialize on your machine without touching user files.
                   </div>
                 </div>
                 <button

@@ -4,12 +4,14 @@ import type {
   QualityAnalysisResult,
   QualityMetric,
 } from '../../shared/types';
+import { DisclosureSection } from './GlossaryHelp';
 
 export interface QualityModalProps {
   isOpen: boolean;
   ffmpegAvailable: boolean;
   defaultReferencePath?: string;
   onClose: () => void;
+  onOpenGlossaryTerm?: (termId?: string) => void;
 }
 
 const FOCUSABLE_SELECTOR =
@@ -29,6 +31,7 @@ export const QualityModal: React.FC<QualityModalProps> = ({
   ffmpegAvailable,
   defaultReferencePath = '',
   onClose,
+  onOpenGlossaryTerm,
 }) => {
   const [referencePath, setReferencePath] = useState(defaultReferencePath);
   const [distortedPath, setDistortedPath] = useState('');
@@ -331,23 +334,71 @@ export const QualityModal: React.FC<QualityModalProps> = ({
           </div>
 
           <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
-            {(['ssim', 'psnr', 'vmaf'] as QualityMetric[]).map((m) => (
-              <label key={m} className="checkbox-row">
+            {(
+              [
+                { id: 'ssim', label: 'SSIM (structural similarity)' },
+                { id: 'psnr', label: 'PSNR (Peak Signal-to-Noise Ratio)' },
+                { id: 'vmaf', label: 'VMAF (perceptual score)' },
+              ] as const
+            ).map((m) => (
+              <label key={m.id} className="checkbox-row">
                 <input
                   type="checkbox"
-                  checked={metrics[m]}
+                  checked={metrics[m.id]}
                   disabled={isAnalyzing}
                   onChange={(e) => {
                     const checked = e.target.checked;
-                    setMetrics((prev) => ({ ...prev, [m]: checked }));
+                    setMetrics((prev) => ({ ...prev, [m.id]: checked }));
                     clearOutdatedResults();
                   }}
-                  data-testid={`quality-metric-${m}`}
+                  data-testid={`quality-metric-${m.id}`}
                 />
-                <span className="mono">{m.toUpperCase()}</span>
+                <span>{m.label}</span>
               </label>
             ))}
           </div>
+
+          <DisclosureSection
+            id="quality-metrics-help"
+            summary="How to read SSIM, PSNR, VMAF & SAR normalization"
+            testId="quality-metrics-help"
+          >
+            <p className="term-help-text">
+              <strong>SSIM</strong> is typically reported from 0 to 1 in FFmpeg (values closer to
+              1.0 indicate greater structural similarity).{' '}
+              <strong>PSNR (Peak Signal-to-Noise Ratio)</strong> is measured in dB — higher scores
+              indicate less measured pixel error, and{' '}
+              <code className="knowledge-inline-code">∞ dB</code> indicates zero measured error
+              between the compared samples. <strong>VMAF</strong> estimates perceptual quality from
+              0 to 100 and requires an FFmpeg build with{' '}
+              <code className="knowledge-inline-code">libvmaf</code>. These objective scores are
+              helpful guides, not a guarantee of subjective quality.
+            </p>
+            <p className="term-help-text">
+              MediaForge normalizes comparisons with{' '}
+              <code className="knowledge-inline-code">scale2ref</code> and{' '}
+              <code className="knowledge-inline-code">setsar=1</code> so Sample Aspect Ratio (SAR)
+              differences do not skew scores.
+            </p>
+            {onOpenGlossaryTerm && (
+              <div className="term-help-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onOpenGlossaryTerm('quality-metrics')}
+                >
+                  Open Quality Metrics in Glossary
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onOpenGlossaryTerm('sar')}
+                >
+                  Open SAR in Glossary
+                </button>
+              </div>
+            )}
+          </DisclosureSection>
 
           {error && (
             <div className="alert alert-danger" role="alert" data-testid="quality-error">
